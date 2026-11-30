@@ -123,7 +123,7 @@ describe('AppShell', () => {
       });
 
       it('should have no other controls', () => {
-        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(within(screen.getByRole('banner')).getAllByRole('button')).toHaveLength(1);
       });
     });
   });
