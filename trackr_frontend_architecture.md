@@ -70,7 +70,9 @@
 | **api** | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | **lib** | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 
-ESLint (`eslint-plugin-boundaries`, as in the backend) enforces the table. Only pages load data.
+ESLint (`eslint-plugin-boundaries`) enforces the table. Each page and each feature is a folder of its own,
+and can't import another one. It also refuses files outside these folders, network calls outside `api`, and
+`react-router` in `ui`, `api` and `lib`. Only pages load data.
 Feature components receive it as props, which keeps them testable without network fakes.
 
 ## 4. Folder structure
@@ -84,7 +86,7 @@ frontend/
 ├─ e2e/                              Playwright
 └─ src/
    ├─ app/        main.tsx, App.tsx (routes), shell/ (AppShell, TopBar, TabNav)
-   ├─ pages/      HomePage, SearchPage, TitlePage, FeedPage, LibraryPage, DiscoverPage, NotFoundPage
+   ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, TypeFilter, SearchResults
    │  ├─ title/     TitleHeader, Synopsis, TitleFacts, Credits, Seasons
