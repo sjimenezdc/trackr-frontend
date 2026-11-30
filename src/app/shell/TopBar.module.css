@@ -1,11 +1,19 @@
 .bar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-5) var(--space-2);
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--page-inline) var(--space-2);
+}
+
+/* Not on the bar itself: a filter there would become the frame of the brand's fixed position. */
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--bar-bg);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -49,5 +57,25 @@
 @media (hover: hover) {
   .iconButton:hover {
     color: var(--accent);
+  }
+}
+
+/* Short screens, like a phone on its side: the bar scrolls away to leave room. */
+@media (max-height: 30rem) and (max-width: 63.99rem) {
+  .bar {
+    position: relative;
+  }
+}
+
+@media (min-width: 64rem) {
+  .bar {
+    justify-content: flex-end;
+  }
+
+  /* At the top of the sidebar. */
+  .brand {
+    position: fixed;
+    top: var(--space-3);
+    left: var(--space-6);
   }
 }

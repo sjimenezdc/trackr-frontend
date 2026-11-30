@@ -16,6 +16,12 @@ html {
   scroll-padding-block: 5rem 7rem;
 }
 
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-block-end: var(--space-6);
+  }
+}
+
 body {
   min-height: 100dvh;
   background: var(--bg-1);

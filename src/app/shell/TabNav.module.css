@@ -1,8 +1,10 @@
 .nav {
   position: fixed;
   inset-inline: 0.875rem;
+  max-width: 28rem;
+  margin-inline: auto;
   bottom: var(--tabbar-gap);
-  z-index: 2;
+  z-index: 1;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   background: var(--bar-bg);
@@ -59,5 +61,75 @@
 @media (hover: hover) {
   .tab:hover {
     color: var(--accent);
+  }
+}
+
+@media (max-height: 30rem) and (max-width: 63.99rem) {
+  .tabs {
+    min-height: var(--tabbar-height);
+  }
+
+  .tab {
+    flex-direction: row;
+    gap: var(--space-2);
+  }
+
+  .tab[aria-current]::after {
+    content: none;
+  }
+
+  .tab[aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+/* Sidebar */
+@media (min-width: 64rem) {
+  .nav {
+    inset: 0 auto 0 0;
+    width: var(--sidebar-width);
+    max-width: none;
+    margin: 0;
+    /* The brand is above the tabs. */
+    padding: 5rem var(--space-3) var(--space-5);
+    overflow-y: auto;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .tabs {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: var(--space-1);
+    min-height: 0;
+  }
+
+  .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: 3rem;
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-md);
+  }
+
+  .tab[aria-current] {
+    background: var(--badge-bg);
+    color: var(--badge-text);
+  }
+
+  .tab[aria-current]::after {
+    content: none;
+  }
+}
+
+/* Forced colours remove backgrounds, so the active tab gets a border. */
+@media (forced-colors: active) {
+  .tab[aria-current] {
+    border: 2px solid;
   }
 }

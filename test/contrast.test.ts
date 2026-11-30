@@ -86,6 +86,14 @@ describe('tokens.css', () => {
       });
     });
 
+    describe('when the active tab is in the sidebar', () => {
+      it('should meet AA', () => {
+        const surfaces = on(tokens, 'bar-bg').map((bar) => over(parse(tokens['badge-bg']), bar));
+
+        expect(worst(tokens, 'badge-text', surfaces)).toBeGreaterThanOrEqual(4.5);
+      });
+    });
+
     describe('when text is on the accent gradient', () => {
       it.each(['accent-grad-from', 'accent-grad-to'])('should meet AA at --%s', (end) => {
         expect(worst(tokens, 'on-accent', [parse(tokens[end])])).toBeGreaterThanOrEqual(4.5);
