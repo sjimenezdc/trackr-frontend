@@ -1,13 +1,26 @@
+import { useRef } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
+import styles from './AppShell.module.css';
+import { TabNav } from './TabNav';
+import { TopBar } from './TopBar';
+import { useFocusOnNavigation } from './useFocusOnNavigation';
 
 /** What surrounds every page. */
 export function AppShell() {
+  const main = useRef<HTMLElement>(null);
+  useFocusOnNavigation(main);
+
   return (
-    <>
-      <main>
+    <div className={styles.shell}>
+      <a className={styles.skip} href="#content">
+        Skip to content
+      </a>
+      <TopBar />
+      <TabNav />
+      <main ref={main} id="content" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
       <ScrollRestoration />
-    </>
+    </div>
   );
 }

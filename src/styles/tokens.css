@@ -59,6 +59,9 @@
 
   /* Smallest comfortable size of something to tap. */
   --target: 2.75rem;
+
+  --tabbar-height: 4.375rem;
+  --tabbar-gap: max(0.875rem, env(safe-area-inset-bottom));
 }
 
 :root[data-theme='dark'] {

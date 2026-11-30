@@ -12,6 +12,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Keeps what gets focus clear of the top bar and the tab bar. */
+  scroll-padding-block: 5rem 7rem;
 }
 
 body {

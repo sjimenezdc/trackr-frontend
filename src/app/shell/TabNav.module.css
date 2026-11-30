@@ -1,0 +1,63 @@
+.nav {
+  position: fixed;
+  inset-inline: 0.875rem;
+  bottom: var(--tabbar-gap);
+  z-index: 2;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--bar-bg);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-height: var(--tabbar-height);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 100%;
+  border-radius: var(--radius-xl);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.tabs > li {
+  display: grid;
+}
+
+.tab svg {
+  width: 1.3125rem;
+  height: 1.3125rem;
+}
+
+.tab[aria-current] {
+  color: var(--accent);
+}
+
+/* Colour alone is not enough to tell the active tab. */
+.tab[aria-current]::after {
+  content: '';
+  width: 1rem;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--accent);
+  }
+}

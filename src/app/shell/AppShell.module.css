@@ -1,0 +1,28 @@
+.main {
+  padding: var(--space-2) var(--space-5);
+  /* Room for the floating bar, so it never covers the end of a page. */
+  padding-bottom: calc(var(--tabbar-height) + var(--tabbar-gap) + var(--space-6));
+}
+
+/* They get focus from the code, not from the visitor. */
+.main:focus,
+.main h1:focus {
+  outline: none;
+}
+
+.skip {
+  position: fixed;
+  top: calc(var(--space-2) + env(safe-area-inset-top));
+  left: var(--space-5);
+  z-index: 3;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--accent-grad);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.skip:not(:focus) {
+  transform: translateY(-300%);
+}
