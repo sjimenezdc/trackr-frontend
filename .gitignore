@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+
+# Generated from ../backend/openapi
+src/api/generated/
+
+.env
+.env.*
+!.env.example
+
+*.log
+
+# Local working notes and plans, and local tool settings
+.context/
+.claude/

@@ -1,0 +1,6 @@
+dist/
+coverage/
+src/api/generated/
+design/
+package-lock.json
+*.md
