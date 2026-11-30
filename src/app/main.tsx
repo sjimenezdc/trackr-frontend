@@ -1,8 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createBrowserRouter } from 'react-router';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import { App } from './App';
+import { routes } from './routes';
 import './themeStore';
 
 const root = document.getElementById('root');
@@ -12,6 +14,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App router={createBrowserRouter(routes)} />
   </StrictMode>,
 );

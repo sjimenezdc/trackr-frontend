@@ -6,3 +6,8 @@ beforeEach(() => {
     throw new Error(`Unexpected request in a test: ${String(input)}`);
   });
 });
+
+// jsdom has no layout, so it can't scroll.
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', () => {});
+});

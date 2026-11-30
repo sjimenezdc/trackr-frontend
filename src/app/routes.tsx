@@ -1,0 +1,33 @@
+import type { RouteObject } from 'react-router';
+import { DiscoverPage } from '../pages/discover/DiscoverPage';
+import { FeedPage } from '../pages/feed/FeedPage';
+import { HomePage } from '../pages/home/HomePage';
+import { LibraryPage } from '../pages/library/LibraryPage';
+import { NotFoundPage } from '../pages/notFound/NotFoundPage';
+import { SearchPage } from '../pages/search/SearchPage';
+import { TitlePage } from '../pages/title/TitlePage';
+import { CrashScreen } from './CrashScreen';
+import { AppShell } from './shell/AppShell';
+
+const pages: RouteObject[] = [
+  { index: true, element: <HomePage /> },
+  { path: 'search', element: <SearchPage /> },
+  { path: 'title/:titleId', element: <TitlePage /> },
+  { path: 'feed', element: <FeedPage /> },
+  { path: 'library', element: <LibraryPage /> },
+  { path: 'discover', element: <DiscoverPage /> },
+  { path: '*', element: <NotFoundPage /> },
+];
+
+/** Puts pages inside the shell. If one crashes, only the page is replaced: the shell stays. */
+export const withShell = (children: RouteObject[]): RouteObject[] => [
+  {
+    path: '/',
+    element: <AppShell />,
+    // For a crash in the shell itself.
+    errorElement: <CrashScreen />,
+    children: [{ errorElement: <CrashScreen />, children }],
+  },
+];
+
+export const routes = withShell(pages);

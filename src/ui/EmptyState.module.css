@@ -1,0 +1,14 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-5);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  text-align: center;
+  text-wrap: balance;
+}
