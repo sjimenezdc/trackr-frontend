@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Trackr</title>
+    <!-- Before anything is painted, so the page never flashes in the wrong theme.
+         Same rules as src/lib/theme.ts; test/prepaint.test.ts checks them. -->
+    <script>
+      (function () {
+        var choice = null;
+        try {
+          choice = localStorage.getItem('trackr-theme');
+        } catch (error) {
+          // Storage is blocked: follow the system.
+        }
+        if (choice !== 'light' && choice !== 'dark') {
+          choice = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = choice;
+      })();
+    </script>
     <!-- No icon yet; this stops the browser from asking for /favicon.ico. -->
     <link rel="icon" href="data:," />
   </head>

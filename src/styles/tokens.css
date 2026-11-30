@@ -1,0 +1,88 @@
+/*
+ * Colours from design/trackr-home-v2.html. Those used for text, and what lies under it, were
+ * adjusted to meet WCAG AA (4.5:1); test/contrast.test.ts checks every combination.
+ */
+:root {
+  color-scheme: light;
+
+  --bg-1: #eef0fb;
+  --bg-2: #e3e7f7;
+  --blob-1: rgba(99, 102, 241, 0.26);
+  --blob-2: rgba(168, 85, 247, 0.22);
+  --blob-3: rgba(45, 212, 191, 0.24);
+
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-strong: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --chip: rgba(255, 255, 255, 0.6);
+  --bar-bg: rgba(255, 255, 255, 0.75);
+  --track: rgba(23, 26, 46, 0.1);
+  --shadow: 0 8px 32px rgba(76, 81, 191, 0.14);
+
+  --text: #171a2e;
+  --text-2: #454a60;
+  --text-3: #4b5167;
+  --accent: #4338ca;
+  --badge-bg: rgba(99, 102, 241, 0.12);
+  --badge-text: #3730a3;
+  --on-accent: #ffffff;
+  --accent-grad-from: #4f46e5;
+  --accent-grad-to: #9333ea;
+  --accent-grad: linear-gradient(135deg, var(--accent-grad-from), var(--accent-grad-to));
+  --progress-grad: linear-gradient(135deg, #14b8a6, #2dd4bf);
+  --star: #f59e0b;
+
+  --font: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Sizes in rem, so they follow the browser's text size. */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.5rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  --radius-sm: 0.875rem;
+  --radius-md: 1.125rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 999px;
+
+  /* Smallest comfortable size of something to tap. */
+  --target: 2.75rem;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-1: #0d1030;
+  --bg-2: #1a1440;
+  --blob-1: rgba(99, 102, 241, 0.3);
+  --blob-2: rgba(168, 85, 247, 0.26);
+  --blob-3: rgba(45, 212, 191, 0.22);
+
+  --glass: rgba(255, 255, 255, 0.08);
+  --glass-strong: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --chip: rgba(255, 255, 255, 0.1);
+  --bar-bg: rgba(23, 27, 58, 0.75);
+  --track: rgba(255, 255, 255, 0.14);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+
+  --text: #f2f3fa;
+  --text-2: #c9cce0;
+  --text-3: #bcc0d6;
+  --accent: #b4befe;
+  --badge-bg: rgba(129, 140, 248, 0.16);
+  --badge-text: #c7d2fe;
+  --star: #fbbf24;
+}
