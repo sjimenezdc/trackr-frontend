@@ -1,4 +1,5 @@
 import { createSearchParams, useNavigate } from 'react-router';
+import { ContinueSection } from '../../features/continue/ContinueSection';
 import { SearchForm } from '../../features/search/SearchForm';
 import { EmptyState } from '../../ui/EmptyState';
 import { PageTitle } from '../../ui/PageTitle';
@@ -16,7 +17,9 @@ export function HomePage() {
           void navigate({ pathname: '/search', search: `?${createSearchParams({ q })}` });
         }}
       />
-      <EmptyState>Continue and the Feed preview are on their way.</EmptyState>
+      {/* Nobody is signed in, so there is nothing to continue. */}
+      <ContinueSection items={[]} />
+      <EmptyState>The Feed preview is on its way.</EmptyState>
     </>
   );
 }

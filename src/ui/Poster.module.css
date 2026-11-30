@@ -1,0 +1,63 @@
+.poster {
+  /* Keeps the margin of the name inside. */
+  display: flow-root;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--track);
+  object-fit: cover;
+}
+
+/* At the top, where every gradient is dark. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  /* Not padding, where a line that doesn't fit would show. */
+  margin: var(--space-3);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.poster[data-gradient='0'] {
+  background: linear-gradient(160deg, #312e81, #7c3aed 70%, #c4b5fd);
+}
+
+.poster[data-gradient='1'] {
+  background: linear-gradient(160deg, #0f172a, #155e75 60%, #67e8f9);
+}
+
+.poster[data-gradient='2'] {
+  background: linear-gradient(160deg, #1e293b, #334155 60%, #94a3b8);
+}
+
+.poster[data-gradient='3'] {
+  background: linear-gradient(160deg, #7c2d12, #d97706 70%, #fde68a);
+}
+
+.poster[data-gradient='4'] {
+  background: linear-gradient(160deg, #064e3b, #0d9488 70%, #99f6e4);
+}
+
+.poster[data-gradient='5'] {
+  background: linear-gradient(160deg, #3f3f46, #a16207 75%, #fef3c7);
+}
+
+.poster[data-gradient='6'] {
+  background: linear-gradient(160deg, #450a0a, #b91c1c 70%, #fca5a5);
+}
+
+.poster[data-gradient='7'] {
+  background: linear-gradient(160deg, #1e1b4b, #4338ca 70%, #a5b4fc);
+}
+
+.poster[data-gradient='8'] {
+  background: linear-gradient(160deg, #292524, #57534e 60%, #d6d3d1);
+}

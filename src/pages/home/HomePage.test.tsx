@@ -48,6 +48,15 @@ describe('HomePage', () => {
     });
   });
 
+  describe('Continue', () => {
+    describe('when nobody is signed in', () => {
+      it('should be empty', () => {
+        expect(screen.getByText(/Nothing to continue yet/)).toBeVisible();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      });
+    });
+  });
+
   describe('network', () => {
     describe('when Home is open and someone types', () => {
       beforeEach(async () => {

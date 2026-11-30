@@ -1,0 +1,34 @@
+.section {
+  margin-block: var(--space-6);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  /* Same height with and without an action. */
+  min-height: var(--target);
+  margin-bottom: var(--space-1);
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .head a:hover {
+    text-decoration: underline;
+  }
+}
