@@ -1,7 +1,7 @@
 import { createSearchParams, useNavigate } from 'react-router';
 import { ContinueSection } from '../../features/continue/ContinueSection';
+import { FeedPreview } from '../../features/feed/FeedPreview';
 import { SearchForm } from '../../features/search/SearchForm';
-import { EmptyState } from '../../ui/EmptyState';
 import { PageTitle } from '../../ui/PageTitle';
 
 export function HomePage() {
@@ -19,7 +19,7 @@ export function HomePage() {
       />
       {/* Nobody is signed in, so there is nothing to continue. */}
       <ContinueSection items={[]} />
-      <EmptyState>The Feed preview is on its way.</EmptyState>
+      <FeedPreview />
     </>
   );
 }

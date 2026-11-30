@@ -24,6 +24,12 @@
   scroll-snap-align: start;
 }
 
+/* A row can take focus, to scroll it. Inside, as it reaches the edges of the screen. */
+.row:focus-visible {
+  border-radius: var(--radius-sm);
+  outline-offset: -3px;
+}
+
 @media (min-width: 64rem) {
   .row {
     grid-auto-flow: row;
@@ -34,5 +40,8 @@
     margin: 0;
     padding: 0;
     overflow: visible;
+  }
+  .row:focus-visible {
+    outline-offset: 4px;
   }
 }
