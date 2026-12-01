@@ -25,5 +25,5 @@ Read these before changing code. They are the source of truth:
 
 ## Before finishing a change
 
-`npm run typecheck && npm run lint && npm test` must pass. Check screens at 390, 768 and 1440 px, in
-light and dark.
+`npm run typecheck && npm run lint && npm test` must pass, and `npm run test:e2e` if the change can be
+seen. Check screens at 390, 768 and 1440 px, in light and dark.

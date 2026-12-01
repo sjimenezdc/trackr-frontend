@@ -19,7 +19,17 @@ const LAYERS = {
 const layer = (type) => ({ element: { type } });
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'design/', '.context/', 'src/api/generated/'] },
+  {
+    ignores: [
+      'dist/',
+      'coverage/',
+      'test-results/',
+      'playwright-report/',
+      'design/',
+      '.context/',
+      'src/api/generated/',
+    ],
+  },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,

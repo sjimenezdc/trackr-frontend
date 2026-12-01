@@ -26,6 +26,16 @@ npm test
 npm run build      # production files in dist/
 ```
 
+### Browser tests
+
+```bash
+npx playwright install firefox webkit   # once; Chromium uses the Chrome that is installed
+npm run test:e2e                        # or: npm run test:e2e -- --project=chromium
+```
+
+They build the website and test it with the headers of production. The API is faked, so they need no
+backend and write nothing.
+
 ## Production
 
 `npm run build` writes the website to `dist/`. The server in front of it must:

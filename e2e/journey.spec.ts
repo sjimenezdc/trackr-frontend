@@ -1,0 +1,177 @@
+import { DETAIL, expect, test } from './fixtures';
+
+test.describe('Journey', () => {
+  let errors: string[];
+
+  test.beforeEach(({ page }) => {
+    errors = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
+  });
+
+  test.afterEach(() => {
+    expect(errors).toEqual([]);
+  });
+
+  test.describe('search', () => {
+    test.describe('when searching from Home', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('searchbox').fill('title');
+        await page.keyboard.press('Enter');
+      });
+
+      test('should show the results', async ({ page }) => {
+        await expect(page.getByRole('status')).toHaveText('20 titles');
+        await expect(page).toHaveURL('/search?q=title');
+      });
+
+      test('should ask once', async ({ page, api }) => {
+        await expect(page.getByRole('status')).toHaveText('20 titles');
+        expect(api.requests).toEqual(['/v1/search?q=title']);
+      });
+
+      test('should show the covers', async ({ page }) => {
+        const cover = page.locator('main li img').first();
+
+        await expect(cover).toHaveJSProperty('complete', true);
+        await expect(cover).not.toHaveJSProperty('naturalWidth', 0);
+      });
+    });
+
+    test.describe('when typing on the search page', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/search?q=ti');
+        await page.getByRole('searchbox').focus();
+        await page.keyboard.press('End');
+      });
+
+      test('should search once, when the typing pauses', async ({ page, api }) => {
+        await page.keyboard.type('tle', { delay: 30 });
+
+        await expect(page).toHaveURL('/search?q=title');
+        await expect.poll(() => api.requests).toEqual(['/v1/search?q=ti', '/v1/search?q=title']);
+      });
+    });
+
+    test.describe('when using the arrows on the type', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/search?q=title');
+        await page.getByRole('radio', { name: 'All' }).focus();
+      });
+
+      test('should choose the next one', async ({ page }) => {
+        await page.keyboard.press('ArrowRight');
+
+        await expect(page).toHaveURL('/search?q=title&type=movie');
+        await expect(page.getByRole('radio', { name: 'Films' })).toBeFocused();
+      });
+    });
+  });
+
+  test.describe('title', () => {
+    test.describe('when a result is opened', () => {
+      let scrolled: number;
+
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/search?q=title');
+        // At the click itself, as Playwright may scroll until the very last moment.
+        await page.evaluate(() =>
+          document.addEventListener(
+            'click',
+            () => document.body.setAttribute('data-scrolled', String(window.scrollY)),
+            { capture: true, once: true },
+          ),
+        );
+        await page.getByRole('link', { name: 'Title 9', exact: true }).click();
+        scrolled = Number(await page.locator('body').getAttribute('data-scrolled'));
+        await page.getByRole('heading', { level: 1, name: DETAIL.name }).waitFor();
+      });
+
+      test('should start at the top', async ({ page }) => {
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      });
+
+      test('should return to the same place with Back', async ({ page, api }) => {
+        await page.getByRole('button', { name: 'Back' }).click();
+
+        await expect(page).toHaveURL('/search?q=title');
+        expect(scrolled).toBeGreaterThan(200);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
+        expect(api.requests.filter((request) => request.includes('search'))).toHaveLength(1);
+      });
+
+      test('should open a season', async ({ page }) => {
+        await page.getByText('Season 1').click();
+
+        await expect(page.getByText('1. Pilot')).toBeVisible();
+      });
+
+      test('should survive a reload', async ({ page }) => {
+        await page.reload();
+
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(DETAIL.name);
+      });
+    });
+
+    test.describe('when it is opened directly', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto(`/title/${DETAIL.id}`);
+      });
+
+      test('should go Home with Back', async ({ page }) => {
+        await page.getByRole('button', { name: 'Back' }).click();
+
+        await expect(page).toHaveURL('/');
+      });
+    });
+  });
+
+  test.describe('tabs', () => {
+    for (const name of ['Feed', 'Library', 'Discover']) {
+      test.describe(`when ${name} is clicked`, () => {
+        test.beforeEach(async ({ page }) => {
+          await page.goto('/');
+        });
+
+        test('should open its page', async ({ page }) => {
+          await page.getByRole('navigation').getByRole('link', { name }).click();
+
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+        });
+      });
+    }
+  });
+
+  test.describe('theme', () => {
+    for (const system of ['light', 'dark'] as const) {
+      const other = system === 'light' ? 'dark' : 'light';
+
+      test.describe(`when the system is ${system}`, () => {
+        test.beforeEach(async ({ page }) => {
+          await page.emulateMedia({ colorScheme: system });
+          await page.goto('/');
+        });
+
+        test('should follow it', async ({ page }) => {
+          await expect(page.locator('html')).toHaveAttribute('data-theme', system);
+        });
+
+        test.describe('when the other one is chosen', () => {
+          test.beforeEach(async ({ page }) => {
+            await page.getByRole('button', { name: `Switch to ${other} theme` }).click();
+          });
+
+          test('should still have it after a reload', async ({ page }) => {
+            await page.reload();
+
+            await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+          });
+        });
+      });
+    }
+  });
+});

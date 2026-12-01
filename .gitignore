@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+test-results/
+playwright-report/
 
 # Generated from ../backend/openapi
 src/api/generated/
