@@ -1,0 +1,26 @@
+.header {
+  min-width: 0;
+}
+
+.header h1 {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: var(--text-xl);
+}
+
+.originalName {
+  color: var(--text-2);
+  font-size: var(--text-md);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 40rem) {
+  .header h1 {
+    font-size: 2rem;
+  }
+}

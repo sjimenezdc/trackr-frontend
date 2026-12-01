@@ -58,7 +58,7 @@
   ui         Poster, Badge, Chip, EmptyState, icons   no API or routing knowledge
    
   api        fetch client, endpoint functions, generated types
-  lib        useAsync, useDebounced, theme, formatting
+  lib        useAsync, useDebounced, cache, theme, formatting
 ```
 
 | From ↓ may import → | app | pages | features | ui | api | lib |
@@ -89,12 +89,12 @@ frontend/
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, TypeFilter, SearchResults
-   │  ├─ title/     TitleHeader, Synopsis, TitleFacts, Credits, Seasons
+   │  ├─ title/     TitleLayout, TitleHeader, Synopsis, TitleFacts, Credits, Seasons
    │  ├─ continue/  ContinueSection, ContinueCard
    │  └─ feed/      FeedPreview, feed.mock.ts
-   ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, icons/
-   ├─ api/        client.ts, catalog.ts, generated/ (git-ignored)
-   ├─ lib/        useAsync.ts, useDebounced.ts, theme.ts, mediaType.ts, format.ts
+   ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, BackButton, icons/
+   ├─ api/        client.ts, catalog.ts, errorMessage.ts, generated/ (git-ignored)
+   ├─ lib/        useAsync.ts, useDebounced.ts, useTabTitle.ts, cache.ts, theme.ts, mediaType.ts, format.ts
    └─ styles/     tokens.css, base.css
 ```
 
@@ -137,7 +137,8 @@ SearchResults (props only)
 - **Client.** One function builds the URL, accepts an `AbortSignal`, reads `problem+json` and throws
   `ApiError { status, problem }`. Network failure and non-JSON replies also become `ApiError`.
 - **`useAsync`.** Runs a loader when its key changes, aborts the previous call, and exposes `retry`.
-  A late reply can never replace a newer one.
+  A late reply can never replace a newer one. With a cache, it returns what it knows from the first
+  render on: search keeps its last 20 results for 5 minutes, so Back shows them in the same place.
 - **Search cost.** Search can call TMDB and write to the catalogue when local results are few. Home
   searches only on submit. The search page searches while typing, after 300 ms and from 2 characters.
 - **Text from the API** is rendered as text. `dangerouslySetInnerHTML` is not used.

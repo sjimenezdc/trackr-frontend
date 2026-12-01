@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { searchTitles } from '../../api/catalog';
-import { ApiError } from '../../api/client';
+import { errorMessage } from '../../api/errorMessage';
 import type { Title } from '../../api/types';
 import { normalizeQuery } from '../../features/search/query';
 import { SearchForm } from '../../features/search/SearchForm';
@@ -13,6 +13,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
+import { resultsCache } from './resultsCache';
 import styles from './SearchPage.module.css';
 
 const TYPING_PAUSE_MS = 300;
@@ -30,8 +31,10 @@ export function SearchPage() {
   const typed = useDebounced(wanted, TYPING_PAUSE_MS);
   const isLongEnough = [...query].length >= MIN_QUERY_LENGTH;
 
-  const results = useAsync(isLongEnough ? JSON.stringify([query, type]) : null, (signal) =>
-    searchTitles({ q: query, type: type ?? undefined }, signal),
+  const results = useAsync(
+    isLongEnough ? JSON.stringify([query, type]) : null,
+    (signal) => searchTitles({ q: query, type: type ?? undefined }, signal),
+    resultsCache,
   );
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -78,7 +81,10 @@ export function SearchPage() {
               results.retry();
             }}
           >
-            {messageOf(results.error)}
+            {errorMessage(results.error, {
+              tooMany: 'Too many searches.',
+              other: 'Something went wrong with the search.',
+            })}
           </ErrorState>
         )}
         {results.status === 'success' && results.data.length > 0 && (
@@ -121,14 +127,4 @@ function statusOf(results: AsyncState<Title[]>): string {
 function countOf(titles: number): string {
   if (titles === 0) return 'No titles found';
   return titles === 1 ? '1 title' : `${titles} titles`;
-}
-
-function messageOf(error: unknown): string {
-  if (error instanceof ApiError && error.status === 429) {
-    return 'Too many searches. Wait a moment and try again.';
-  }
-  if (error instanceof ApiError && error.status === null) {
-    return 'Trackr can’t be reached. Check your connection and try again.';
-  }
-  return 'Something went wrong with the search.';
 }

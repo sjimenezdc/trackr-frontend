@@ -1,0 +1,4 @@
+/* Only takes focus from code. */
+.content:focus {
+  outline: none;
+}

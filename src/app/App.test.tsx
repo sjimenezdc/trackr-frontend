@@ -15,7 +15,6 @@ describe('App', () => {
       ['/', 'Home', 'Trackr'],
       ['/search', 'Search', 'Search · Trackr'],
       ['/search?q=matrix', 'Search', 'matrix · Search · Trackr'],
-      ['/title/00000000-0000-4000-8000-000000000001', 'Title', 'Title · Trackr'],
       ['/feed', 'Feed', 'Feed · Trackr'],
       ['/library', 'Library', 'Library · Trackr'],
       ['/discover', 'Discover', 'Discover · Trackr'],
@@ -37,6 +36,19 @@ describe('App', () => {
 
       it('should have one main region', () => {
         expect(screen.getAllByRole('main')).toHaveLength(1);
+      });
+    });
+
+    describe('when the path is a title', () => {
+      beforeEach(() => {
+        open('/title/00000000-0000-4000-8000-000000000001');
+      });
+
+      it('should show its page', async () => {
+        // Tests have no network.
+        expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+          'Title not available',
+        );
       });
     });
 

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
+import { createCache, type Cache } from './cache';
 
 import { useAsync, type Async } from './useAsync';
 
@@ -15,6 +16,7 @@ interface Props {
 }
 
 describe('useAsync', () => {
+  let cache: Cache<string> | undefined;
   let calls: Call[];
   let seen: { key: string | null; status: string; data: string | null }[];
   let hook: ReturnType<typeof renderHook<Async<string>, Props>>;
@@ -33,6 +35,7 @@ describe('useAsync', () => {
                 reject: (error) => act(async () => reject(error)),
               });
             }),
+          cache,
         );
         seen.push({
           key: props.searched,
@@ -59,6 +62,7 @@ describe('useAsync', () => {
   const keys = () => calls.map(({ key }) => key);
 
   beforeEach(() => {
+    cache = undefined;
     calls = [];
     seen = [];
   });
@@ -291,6 +295,94 @@ describe('useAsync', () => {
       mount('dune');
       hook.unmount();
       expect(call(0).signal.aborted).toBe(true);
+    });
+  });
+
+  describe('when there is a cache', () => {
+    beforeEach(() => {
+      cache = createCache({ max: 10, maxAgeMs: 60_000 });
+    });
+
+    describe('when it knows the key', () => {
+      beforeEach(() => {
+        cache?.set('dune', 'Known');
+        mount('dune');
+      });
+
+      it('should return the data from the first render on', () => {
+        expect(seen[0]).toEqual({ key: 'dune', status: 'success', data: 'Known' });
+      });
+
+      it('should not load it', () => {
+        expect(calls).toEqual([]);
+      });
+
+      it('should load it on retry', () => {
+        retry();
+
+        expect(keys()).toEqual(['dune']);
+        expect(state()).toEqual({ status: 'loading' });
+      });
+
+      it('should never return its data for another key', () => {
+        search('alien');
+
+        expect(seen.filter(({ key, data }) => key === 'alien' && data !== null)).toEqual([]);
+      });
+
+      it('should be idle without a key', () => {
+        search(null);
+
+        expect(state()).toEqual({ status: 'idle' });
+      });
+    });
+
+    describe('when the key changes to one that it knows', () => {
+      beforeEach(() => {
+        cache?.set('dune', 'Known');
+        mount('alien');
+        search('dune');
+      });
+
+      it('should return its data', () => {
+        expect(state()).toEqual({ status: 'success', data: 'Known' });
+      });
+
+      it('should stop the load before it', () => {
+        expect(call(0).signal.aborted).toBe(true);
+      });
+    });
+
+    describe('when it does not know the key', () => {
+      beforeEach(() => {
+        mount('dune');
+      });
+
+      it('should remember the data that arrives', async () => {
+        await call(0).resolve('Dune');
+
+        expect(cache?.get('dune')).toEqual({ data: 'Dune' });
+      });
+
+      it('should not remember a failure', async () => {
+        await call(0).reject(new Error('boom'));
+
+        expect(cache?.get('dune')).toBeUndefined();
+      });
+    });
+
+    describe('when the data arrives after the key changed', () => {
+      beforeEach(() => {
+        mount('dune');
+        search('alien');
+      });
+
+      it('should not remember it', async () => {
+        await call(0).resolve('Dune');
+
+        expect(cache?.get('dune')).toBeUndefined();
+        expect(cache?.get('alien')).toBeUndefined();
+      });
     });
   });
 

@@ -1,0 +1,78 @@
+/* The poster beside the header, and the rest under both. */
+.layout {
+  --poster: 8.25rem;
+
+  display: grid;
+  grid-template:
+    'poster header' auto
+    'body body' auto
+    / var(--poster) minmax(0, 1fr);
+  column-gap: var(--space-4);
+}
+
+.poster {
+  grid-area: poster;
+}
+
+.posterSkeleton {
+  aspect-ratio: 2 / 3;
+}
+
+.header {
+  grid-area: header;
+  min-width: 0;
+}
+
+.body {
+  grid-area: body;
+  min-width: 0;
+}
+
+.badgeSkeleton {
+  width: 4rem;
+  height: 1.375rem;
+}
+
+.nameSkeleton {
+  width: 80%;
+  height: 1.75rem;
+  margin-block: var(--space-2);
+}
+
+.factsSkeleton {
+  width: 50%;
+  height: 1.125rem;
+}
+
+.textSkeleton {
+  max-width: 35rem;
+  height: 8rem;
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 40rem) {
+  .layout {
+    --poster: 11.25rem;
+
+    column-gap: var(--space-6);
+  }
+}
+
+/* The poster has a column of its own and stays in sight. */
+@media (min-width: 64rem) {
+  .layout {
+    --poster: 15rem;
+
+    grid-template:
+      'poster header' auto
+      'poster body' 1fr
+      / var(--poster) minmax(0, 1fr);
+    column-gap: var(--space-10);
+  }
+
+  .poster {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+  }
+}

@@ -1,0 +1,9 @@
+.text {
+  /* Longer lines are hard to read. */
+  max-width: 70ch;
+  color: var(--text-2);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  /* The API's line breaks separate paragraphs. */
+  white-space: pre-line;
+}

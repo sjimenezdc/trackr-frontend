@@ -63,3 +63,9 @@ export const SearchIcon = () => (
     <path d="m21 21-4.3-4.3" />
   </Icon>
 );
+
+export const BackIcon = () => (
+  <Icon>
+    <path d="m15 18-6-6 6-6" />
+  </Icon>
+);

@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { searchTitles } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import type { Title } from '../../api/types';
+import { resultsCache } from './resultsCache';
 import { SearchPage } from './SearchPage';
 
 vi.mock('../../api/catalog');
@@ -66,6 +67,7 @@ describe('SearchPage', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    resultsCache.clear();
     vi.mocked(searchTitles).mockReset();
     vi.mocked(searchTitles).mockImplementation(async ({ q }) => [title(q)]);
   });
@@ -424,6 +426,52 @@ describe('SearchPage', () => {
 
         expect(box()).toHaveValue('dune');
         expect(names()).toEqual(['dune']);
+      });
+    });
+  });
+
+  describe('going back', () => {
+    describe('when the results were left', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune&type=book');
+        await act(() => router.navigate('/'));
+        vi.mocked(searchTitles).mockClear();
+      });
+
+      it('should show them at once, without searching again', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(names()).toEqual(['dune']);
+        expect(asked()).toEqual([]);
+      });
+    });
+
+    describe('when it has been a while', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune');
+        await act(() => router.navigate('/'));
+        await wait(5 * 60_000);
+        vi.mocked(searchTitles).mockClear();
+      });
+
+      it('should search again', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(asked()).toHaveLength(1);
+      });
+    });
+
+    describe('when another type was seen before', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune');
+        await choose('Books');
+        vi.mocked(searchTitles).mockClear();
+      });
+
+      it('should not mix them up', async () => {
+        await choose('Films');
+
+        expect(asked()).toEqual([{ q: 'dune', type: 'movie' }]);
       });
     });
   });
