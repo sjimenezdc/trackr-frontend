@@ -19,70 +19,81 @@ describe('useDebounced', () => {
     vi.useRealTimers();
   });
 
-  describe('when it is used for the first time', () => {
-    it('should return the value at once', () => {
-      expect(hook.result.current).toBe('d');
-    });
-  });
-
-  describe('when the value changes', () => {
-    beforeEach(() => {
-      type('du');
+  describe('render', () => {
+    describe('when it is used for the first time', () => {
+      it('should return the value at once', () => {
+        expect(hook.result.current).toBe('d');
+      });
     });
 
-    it('should keep the old value before the delay is over', () => {
-      wait(299);
-      expect(hook.result.current).toBe('d');
+    describe('when the value changes', () => {
+      beforeEach(() => {
+        type('du');
+      });
+
+      it('should keep the old value before the delay is over', () => {
+        wait(299);
+        expect(hook.result.current).toBe('d');
+      });
+
+      it('should return the new value after the delay', () => {
+        wait(300);
+        expect(hook.result.current).toBe('du');
+      });
     });
 
-    it('should return the new value after the delay', () => {
-      wait(300);
-      expect(hook.result.current).toBe('du');
-    });
-  });
+    describe('when the value changes again before the delay is over', () => {
+      beforeEach(() => {
+        type('du');
+        wait(200);
+        type('dun');
+      });
 
-  describe('when the value changes again before the delay is over', () => {
-    beforeEach(() => {
-      type('du');
-      wait(200);
-      type('dun');
+      it('should start waiting again', () => {
+        wait(299);
+        expect(hook.result.current).toBe('d');
+      });
+
+      it('should return the last value', () => {
+        wait(300);
+        expect(hook.result.current).toBe('dun');
+      });
     });
 
-    it('should start waiting again', () => {
-      wait(299);
-      expect(hook.result.current).toBe('d');
+    describe('when it renders again with the same value', () => {
+      beforeEach(() => {
+        type('du');
+        wait(200);
+        type('du');
+      });
+
+      it('should not start waiting again', () => {
+        wait(100);
+        expect(hook.result.current).toBe('du');
+      });
     });
 
-    it('should return the last value', () => {
-      wait(300);
-      expect(hook.result.current).toBe('dun');
-    });
-  });
+    describe('when the delay changes while waiting', () => {
+      beforeEach(() => {
+        type('du');
+        type('du', 50);
+      });
 
-  describe('when it renders again with the same value', () => {
-    it('should not start waiting again', () => {
-      type('du');
-      wait(200);
-      type('du');
-      wait(100);
-      expect(hook.result.current).toBe('du');
+      it('should use the new one', () => {
+        wait(50);
+        expect(hook.result.current).toBe('du');
+      });
     });
-  });
 
-  describe('when the delay changes while waiting', () => {
-    it('should use the new one', () => {
-      type('du');
-      type('du', 50);
-      wait(50);
-      expect(hook.result.current).toBe('du');
-    });
-  });
+    describe('when the component goes away while waiting', () => {
+      beforeEach(() => {
+        type('du');
+      });
 
-  describe('when the component goes away while waiting', () => {
-    it('should leave no timer running', () => {
-      type('du');
-      hook.unmount();
-      expect(vi.getTimerCount()).toBe(0);
+      it('should leave no timer running', () => {
+        hook.unmount();
+        expect(vi.getTimerCount()).toBe(0);
+      });
     });
   });
 });

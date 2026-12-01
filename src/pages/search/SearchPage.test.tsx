@@ -42,6 +42,11 @@ describe('SearchPage', () => {
   };
   const box = () => screen.getByRole('searchbox');
   const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
+  /** Types and stops. */
+  const write = async (text: string) => {
+    type(text);
+    await wait(300);
+  };
   const submit = async () => {
     fireEvent.submit(screen.getByRole('search'));
     await settle();
@@ -239,31 +244,26 @@ describe('SearchPage', () => {
       });
 
       it('should keep what is typed next', async () => {
-        type('aliens ');
-        await wait(300);
+        await write('aliens ');
 
         expect(box()).toHaveValue('aliens ');
       });
 
       it('should not search again for a space', async () => {
-        vi.mocked(searchTitles).mockClear();
-        type('alien ');
-        await wait(300);
+        await write('alien ');
 
-        expect(asked()).toEqual([]);
+        expect(asked()).toEqual([{ q: 'alien', type: 'book' }]);
         expect(address()[0]).toEqual(['q', 'alien']);
       });
 
       it('should not leave spaces in the address', async () => {
-        type('aliens ');
-        await wait(300);
+        await write('aliens ');
 
         expect(address()[0]).toEqual(['q', 'aliens']);
       });
 
       it('should empty the address with the box, but for the type', async () => {
-        type('');
-        await wait(300);
+        await write('');
 
         expect(address()).toEqual([['type', 'book']]);
         expect(names()).toEqual([]);
@@ -309,9 +309,13 @@ describe('SearchPage', () => {
         await submit();
       });
 
-      it('should search without waiting, and only once', async () => {
+      it('should search without waiting', () => {
         expect(asked()).toEqual([{ q: 'alien', type: undefined }]);
+      });
+
+      it('should not search again after the pause', async () => {
         await wait(1000);
+
         expect(asked()).toHaveLength(1);
       });
 
@@ -322,8 +326,7 @@ describe('SearchPage', () => {
       });
 
       it('should follow the box if it goes back to the old text at once', async () => {
-        type('dune');
-        await wait(1000);
+        await write('dune');
 
         expect(address()).toEqual([['q', 'dune']]);
         expect(names()).toEqual(['dune']);
@@ -422,7 +425,6 @@ describe('SearchPage', () => {
 
       it('should go back to the text before', async () => {
         await act(() => router.navigate(-1));
-        await wait(1000);
 
         expect(box()).toHaveValue('dune');
         expect(names()).toEqual(['dune']);
@@ -558,11 +560,16 @@ describe('SearchPage', () => {
         expect(names()).toEqual(['dune']);
       });
 
-      it('should search once on submitting another text', async () => {
-        type('alien');
-        await submit();
+      describe('when another text was typed', () => {
+        beforeEach(() => {
+          type('alien');
+        });
 
-        expect(asked().map(({ q }) => q)).toEqual(['dune', 'alien']);
+        it('should search once on submitting it', async () => {
+          await submit();
+
+          expect(asked().map(({ q }) => q)).toEqual(['dune', 'alien']);
+        });
       });
     });
   });
