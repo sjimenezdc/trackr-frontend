@@ -146,6 +146,25 @@ test.describe('Journey', () => {
     }
   });
 
+  test.describe('scroll', () => {
+    test.describe('when the page before it was scrolled', () => {
+      test.beforeEach(async ({ page }) => {
+        // So small that Home has to scroll too.
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.goto('/search?q=title');
+        await page.getByRole('link', { name: 'Title 9', exact: true }).waitFor();
+        await page.evaluate(() => window.scrollTo(0, 800));
+      });
+
+      test('should start at the top', async ({ page }) => {
+        await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click();
+
+        await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeAttached();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      });
+    });
+  });
+
   test.describe('theme', () => {
     for (const system of ['light', 'dark'] as const) {
       const other = system === 'light' ? 'dark' : 'light';
