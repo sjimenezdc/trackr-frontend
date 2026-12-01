@@ -4,7 +4,7 @@ Read these before changing code. They are the source of truth:
 
 - Architecture, layers, folder structure: `trackr_frontend_architecture.md`
 - **Testing rules (mandatory):** `../trackr_testing_conventions.md`, with `vi` in place of `jest`
-- Design model: `design/trackr-home-v2.html` (reference only, never imported)
+- Design model: `design/trackr-home-v3.html` (reference only, never imported)
 - API contract: `../backend/openapi/`
 
 ## Rules

@@ -2,7 +2,7 @@
 
 **Status:** Draft v1 · 2026-11-30
 **Scope:** the signed-out Trackr website: home, search, title detail and empty tabs.
-**Related:** [plan](.context/home-page.md) · [design model](design/trackr-home-v2.html) ·
+**Related:** plans: [home page](.context/home-page.md), [v3's look](.context/v3-look.md) · [design model](design/trackr-home-v3.html) ·
 `../trackr_backend_architecture.md` · `../trackr_testing_conventions.md`
 
 ## 1. Principles
@@ -80,7 +80,7 @@ Feature components receive it as props, which keeps them testable without networ
 ```
 frontend/
 ├─ .context/home-page.md
-├─ design/trackr-home-v2.html        reference only, never imported
+├─ design/trackr-home-v3.html        reference only, never imported
 ├─ index.html
 ├─ vite.config.ts
 ├─ deploy/                           security headers, example of a production server

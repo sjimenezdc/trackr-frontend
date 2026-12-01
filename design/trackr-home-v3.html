@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trackr — App Mock v2</title>
+<title>Trackr — App Mock v3</title>
 <style>
   :root {
     --font: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -383,11 +383,30 @@
   .back-btn:hover { transform: translateX(-2px); }
   .back-btn svg { width: 15px; height: 15px; }
 
+  /* Chrome back button (top-left, replaces brand on detail screens) */
+  .fab-back {
+    display:none; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--glass-strong); border: 1px solid var(--glass-border);
+    color: var(--text); cursor:pointer; place-items:center;
+    transition: transform .15s ease;
+  }
+  .fab-back:hover { transform: translateX(-2px); }
+  .fab-back svg { width: 17px; height: 17px; }
+  .phone.detail .fab-back { display:grid; }
+  .phone.detail .brand { display:none; }
+
   .detail-head { display:flex; gap:16px; margin-bottom: 16px; }
   .detail-head .poster { width: 132px; height: 190px; font-size: 16px; border-radius: 18px; }
   .detail-head.wide { display:block; }
-  .detail-head.wide .poster { width: 100%; height: 190px; border-radius: 20px; font-size: 20px; margin-bottom: 14px; }
+  .detail-head.wide .poster { width: 100%; height: 158px; border-radius: 20px; margin-bottom: 14px; }
   .d-title { font-size: 21px; font-weight: 800; letter-spacing:-.02em; line-height:1.2; }
+  .badge-inline {
+    display:inline-block; vertical-align: 3px; margin-left: 9px;
+    background: var(--badge-bg); color: var(--badge-text);
+    font-size: 10px; font-weight: 800; letter-spacing:.05em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .d-meta .rate { color: var(--star); font-weight: 800; }
   .d-meta { font-size: 13px; color: var(--text-2); margin-top: 3px; }
   .d-rating { display:flex; align-items:center; gap:8px; margin-top: 8px; font-size: 13px; font-weight:800; }
   .d-rating .stars { font-size: 14px; letter-spacing: 2px; }
@@ -400,15 +419,15 @@
 
   .panel-card {
     background: var(--glass-strong); border: 1px solid var(--glass-border);
-    border-radius: 20px; box-shadow: var(--shadow); padding: 16px; margin-top: 14px;
+    border-radius: 18px; box-shadow: var(--shadow); padding: 13px 14px; margin-top: 12px;
   }
-  .panel-card h3 { font-size: 14.5px; font-weight: 800; margin-bottom: 10px; }
+  .panel-card h3 { font-size: 13px; font-weight: 800; margin-bottom: 8px; letter-spacing:.01em; }
   .panel-card p { font-size: 13px; color: var(--text-2); line-height: 1.55; }
 
   input[type="range"].slider {
     -webkit-appearance:none; appearance:none; width:100%; height: 6px; border-radius:999px;
     background: linear-gradient(90deg, var(--accent) var(--fill,50%), var(--track) var(--fill,50%));
-    outline:none; margin: 12px 0 6px; cursor: pointer;
+    outline:none; margin: 8px 0 2px; cursor: pointer;
   }
   input[type="range"].slider::-webkit-slider-thumb {
     -webkit-appearance:none; width: 18px; height: 18px; border-radius: 50%;
@@ -420,8 +439,8 @@
   }
   .slider-label { display:flex; justify-content:space-between; font-size: 12px; color: var(--text-3); font-weight:700; }
 
-  .action-row { display:flex; gap:10px; margin-top: 16px; }
-  .action-row .btn { flex:1; margin-top:0; padding: 12px 10px; }
+  .action-row { display:flex; gap:8px; margin-top: 14px; }
+  .action-row .btn { flex:1; margin-top:0; padding: 10px 8px; font-size: 12px; white-space:nowrap; }
 
   /* Episodes */
   .ep {
@@ -447,6 +466,142 @@
   .ep.next .ep-thumb { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .clickable { cursor:pointer; }
+
+  /* Where to watch / get */
+  .provider {
+    display:flex; align-items:center; gap:11px;
+    padding: 10px 0; border-bottom: 1px solid var(--track);
+    text-decoration:none; color: inherit;
+  }
+  .provider:last-child { border-bottom:none; }
+  .prov-logo {
+    width: 40px; height: 40px; border-radius: 11px; flex:none;
+    display:grid; place-items:center; color:#fff; font-weight:800; font-size:10.5px;
+    letter-spacing:.02em; text-align:center; line-height:1.05; padding: 3px;
+  }
+  .prov-body { flex:1; min-width:0; }
+  .prov-name { display:block; font-size: 13.5px; font-weight: 800; }
+  .prov-how { display:block; font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+  .prov-go {
+    flex:none; display:inline-flex; align-items:center; gap:5px;
+    font-size: 12px; font-weight: 800; color: var(--accent);
+  }
+  .prov-go svg { width: 12px; height: 12px; }
+  .provider:hover .prov-name { color: var(--accent); }
+
+  /* Availability: primary deep-link + compact "also on" chips */
+  .avail-card .action-row { margin-top: 0; }
+  a.btn { text-decoration:none; }
+  .also-on {
+    display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top: 11px;
+  }
+  .ao-label {
+    font-size: 10.5px; font-weight: 800; color: var(--text-3);
+    text-transform: uppercase; letter-spacing:.05em; margin-right: 2px;
+  }
+  .svc {
+    display:inline-flex; align-items:center; gap:6px;
+    padding: 6px 11px; border-radius: 999px;
+    background: var(--chip); border:1px solid var(--glass-border);
+    font-size: 11.5px; font-weight: 800; color: var(--text-2);
+    text-decoration:none; transition: all .15s ease;
+  }
+  .svc:hover { color: var(--text); transform: translateY(-1px); }
+  .svc .sq { width: 13px; height: 13px; border-radius: 4px; flex:none; }
+  .svc em { font-style: normal; color: var(--text-3); font-weight: 700; }
+
+  /* Tier 1: services the user already pays for */
+  .svc.yours {
+    background: var(--badge-bg); color: var(--badge-text);
+    border-color: var(--badge-text); border-color: color-mix(in srgb, var(--badge-text) 35%, transparent);
+  }
+  .svc.yours em { color: var(--badge-text); opacity:.75; }
+  .ao-label.yours { color: var(--accent); }
+
+  /* Brand mini-logos */
+  .logo {
+    display:inline-grid; place-items:center; flex:none;
+    color:#fff; font-weight:900; line-height:1;
+    border-radius: 5px; box-shadow: 0 1px 4px rgba(0,0,0,.28);
+    font-family: var(--font);
+  }
+  .logo.xs { width: 17px; height: 17px; font-size: 8.5px; border-radius: 4.5px; }
+  .logo.sm { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; }
+  .lg-apple   { background:#0b0b0d; letter-spacing:-.02em; }
+  .lg-max     { background:linear-gradient(150deg,#6f4bf3 10%,#00b3e6 90%); font-weight:800; font-size:.72em; }
+  .lg-prime   { background:#139be0; position:relative; }
+  .lg-prime::after { content:""; position:absolute; left:18%; right:18%; bottom:22%; height:1.6px; border-radius:999px; background:#ff9900; }
+  .lg-audible { background:#f79931; color:#1c1c1e; }
+  .lg-kindle  { background:#0f1111; }
+  .lg-bookshop{ background:#e02b20; border-radius:50% !important; }
+  .lg-libby   { background:linear-gradient(150deg,#17a2b8,#0d6efd); }
+  .lg-netflix { background:#0b0b0d; color:#e50914; }
+  .lg-disney  { background:#113cc9; font-size:.68em; }
+  .lg-mubi    { background:#111; color:#fff; }
+
+  /* My services chips (profile sheet) */
+  .svc-toggle {
+    display:inline-flex; align-items:center; gap:6px;
+    padding: 7px 12px; border-radius: 999px; cursor:pointer;
+    background: var(--chip); border:1px solid var(--glass-border);
+    font-family:var(--font); font-size: 11.5px; font-weight: 800; color: var(--text-2);
+    transition: all .15s ease;
+  }
+  .svc-toggle.on { background: var(--accent-grad); color:#fff; border-color:transparent; }
+
+  /* ---------- SEARCH ---------- */
+  .s-input-row { display:flex; gap:10px; align-items:center; margin: 2px 0 8px; }
+  .s-input {
+    flex:1; display:flex; align-items:center; gap:10px;
+    background: var(--glass-strong); border:1px solid var(--accent);
+    border-radius: 16px; padding: 12px 14px;
+  }
+  .s-input svg { width:17px; height:17px; flex:none; color: var(--accent); }
+  .s-input input {
+    flex:1; min-width:0; border:none; background:transparent; outline:none;
+    color: var(--text); font-family:var(--font); font-size: 15px; font-weight: 600;
+  }
+  .s-input input::placeholder { color: var(--text-3); font-weight: 600; }
+  .s-x {
+    border:none; background: var(--track); color: var(--text-2); width: 22px; height: 22px;
+    border-radius: 50%; display:grid; place-items:center; cursor:pointer; font-size: 12px; flex:none;
+  }
+  .sres-wrap {
+    background: var(--glass-strong); border: 1px solid var(--glass-border);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 6px 14px; margin-top: 6px;
+  }
+  .sres {
+    display:flex; align-items:center; gap:12px; padding: 11px 0;
+    border-bottom: 1px solid var(--track); cursor:pointer;
+  }
+  .sres:last-child { border-bottom:none; }
+  .sres .poster { width: 44px; height: 62px; font-size: 8px; border-radius: 9px; padding: 5px; }
+  .sres-body { flex:1; min-width:0; }
+  .sres-title { font-size: 14px; font-weight: 800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sres-title mark { background:none; color: var(--accent); }
+  .sres-meta { font-size: 11.5px; color: var(--text-3); margin-top: 3px; display:flex; align-items:center; gap:7px; white-space:nowrap; overflow:hidden; }
+  .sres-meta .logo { box-shadow:none; }
+  .sres .f-track { padding: 7px 13px; }
+  .sres .tracked { color: var(--accent); font-size: 12px; font-weight: 800; }
+  .s-empty { text-align:center; padding: 34px 18px; }
+  .s-empty .em-mark {
+    width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%;
+    background: var(--chip); border:1px solid var(--glass-border);
+    display:grid; place-items:center; font-size: 22px; color: var(--text-3);
+  }
+  .s-empty h3 { font-size: 15px; font-weight: 800; }
+  .s-empty p { font-size: 12.5px; color: var(--text-2); margin-top: 6px; line-height:1.5; }
+
+  /* Untracked state + stop-tracking affordance */
+  .untrack-link {
+    display:block; text-align:center; font-size: 11.5px; font-weight: 700;
+    color: var(--text-3); margin-top: 12px; cursor:pointer;
+  }
+  .untrack-link:hover { color: #e11d48; }
+  .untrack-done { text-align:center; padding: 16px 6px 6px; }
+  .untrack-done h4 { font-size: 14px; font-weight: 800; }
+  .untrack-done p { font-size: 12px; color: var(--text-2); margin-top: 5px; }
+  .untrack-done a { color: var(--accent); font-weight: 800; cursor:pointer; }
 
   /* ---------- PROFILE SHEET ---------- */
   .sheet-scrim {
@@ -499,7 +654,7 @@
 <body>
 
   <aside class="panel">
-    <h3>Trackr · App Mock v2</h3>
+    <h3>Trackr · App Mock v3</h3>
     <p>Four connected screens — use the tab bar to navigate. Home keeps Continue + Feed previews; Feed, Library and Discover are full screens. Profile opens from your avatar.</p>
     <div class="toggle-row">
       <button class="mode-btn" id="btnLight" onclick="setTheme('light')">☀︎ Light</button>
@@ -512,6 +667,9 @@
       <li>Library sections: Reading &amp; Watching · Want to · Finished · Abandoned</li>
       <li>Discover: trending + people to follow</li>
       <li>Detail pages: tap a Continue card (book/series) or Dune: Part Two in Library (film)</li>
+      <li>Availability tiers: “Also yours” (colored) vs “Elsewhere” (muted) — services only</li>
+      <li>Shōgun shows the fallback: “Notify me”</li>
+      <li>Profile sheet → “My services” decides which service gets the main button</li>
       <li>Interactive: reading slider + episode checkboxes</li>
       <li>Same light/dark system throughout</li>
     </ul>
@@ -520,7 +678,12 @@
   <div class="phone" data-theme="light" id="phone">
 
     <div class="topbar">
-      <div class="brand"><span class="brand-mark"></span>Trackr</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="fab-back" id="fabBack" onclick="goBack()" title="Back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="brand"><span class="brand-mark"></span>Trackr</div>
+      </div>
       <div class="top-actions">
         <button class="icon-btn" title="Notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
@@ -536,7 +699,7 @@
     <!-- ================= HOME ================= -->
     <section class="view active" id="view-home">
 
-      <div class="search">
+      <div class="search" onclick="showView('search')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         Search titles, authors, directors…
         <svg class="sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
@@ -551,16 +714,16 @@
           <div class="cont-title">Project Hail Mary</div>
           <div class="cont-meta">Page 245 of 476</div>
           <div class="bar teal"><i style="width:51%"></i></div>
-          <button class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Resume</button>
+          <button class="btn">✓ Update</button>
         </div>
 
-        <div class="cont clickable" onclick="showView('series')">
+        <div class="cont clickable" onclick="showView('series2')">
           <div class="poster p-show"><span>Shōgun</span></div>
           <span class="badge">Series</span>
           <div class="cont-title">Shōgun</div>
           <div class="cont-meta">S1 · E4 · 42 mins left</div>
           <div class="bar"><i style="width:40%"></i></div>
-          <button class="btn ghost"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent)"><path d="M8 5v14l11-7z"/></svg>Watch</button>
+          <button class="btn ghost">✓ Update</button>
         </div>
 
         <div class="cont clickable" onclick="showView('series')">
@@ -569,7 +732,7 @@
           <div class="cont-title">Severance</div>
           <div class="cont-meta">S2 · E8 · 18 mins left</div>
           <div class="bar"><i style="width:80%"></i></div>
-          <button class="btn ghost"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent)"><path d="M8 5v14l11-7z"/></svg>Watch</button>
+          <button class="btn ghost">✓ Update</button>
         </div>
 
         <div class="cont clickable" onclick="showView('book')">
@@ -578,7 +741,7 @@
           <div class="cont-title">The Midnight Library</div>
           <div class="cont-meta">Chapter 2 of 14</div>
           <div class="bar teal"><i style="width:12%"></i></div>
-          <button class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Resume</button>
+          <button class="btn">✓ Update</button>
         </div>
 
       </div>
@@ -828,7 +991,7 @@
     <section class="view" id="view-discover">
       <h2 class="page-title">Discover</h2>
 
-      <div class="search">
+      <div class="search" onclick="showView('search')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         Search titles, authors, people…
       </div>
@@ -910,30 +1073,38 @@
 
     <!-- ================= BOOK DETAIL ================= -->
     <section class="view" id="view-book">
-      <button class="back-btn" onclick="showView('home')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        Back
-      </button>
 
       <div class="detail-head">
         <div class="poster p-book"><span>Project<br>Hail Mary</span></div>
         <div>
-          <span class="badge">Book</span>
-          <div class="d-title" style="margin-top:6px">Project Hail Mary</div>
-          <div class="d-meta">Andy Weir · 476 pages</div>
-          <div class="d-rating"><span class="stars">★★★★★</span> 4.8 <small>(12.4k)</small></div>
+          <div class="d-title">Project Hail Mary</div>
+          <div class="d-meta" style="margin-top:6px">Andy Weir · 476 pages · <span class="rate">★ 4.8</span> (12.4k)</div>
           <div class="tags"><span class="tag">Sci-Fi</span><span class="tag">Hard SF</span><span class="tag">Humor</span></div>
         </div>
       </div>
 
-      <div class="panel-card">
+      <div class="panel-card" id="bookProg">
         <h3>Reading progress</h3>
         <div class="slider-label"><span id="bookPage">Page 245 of 476</span><span id="bookPct">51%</span></div>
         <input type="range" class="slider" id="bookSlider" min="0" max="476" value="245"
                oninput="updateBook(this)" style="--fill:51%">
         <div class="action-row">
-          <button class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Resume</button>
-          <button class="btn ghost">Mark finished</button>
+          <button class="btn">✓ Save</button>
+          <button class="btn ghost">Finished</button>
+        </div>
+        <span class="untrack-link" onclick="untrack('bookProg')">Stop tracking</span>
+      </div>
+
+      <div class="panel-card avail-card">
+        <div class="action-row">
+          <a class="btn" href="https://www.audible.com" target="_blank" rel="noopener" style="flex:1.25"><span class="logo xs lg-audible" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">a</span>Continue on Audible ↗</a>
+          <button class="btn ghost">✓ Sync page</button>
+        </div>
+        <div class="also-on">
+          <span class="ao-label">Elsewhere</span>
+          <a class="svc" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo xs lg-kindle">K</span>Kindle</a>
+          <a class="svc" href="https://bookshop.org" target="_blank" rel="noopener"><span class="logo xs lg-bookshop">b</span>Bookshop</a>
+          <a class="svc" href="https://libbyapp.com" target="_blank" rel="noopener"><span class="logo xs lg-libby">L</span>Libby</a>
         </div>
       </div>
 
@@ -950,23 +1121,25 @@
 
     <!-- ================= FILM DETAIL ================= -->
     <section class="view" id="view-film">
-      <button class="back-btn" onclick="showView('library')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        Back
-      </button>
 
       <div class="detail-head wide">
-        <div class="poster p-dune"><span>Dune: Part Two</span></div>
-        <span class="badge">Film</span>
-        <div class="d-title" style="margin-top:6px">Dune: Part Two</div>
-        <div class="d-meta">2024 · 2h 46m · Denis Villeneuve</div>
-        <div class="d-rating"><span class="stars">★★★★☆</span> 8.6 <small>(340k)</small></div>
+        <div class="poster p-dune"></div>
+        <div class="d-title">Dune: Part Two<span class="badge-inline">Film</span></div>
+        <div class="d-meta">2024 · 2h 46m · Denis Villeneuve · <span class="rate">★ 8.6</span> (340k)</div>
         <div class="tags"><span class="tag">Sci-Fi</span><span class="tag">Epic</span><span class="tag">Drama</span></div>
       </div>
 
-      <div class="action-row" style="margin-top:4px">
-        <button class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM10 15.5v-7l5 3.5z"/></svg>Watch again</button>
-        <button class="btn ghost">Add to wishlist</button>
+      <div class="panel-card avail-card" id="filmCard">
+        <div class="action-row">
+          <a class="btn" href="https://www.max.com" target="_blank" rel="noopener" style="flex:1.25"><span class="logo xs lg-max" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">max</span>Continue on Max ↗</a>
+          <button class="btn ghost">✓ Watched</button>
+        </div>
+        <div class="also-on">
+          <span class="ao-label">Elsewhere</span>
+          <a class="svc" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo xs lg-apple">tv</span>Apple TV</a>
+          <a class="svc" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo xs lg-prime">p</span>Prime</a>
+        </div>
+        <span class="untrack-link" onclick="untrack('filmCard')">Stop tracking</span>
       </div>
 
       <div class="panel-card">
@@ -990,17 +1163,11 @@
 
     <!-- ================= SERIES DETAIL ================= -->
     <section class="view" id="view-series">
-      <button class="back-btn" onclick="showView('home')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        Back
-      </button>
 
       <div class="detail-head wide">
-        <div class="poster p-sev"><span>Severance</span></div>
-        <span class="badge">Series</span>
-        <div class="d-title" style="margin-top:6px">Severance</div>
-        <div class="d-meta">2022 – present · Apple TV+ · Ben Stiller</div>
-        <div class="d-rating"><span class="stars">★★★★★</span> 8.7 <small>(190k)</small></div>
+        <div class="poster p-sev"></div>
+        <div class="d-title">Severance<span class="badge-inline">Series</span></div>
+        <div class="d-meta">2022 – present · Apple TV+ · Ben Stiller · <span class="rate">★ 8.7</span> (190k)</div>
         <div class="tags"><span class="tag">Thriller</span><span class="tag">Sci-Fi</span><span class="tag">Drama</span></div>
       </div>
 
@@ -1010,14 +1177,19 @@
         <button class="chip">S3 · soon</button>
       </div>
 
-      <div class="panel-card" style="margin-top:10px">
+      <div class="panel-card" id="sevProg" style="margin-top:10px">
         <h3>Season 2 progress</h3>
         <div class="slider-label"><span id="epCount">8 of 10 episodes watched</span><span>80%</span></div>
         <div class="bar" style="margin-top:8px"><i style="width:80%"></i></div>
         <div class="action-row">
-          <button class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Next episode · E9</button>
-          <button class="btn ghost">Mark season done</button>
+          <a class="btn" id="sevMain" href="https://tv.apple.com" target="_blank" rel="noopener" style="flex:1.25"><span class="logo xs lg-apple" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">tv</span>Continue on Apple TV+ ↗</a>
+          <button class="btn ghost">✓ E9 watched</button>
         </div>
+        <div class="also-on">
+          <span class="ao-label yours">Also yours</span>
+          <a id="sevAlt" class="svc yours" href="https://www.primevideo.com" target="_blank" rel="noopener"><span class="logo xs lg-prime">p</span>Prime</a>
+        </div>
+        <span class="untrack-link" onclick="untrack('sevProg')">Stop tracking</span>
       </div>
 
       <div class="panel-card">
@@ -1046,6 +1218,156 @@
           <div class="ep-thumb p-sev"><span>E10</span></div>
           <div class="ep-body"><div class="ep-title">The We We Are (Part 2)</div><div class="ep-meta">60m</div></div>
           <button class="ep-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SERIES DETAIL 2 — fallback state (Shogun) ================= -->
+    <section class="view" id="view-series2">
+
+      <div class="detail-head wide">
+        <div class="poster p-show"></div>
+        <div class="d-title">Shōgun<span class="badge-inline">Series</span></div>
+        <div class="d-meta">2024 – present · Disney+ / Hulu · Showrunners: Rachel Kondo &amp; Justin Marks · <span class="rate">★ 8.9</span> (120k)</div>
+        <div class="tags"><span class="tag">Historical</span><span class="tag">Drama</span><span class="tag">War</span></div>
+      </div>
+
+      <div class="panel-card avail-card" style="margin-top:14px">
+        <h3>Season 1 progress</h3>
+        <div class="slider-label"><span id="epCount2">4 of 10 episodes watched</span><span>40%</span></div>
+        <div class="bar" style="margin-top:8px"><i style="width:40%"></i></div>
+        <div class="action-row" style="margin-top:18px">
+          <button class="btn" style="background:var(--chip);color:var(--accent);box-shadow:none;border:1px solid var(--glass-border)">Notify me</button>
+          <button class="btn ghost">✓ E5 watched</button>
+        </div>
+        <div class="also-on">
+          <span class="ao-label">Elsewhere</span>
+          <a class="svc" href="https://www.disneyplus.com" target="_blank" rel="noopener"><span class="logo xs lg-disney">D+</span>Disney+</a>
+          <a class="svc" href="https://www.hulu.com" target="_blank" rel="noopener"><span class="logo xs" style="background:#0ed693;color:#0a0a0a">h</span>Hulu</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SEARCH ================= -->
+    <section class="view" id="view-search">
+      <div class="s-input-row">
+        <div class="s-input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="sInput" placeholder="Search titles, authors, directors…" autocomplete="off" oninput="runSearch()">
+          <button class="s-x" id="sClear" style="display:none" onclick="clearSearch()">✕</button>
+        </div>
+      </div>
+
+      <div id="sInitial">
+        <div class="sec"><h2>Recent</h2><a onclick="clearRecent()">Clear</a></div>
+        <div class="chips" id="recentChips">
+          <button class="chip" onclick="useQuery('Severance')">Severance</button>
+          <button class="chip" onclick="useQuery('Andy Weir')">Andy Weir</button>
+          <button class="chip" onclick="useQuery('Dune: Part Two')">Dune: Part Two</button>
+          <button class="chip" onclick="useQuery('the bear')">the bear</button>
+        </div>
+        <div class="sec"><h2>Trending searches</h2></div>
+        <div class="chips">
+          <button class="chip" onclick="useQuery('Project Hail Mary')">Project Hail Mary</button>
+          <button class="chip" onclick="useQuery('Interstellar')">Interstellar</button>
+          <button class="chip" onclick="useQuery('Klara and the Sun')">Klara and the Sun</button>
+          <button class="chip" onclick="useQuery('Fallout')">Fallout</button>
+        </div>
+      </div>
+
+      <div id="sResults" class="sres-wrap" style="display:none"></div>
+
+      <div id="sEmpty" class="sres-wrap" style="display:none">
+        <div class="s-empty">
+          <div class="em-mark">⌕</div>
+          <h3 id="sEmptyTitle">No matches</h3>
+          <p>Check the spelling, or try an author, director or showrunner.<br>Still nothing? <b style="color:var(--accent)">Request this title</b> and we’ll add it when it’s available.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BOOK DETAIL — NOT TRACKED ================= -->
+    <section class="view" id="view-book2">
+      <div class="detail-head">
+        <div class="poster p-wind"><span>Klara and the Sun</span></div>
+        <div>
+          <div class="d-title">Klara and the Sun</div>
+          <div class="d-meta" style="margin-top:6px">Kazuo Ishiguro · 320 pages · <span class="rate">★ 4.3</span> (58k)</div>
+          <div class="tags"><span class="tag">Sci-Fi</span><span class="tag">Literary</span><span class="tag">Dystopia</span></div>
+        </div>
+      </div>
+
+      <div class="panel-card" id="klaraCard">
+        <h3>Not in your library yet</h3>
+        <div class="action-row">
+          <button class="btn" onclick="klaraSet('Reading · 0%')">Start reading</button>
+          <button class="btn ghost" onclick="klaraSet('Wishlist')">Want to read</button>
+        </div>
+        <span class="untrack-link" onclick="klaraSet('Finished')">Already finished? Mark as finished</span>
+      </div>
+
+      <div class="panel-card">
+        <h3>Synopsis</h3>
+        <p>Told by Klara, an Artificial Friend with extraordinary observational powers, a story about love, loyalty and what it means to have a heart — seen from the window of a store where she waits to be chosen.</p>
+      </div>
+
+      <div class="panel-card avail-card">
+        <div class="also-on" style="margin-top:0">
+          <span class="ao-label">Elsewhere</span>
+          <a class="svc" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo xs lg-kindle">K</span>Kindle</a>
+          <a class="svc" href="https://bookshop.org" target="_blank" rel="noopener"><span class="logo xs lg-bookshop">b</span>Bookshop</a>
+          <a class="svc" href="https://libbyapp.com" target="_blank" rel="noopener"><span class="logo xs lg-libby">L</span>Libby</a>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>From your friends</h3>
+        <div class="fitem" style="border:none;box-shadow:none;padding:4px 0 0">
+          <div class="f-avatar fa-3" style="width:32px;height:32px;font-size:12px">L</div>
+          <div class="f-body">
+            <div class="f-name">Lucía <small>last week</small></div>
+            <div class="f-activity">finished <b>Klara and the Sun</b> ★★★★☆</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SERIES DETAIL — NOT TRACKED (Pluribus) ================= -->
+    <section class="view" id="view-series3">
+      <div class="detail-head wide">
+        <div class="poster p-lib"></div>
+        <div class="d-title">Pluribus<span class="badge-inline">Series</span></div>
+        <div class="d-meta">2025 – present · Apple TV+ · Vince Gilligan · <span class="rate">★ 8.1</span> (45k)</div>
+        <div class="tags"><span class="tag">Sci-Fi</span><span class="tag">Drama</span><span class="tag">Post-apoc</span></div>
+      </div>
+
+      <div class="panel-card" id="s3Card">
+        <h3>Not in your library yet</h3>
+        <div class="action-row">
+          <button class="btn" onclick="s3Set('Watching · 0%')">Start watching</button>
+          <button class="btn ghost" onclick="s3Set('Wishlist')">Want to watch</button>
+        </div>
+        <span class="untrack-link" onclick="s3Set('Finished')">Already finished? Mark as finished</span>
+      </div>
+
+      <div class="panel-card avail-card">
+        <div class="action-row" style="margin-top:0">
+          <a class="btn" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo xs lg-apple" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">tv</span>Open Apple TV+ ↗</a>
+        </div>
+        <div class="also-on">
+          <span class="ao-label yours">Yours</span>
+          <span style="font-size:11.5px;color:var(--text-2)">included with your subscription</span>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>From your friends</h3>
+        <div class="fitem" style="border:none;box-shadow:none;padding:4px 0 0">
+          <div class="f-avatar fa-4" style="width:32px;height:32px;font-size:12px">T</div>
+          <div class="f-body">
+            <div class="f-name">Theo <small>1d</small></div>
+            <div class="f-activity">is watching <b>Pluribus</b> · S1 E2</div>
+          </div>
         </div>
       </div>
     </section>
@@ -1090,6 +1412,21 @@
         <div class="s-stat"><b>130</b><span>Episodes</span></div>
         <div class="s-stat"><b>14</b><span>Day streak 🔥</span></div>
       </div>
+      <div class="sheet-actions" style="margin-bottom:14px">
+        <div style="width:100%">
+          <div style="font-size:12px;font-weight:800;color:var(--text-2);margin-bottom:8px">My services <span style="color:var(--text-3);font-weight:600">· what you pay for — used to pick the “Continue on…” button</span></div>
+          <div class="also-on" style="margin-top:0">
+            <button class="svc-toggle on" onclick="toggleService(this)"><span class="logo xs lg-apple">tv</span>Apple TV+</button>
+            <button class="svc-toggle on" onclick="toggleService(this)"><span class="logo xs lg-max">max</span>Max</button>
+            <button class="svc-toggle on" onclick="toggleService(this)"><span class="logo xs lg-audible">a</span>Audible</button>
+            <button class="svc-toggle" onclick="toggleService(this)"><span class="logo xs lg-netflix">N</span>Netflix</button>
+            <button class="svc-toggle on" onclick="toggleService(this)"><span class="logo xs lg-prime">p</span>Prime</button>
+            <button class="svc-toggle" onclick="toggleService(this)"><span class="logo xs lg-disney">D+</span>Disney+</button>
+            <button class="svc-toggle" onclick="toggleService(this)"><span class="logo xs lg-mubi">m</span>MUBI</button>
+          </div>
+        </div>
+      </div>
+
       <div class="sheet-actions">
         <button class="btn ghost">Edit profile</button>
         <button class="btn ghost">Preferences</button>
@@ -1113,12 +1450,204 @@
     setTheme(phone.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
   });
 
-  // View navigation
-  function showView(name) {
+  // View navigation with a real back stack
+  const DETAIL_VIEWS = ['book','book2','film','series','series2','series3','search'];
+  let viewStack = ['home'];
+
+  function applyView(name) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('view-' + name).classList.add('active');
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
     document.getElementById('view-' + name).scrollTop = 0;
+    phone.classList.toggle('detail', DETAIL_VIEWS.includes(name));
+    if (name === 'search') {
+      const el = document.getElementById('sInput');
+      el.focus();
+      if (el.value.trim()) runSearch();
+    }
+    if (name === 'book2') {
+      const c = document.getElementById('klaraCard');
+      if (c) c.innerHTML = klaraStatus ? KLARA_TRACKED() : KLARA_UNTRACKED;
+    }
+    if (name === 'series3') {
+      const c = document.getElementById('s3Card');
+      if (c) c.innerHTML = s3Status ? S3_TRACKED() : S3_UNTRACKED;
+    }
+  }
+
+  function showView(name) {
+    const top = viewStack[viewStack.length - 1];
+    if (top !== name) {
+      if (DETAIL_VIEWS.includes(name)) viewStack.push(name);
+      else viewStack = [name];           // base tabs start a fresh stack
+    }
+    applyView(name);
+  }
+
+  function goBack() {
+    if (viewStack.length > 1) {
+      viewStack.pop();
+      applyView(viewStack[viewStack.length - 1]);
+    } else {
+      viewStack = ['home'];
+      applyView('home');
+    }
+  }
+
+  // ---------- SEARCH ----------
+  const LOGOS = {
+    apple: '<span class="logo xs lg-apple">tv</span>',
+    max:   '<span class="logo xs lg-max">max</span>',
+    prime: '<span class="logo xs lg-prime">p</span>',
+    disney:'<span class="logo xs lg-disney">D+</span>',
+    audible:'<span class="logo xs lg-audible">a</span>',
+  };
+  const SEARCH_DB = [
+    { t:'Project Hail Mary', m:'Book · Andy Weir',        cls:'p-book', yours:['apple'],        status:'Reading 51%',  view:'book' },
+    { t:'Dune',              m:'Book · Frank Herbert',    cls:'p-dune', yours:['apple'],        status:'Finished',     view:'book' },
+    { t:'Dune: Part Two',    m:'Film · Denis Villeneuve · 2024', cls:'p-dune', yours:['max'],   status:'Finished',     view:'film' },
+    { t:'Severance',         m:'Series · Apple TV+ · 2022–', cls:'p-sev', yours:['apple'],      status:'Watching 80%', view:'series' },
+    { t:'Shōgun',            m:'Series · Disney+ / Hulu', cls:'p-show', yours:[],               status:'Watching 40%', view:'series2' },
+    { t:'The Midnight Library', m:'Book · Matt Haig',     cls:'p-lib',  yours:['audible'],      status:'Reading 12%',  view:'book' },
+    { t:'Hyperion',          m:'Book · Dan Simmons',      cls:'p-hyp',  yours:[],               status:'Wishlist' },
+    { t:'Klara and the Sun', m:'Book · Kazuo Ishiguro',   cls:'p-wind', yours:[],               status:'', view:'book2' },
+    { t:'Fallout',           m:'Series · Prime Video',    cls:'p-fall', yours:['prime'],        status:'' },
+    { t:'The Bear',          m:'Series · FX / Hulu',      cls:'p-bear', yours:[],               status:'Finished' },
+    { t:'Interstellar',      m:'Film · Christopher Nolan · 2014', cls:'p-hyp', yours:[],        status:'' },
+    { t:'Arrival',           m:'Film · Denis Villeneuve · 2016',  cls:'p-show', yours:['max'],  status:'' },
+    { t:'Ad Astra',          m:'Film · James Gray · 2019',        cls:'p-sev',  yours:[],       status:'Wishlist' },
+    { t:'Pluribus',          m:'Series · Apple TV+ · 2025–',      cls:'p-lib',  yours:['apple'], status:'', view:'series3' },
+    { t:'Piranesi',          m:'Book · Susanna Clarke',   cls:'p-fall', yours:['audible'],      status:'Finished' },
+  ];
+  const STATUS_CLASS = { 'Reading':'s-reading', 'Watching':'s-reading', 'Finished':'s-done', 'Wishlist':'s-queue' };
+
+  function runSearch() {
+    const q = document.getElementById('sInput').value.trim();
+    document.getElementById('sClear').style.display = q ? 'grid' : 'none';
+    document.getElementById('sInitial').style.display = q ? 'none' : 'block';
+    const box = document.getElementById('sResults');
+    const empty = document.getElementById('sEmpty');
+    if (!q) { box.style.display = 'none'; empty.style.display = 'none'; return; }
+    const hits = SEARCH_DB.filter(r => (r.t + ' ' + r.m).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+    if (!hits.length) {
+      box.style.display = 'none';
+      empty.style.display = 'block';
+      document.getElementById('sEmptyTitle').textContent = `No matches for “${q}”`;
+      return;
+    }
+    empty.style.display = 'none';
+    box.style.display = 'block';
+    box.innerHTML = hits.map(r => {
+      const hi = r.t.replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<mark>$1</mark>');
+      const logos = r.yours.map(y => LOGOS[y]).join(' ');
+      const st = rowStatus(r);
+      const right = st
+        ? `<span class="status ${statusClass(st)}">${st}</span>`
+        : `<button class="f-track" onclick="trackRow('${r.view || ''}', event)">Track</button>`;
+      const open = r.view ? `onclick="showView('${r.view}')"` : '';
+      return `<div class="sres" ${open}>
+        <div class="poster ${r.cls}"></div>
+        <div class="sres-body">
+          <div class="sres-title">${hi}</div>
+          <div class="sres-meta">${r.m}${logos ? ' · yours on ' + logos : ''}</div>
+        </div>
+        ${right}
+      </div>`;
+    }).join('');
+  }
+
+  function track(btn, ev) {
+    ev.stopPropagation();
+    btn.outerHTML = '<span class="tracked">✓ Tracked</span>';
+  }
+
+  function trackRow(view, ev) {
+    ev.stopPropagation();
+    if (view === 'book2') return klaraSet('Wishlist');
+    if (view === 'series3') return s3Set('Wishlist');
+    track(ev.currentTarget, ev);
+  }
+
+  function useQuery(q) {
+    const el = document.getElementById('sInput');
+    el.value = q; el.focus(); runSearch();
+  }
+
+  function clearSearch() {
+    const el = document.getElementById('sInput');
+    el.value = ''; el.focus(); runSearch();
+  }
+
+  function clearRecent() {
+    document.getElementById('recentChips').innerHTML = '<span style="font-size:12px;color:var(--text-3)">No recent searches</span>';
+  }
+
+  // Stop tracking (with undo)
+  function untrack(cardId) {
+    const card = document.getElementById(cardId);
+    if (!card.dataset.original) card.dataset.original = card.innerHTML;
+    const title = card.querySelector('h3') ? card.querySelector('h3').textContent : 'This title';
+    card.innerHTML = `<div class="untrack-done">
+      <h4>Removed from your library</h4>
+      <p>${title} is no longer being tracked. <a onclick="retrack('${cardId}')">Undo</a></p>
+    </div>`;
+  }
+  function retrack(cardId) {
+    const card = document.getElementById(cardId);
+    if (card.dataset.original) card.innerHTML = card.dataset.original;
+  }
+
+  // Track / untrack Klara — real state, so every screen reflects it
+  let klaraStatus = '';   // '' | 'Reading · 0%' | 'Wishlist'
+  const KLARA_UNTRACKED = `<h3>Not in your library yet</h3>
+    <div class="action-row">
+      <button class="btn" onclick="klaraSet('Reading · 0%')">Start reading</button>
+      <button class="btn ghost" onclick="klaraSet('Wishlist')">Want to read</button>
+    </div>
+    <span class="untrack-link" onclick="klaraSet('Finished')">Already finished? Mark as finished</span>`;
+  const KLARA_TRACKED = () => `<h3>In your library</h3>
+    <div class="action-row">
+      <button class="btn" style="background:var(--chip);color:var(--accent);box-shadow:none;border:1px solid var(--glass-border)">${klaraStatus}</button>
+      <button class="btn ghost" onclick="klaraSet('')">Stop tracking</button>
+    </div>`;
+  function klaraSet(s) {
+    klaraStatus = s;
+    const card = document.getElementById('klaraCard');
+    if (card) card.innerHTML = s ? KLARA_TRACKED() : KLARA_UNTRACKED;
+    if (document.getElementById('view-search').classList.contains('active')) runSearch();
+  }
+
+  // Same pattern for the untracked series (Pluribus)
+  let s3Status = '';   // '' | 'Watching · 0%' | 'Wishlist' | 'Finished'
+  const S3_UNTRACKED = `<h3>Not in your library yet</h3>
+    <div class="action-row">
+      <button class="btn" onclick="s3Set('Watching · 0%')">Start watching</button>
+      <button class="btn ghost" onclick="s3Set('Wishlist')">Want to watch</button>
+    </div>
+    <span class="untrack-link" onclick="s3Set('Finished')">Already finished? Mark as finished</span>`;
+  const S3_TRACKED = () => `<h3>In your library</h3>
+    <div class="action-row">
+      <button class="btn" style="background:var(--chip);color:var(--accent);box-shadow:none;border:1px solid var(--glass-border)">${s3Status}</button>
+      <button class="btn ghost" onclick="s3Set('')">Stop tracking</button>
+    </div>`;
+  function s3Set(s) {
+    s3Status = s;
+    const card = document.getElementById('s3Card');
+    if (card) card.innerHTML = s ? S3_TRACKED() : S3_UNTRACKED;
+    if (document.getElementById('view-search').classList.contains('active')) runSearch();
+  }
+
+  // Resolve a row's effective status (library status or live tracked state)
+  function rowStatus(r) {
+    if (r.status) return r.status;
+    if (r.view === 'book2') return klaraStatus;
+    if (r.view === 'series3') return s3Status;
+    return '';
+  }
+  function statusClass(st) {
+    if (st === 'Finished') return 's-done';
+    const k = st.split(' ')[0];
+    return STATUS_CLASS[k] || 's-queue';
   }
 
   // Segment control (Books / Films / Series)
@@ -1131,6 +1660,29 @@
   function toggleFollow(btn) {
     const on = btn.classList.toggle('on');
     btn.textContent = on ? 'Following' : 'Follow';
+  }
+
+  // My services toggle (profile sheet)
+  function toggleService(btn) {
+    btn.classList.toggle('on');
+  }
+
+  // Swap which of your services is the default deep-link (Severance demo)
+  const SEV = {
+    apple: { href:'https://tv.apple.com',  main:'<span class="logo xs lg-apple" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">tv</span>Continue on Apple TV+ ↗',
+             alt :'<span class="logo xs lg-apple">tv</span>Apple TV+ <em>no extra cost</em>', altHref:'https://tv.apple.com' },
+    prime: { href:'https://www.primevideo.com', main:'<span class="logo xs lg-prime" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">p</span>Continue on Prime ↗',
+             alt :'<span class="logo xs lg-prime">p</span>Prime <em>no extra cost</em>', altHref:'https://www.primevideo.com' }
+  };
+  let sevDefault = 'apple';
+  function swapSevDefault() {
+    sevDefault = sevDefault === 'apple' ? 'prime' : 'apple';
+    const other = sevDefault === 'apple' ? SEV.prime : SEV.apple;
+    const s = SEV[sevDefault];
+    const main = document.getElementById('sevMain');
+    const alt  = document.getElementById('sevAlt');
+    main.innerHTML = s.main; main.href = s.href;
+    alt.innerHTML = other.alt; alt.href = other.altHref;
   }
 
   // Book detail: progress slider
