@@ -4,6 +4,7 @@ import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { Credits } from '../../features/title/Credits';
+import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { useAsync } from '../../lib/useAsync';
@@ -35,6 +36,7 @@ export function TitlePage() {
           <TitleLayout title={title.data}>
             <Synopsis text={title.data.synopsis} />
             <Credits mediaType={title.data.mediaType} credits={title.data.credits} />
+            <Seasons seasons={title.data.seasons} />
           </TitleLayout>
         )}
         {title.status === 'error' &&

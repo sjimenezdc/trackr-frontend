@@ -1,4 +1,4 @@
-import { formatCount, formatRuntime, formatScore } from './format';
+import { formatCount, formatDate, formatRuntime, formatScore } from './format';
 
 describe('format', () => {
   describe('formatRuntime', () => {
@@ -42,6 +42,18 @@ describe('format', () => {
     ])('when it is %d', (score, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatScore(score)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatDate', () => {
+    describe.each([
+      ['2008-01-20', 'Jan 20, 2008'],
+      ['2024-12-31', 'Dec 31, 2024'],
+      ['2024-01-01', 'Jan 1, 2024'],
+    ])('when it is %s', (date, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatDate(date)).toBe(expected);
       });
     });
   });

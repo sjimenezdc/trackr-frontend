@@ -16,3 +16,11 @@ export function formatCount(count: number): string {
 export function formatScore(score: number): string {
   return score.toFixed(1);
 }
+
+// The API's dates have no time and no zone. In UTC, or west of it they would be a day early.
+const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** "2008-01-20" is "Jan 20, 2008". */
+export function formatDate(date: string): string {
+  return day.format(new Date(`${date}T00:00:00Z`));
+}

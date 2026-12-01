@@ -1,0 +1,86 @@
+.seasons {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The summary brings its own padding, so that all of it can be tapped. */
+.season {
+  padding: 0;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  list-style: none;
+  cursor: pointer;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Says that it opens, as the browser's own marker is gone. */
+.summary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-block-end: 0.25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.season[open] > .summary::after {
+  margin-block: 0.25rem 0;
+  transform: rotate(-135deg);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.facts {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.episodes,
+.note {
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+
+.episode {
+  display: grid;
+  gap: 0.125rem;
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--track);
+}
+
+.episodeName {
+  min-width: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .episode {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+}
