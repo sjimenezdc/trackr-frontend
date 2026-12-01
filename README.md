@@ -13,6 +13,10 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+The dev server passes `/v1` requests on to the API at http://localhost:3000, so start it too
+(`npm run dev` in `../backend`). The API's types are generated from `../backend/openapi/` by
+`npm run openapi:types`, which `typecheck` and `build` run by themselves.
+
 ## Checks
 
 ```bash
