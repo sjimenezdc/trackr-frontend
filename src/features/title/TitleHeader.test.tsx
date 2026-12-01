@@ -2,14 +2,17 @@ import { render, screen } from '@testing-library/react';
 import { TitleHeader } from './TitleHeader';
 
 describe('TitleHeader', () => {
-  const shogun = {
+  type Shown = Parameters<typeof TitleHeader>[0]['title'];
+  const shogun: Shown = {
     mediaType: 'tv',
     name: 'Shōgun',
     originalName: '将軍',
     year: 2024,
     status: 'ongoing',
-  } as const;
-  type Shown = Parameters<typeof TitleHeader>[0]['title'];
+    runtimeMinutes: null,
+    score: null,
+    genres: [],
+  };
 
   let container: HTMLElement;
   const show = (changes: Partial<Shown> = {}) => {
@@ -75,6 +78,8 @@ describe('TitleHeader', () => {
     });
 
     describe.each([
+      [{ runtimeMinutes: 166 }, '2024 · 2h 46m · Ongoing'],
+      [{ year: null, status: null, runtimeMinutes: 60 }, '1h'],
       [{ year: 2024, status: null }, '2024'],
       [{ year: null, status: 'finished' }, 'Finished'],
       [{ status: 'upcoming' }, '2024 · Upcoming'],
@@ -87,6 +92,38 @@ describe('TitleHeader', () => {
 
       it(`should show "${expected}"`, () => {
         expect(screen.getByText(expected)).toBeVisible();
+      });
+    });
+
+    describe('when it has a score', () => {
+      beforeEach(() => {
+        show({ originalName: null, score: { value: 8.6, votes: 340000 } });
+      });
+
+      it('should show it after the rest', () => {
+        expect(screen.getByRole('paragraph')).toHaveTextContent(
+          /^2024 · Ongoing · .*★ 8\.6 \(340k\)$/,
+        );
+      });
+    });
+
+    describe('when it only has a score', () => {
+      beforeEach(() => {
+        show({ originalName: null, year: null, status: null, score: { value: 8.6, votes: 1 } });
+      });
+
+      it('should show no separator', () => {
+        expect(screen.getByRole('paragraph')).not.toHaveTextContent('·');
+      });
+    });
+
+    describe('when it has genres', () => {
+      beforeEach(() => {
+        show({ genres: ['Drama'] });
+      });
+
+      it('should list them', () => {
+        expect(screen.getByRole('list', { name: 'Genres' })).toHaveTextContent('Drama');
       });
     });
   });

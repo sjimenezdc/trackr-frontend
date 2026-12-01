@@ -1,0 +1,9 @@
+.score {
+  /* Holds the hidden text, and is never split between two lines. */
+  position: relative;
+  white-space: nowrap;
+}
+
+.star {
+  color: var(--star);
+}

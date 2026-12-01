@@ -89,7 +89,7 @@ frontend/
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, TypeFilter, SearchResults
-   │  ├─ title/     TitleLayout, TitleHeader, Synopsis, TitleFacts, Credits, Seasons
+   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Credits, Seasons
    │  ├─ continue/  ContinueSection, ContinueCard
    │  └─ feed/      FeedPreview, feed.mock.ts
    ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, BackButton, icons/
