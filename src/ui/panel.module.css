@@ -1,0 +1,8 @@
+/* A class, not a component, as it goes on elements of all kinds. */
+.panel {
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}

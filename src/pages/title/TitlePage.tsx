@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
+import { Credits } from '../../features/title/Credits';
 import { Synopsis } from '../../features/title/Synopsis';
 import { TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { useAsync } from '../../lib/useAsync';
@@ -33,6 +34,7 @@ export function TitlePage() {
         {title.status === 'success' && (
           <TitleLayout title={title.data}>
             <Synopsis text={title.data.synopsis} />
+            <Credits mediaType={title.data.mediaType} credits={title.data.credits} />
           </TitleLayout>
         )}
         {title.status === 'error' &&

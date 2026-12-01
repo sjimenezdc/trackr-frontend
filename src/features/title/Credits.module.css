@@ -1,0 +1,43 @@
+.credits {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.heading {
+  margin-bottom: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.creators,
+.name {
+  font-size: var(--text-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cast {
+  display: grid;
+  /* As many columns as fit: one on a phone. */
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.member {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+/* Voice actors can have a dozen characters. */
+.character {
+  position: relative;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

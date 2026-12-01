@@ -26,7 +26,7 @@ describe('TitlePage', () => {
     score: null,
     completeness: 'full',
     externalIds: {},
-    credits: null,
+    credits: { creators: [{ name: 'Vince Gilligan' }], cast: [] },
     seasons: [],
   };
   const stub: TitleDetail = {
@@ -36,6 +36,7 @@ describe('TitlePage', () => {
     synopsis: null,
     coverUrl: null,
     completeness: 'stub',
+    credits: null,
   };
 
   const settle = () => act(async () => {});
@@ -79,6 +80,8 @@ describe('TitlePage', () => {
         expect(heading()).toHaveTextContent('Breaking Bad');
         expect(screen.getByText('2008 · Finished')).toBeVisible();
         expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
+        expect(screen.getByText('Creator')).toBeVisible();
+        expect(screen.getByText('Vince Gilligan')).toBeVisible();
         expect(screen.getByRole('presentation')).toHaveAttribute('src', breakingBad.coverUrl);
       });
 
