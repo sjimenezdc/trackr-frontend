@@ -1,0 +1,311 @@
+import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
+
+import { useAsync, type Async } from './useAsync';
+
+interface Call {
+  key: string | null;
+  signal: AbortSignal;
+  resolve(data: string): Promise<void>;
+  reject(error: unknown): Promise<void>;
+}
+
+interface Props {
+  searched: string | null;
+}
+
+describe('useAsync', () => {
+  let calls: Call[];
+  let seen: { key: string | null; status: string; data: string | null }[];
+  let hook: ReturnType<typeof renderHook<Async<string>, Props>>;
+
+  const mount = (searched: string | null, options?: { wrapper: typeof StrictMode }) => {
+    hook = renderHook<Async<string>, Props>(
+      (props) => {
+        const state = useAsync(
+          props.searched,
+          (signal) =>
+            new Promise<string>((resolve, reject) => {
+              calls.push({
+                key: props.searched,
+                signal,
+                resolve: (data) => act(async () => resolve(data)),
+                reject: (error) => act(async () => reject(error)),
+              });
+            }),
+        );
+        seen.push({
+          key: props.searched,
+          status: state.status,
+          data: state.status === 'success' ? state.data : null,
+        });
+        return state;
+      },
+      { initialProps: { searched }, ...options },
+    );
+  };
+  const search = (searched: string | null) => hook.rerender({ searched });
+  const retry = () => act(() => hook.result.current.retry());
+  const call = (index: number): Call => {
+    const found = calls[index];
+    if (!found) throw new Error(`There was no load ${index}`);
+    return found;
+  };
+  const state = () => {
+    const rest: Partial<Async<string>> = { ...hook.result.current };
+    delete rest.retry;
+    return rest;
+  };
+  const keys = () => calls.map(({ key }) => key);
+
+  beforeEach(() => {
+    calls = [];
+    seen = [];
+  });
+
+  describe('when there is no key', () => {
+    beforeEach(() => {
+      mount(null);
+    });
+
+    it('should be idle', () => {
+      expect(state()).toEqual({ status: 'idle' });
+    });
+
+    it('should load nothing', () => {
+      expect(calls).toEqual([]);
+    });
+
+    it('should load nothing on retry either', () => {
+      retry();
+      expect(calls).toEqual([]);
+    });
+
+    it('should load once there is a key', () => {
+      search('dune');
+      expect(keys()).toEqual(['dune']);
+    });
+  });
+
+  describe('when the key is an empty text', () => {
+    it('should load it', () => {
+      mount('');
+      expect(keys()).toEqual(['']);
+    });
+  });
+
+  describe('when there is a key', () => {
+    beforeEach(() => {
+      mount('dune');
+    });
+
+    it('should be loading', () => {
+      expect(state()).toEqual({ status: 'loading' });
+    });
+
+    it('should have loading as its very first state', () => {
+      expect(seen[0]?.status).toBe('loading');
+    });
+
+    it('should return the data when it arrives', async () => {
+      await call(0).resolve('Dune');
+      expect(state()).toEqual({ status: 'success', data: 'Dune' });
+    });
+
+    it('should return the error when it fails', async () => {
+      const error = new Error('boom');
+      await call(0).reject(error);
+      expect(state()).toEqual({ status: 'error', error });
+    });
+
+    it('should not load again when it renders with the same key', () => {
+      search('dune');
+      expect(keys()).toEqual(['dune']);
+    });
+
+    it('should keep the same retry function', () => {
+      const before = hook.result.current.retry;
+      search('dune');
+      expect(hook.result.current.retry).toBe(before);
+    });
+
+    it('should not stop a load that is still wanted', () => {
+      search('dune');
+      expect(call(0).signal.aborted).toBe(false);
+    });
+  });
+
+  describe('when the loader throws before it returns a promise', () => {
+    it('should return the error', async () => {
+      const error = new Error('boom');
+      const { result } = renderHook(() =>
+        useAsync('dune', () => {
+          throw error;
+        }),
+      );
+      await act(async () => {});
+      expect(result.current).toMatchObject({ status: 'error', error });
+    });
+  });
+
+  describe('when the key changes after the data arrived', () => {
+    beforeEach(async () => {
+      mount('dune');
+      await call(0).resolve('Dune');
+      seen = [];
+      search('alien');
+    });
+
+    it('should be loading', () => {
+      expect(state()).toEqual({ status: 'loading' });
+    });
+
+    it('should never return the data of the old key', () => {
+      expect(seen.filter(({ data }) => data !== null)).toHaveLength(0);
+    });
+
+    it('should load the new key', () => {
+      expect(keys()).toEqual(['dune', 'alien']);
+    });
+
+    it('should return the new data when it arrives', async () => {
+      await call(1).resolve('Alien');
+      expect(state()).toEqual({ status: 'success', data: 'Alien' });
+    });
+  });
+
+  describe('when the key changes while loading', () => {
+    beforeEach(() => {
+      mount('dune');
+      search('alien');
+    });
+
+    it('should stop the old load', () => {
+      expect(call(0).signal.aborted).toBe(true);
+    });
+
+    it('should not stop the new load', () => {
+      expect(call(1).signal.aborted).toBe(false);
+    });
+
+    it('should ignore a late reply that comes before the new one', async () => {
+      await call(0).resolve('Dune');
+      expect(state()).toEqual({ status: 'loading' });
+    });
+
+    it('should ignore a late reply that comes after the new one', async () => {
+      await call(1).resolve('Alien');
+      await call(0).resolve('Dune');
+      expect(state()).toEqual({ status: 'success', data: 'Alien' });
+    });
+
+    it('should ignore a late failure', async () => {
+      await call(1).resolve('Alien');
+      await call(0).reject(new DOMException('Stopped', 'AbortError'));
+      expect(state()).toEqual({ status: 'success', data: 'Alien' });
+    });
+  });
+
+  describe('when the key goes away while loading', () => {
+    beforeEach(() => {
+      mount('dune');
+      search(null);
+    });
+
+    it('should be idle', () => {
+      expect(state()).toEqual({ status: 'idle' });
+    });
+
+    it('should never be anything but idle without a key', () => {
+      const statuses = seen.filter(({ key }) => key === null).map(({ status }) => status);
+      expect(new Set(statuses)).toEqual(new Set(['idle']));
+    });
+
+    it('should stop the load', () => {
+      expect(call(0).signal.aborted).toBe(true);
+    });
+  });
+
+  describe('when a key comes back', () => {
+    beforeEach(async () => {
+      mount('dune');
+      await call(0).resolve('Dune');
+      search('alien');
+      search('dune');
+    });
+
+    it('should load it again', () => {
+      expect(keys()).toEqual(['dune', 'alien', 'dune']);
+    });
+
+    it('should not return the data of the first time', () => {
+      expect(state()).toEqual({ status: 'loading' });
+    });
+  });
+
+  describe('when it is retried after a failure', () => {
+    beforeEach(async () => {
+      mount('dune');
+      await call(0).reject(new Error('boom'));
+      retry();
+    });
+
+    it('should be loading', () => {
+      expect(state()).toEqual({ status: 'loading' });
+    });
+
+    it('should load the same key again', () => {
+      expect(keys()).toEqual(['dune', 'dune']);
+    });
+
+    it('should return the data when it arrives', async () => {
+      await call(1).resolve('Dune');
+      expect(state()).toEqual({ status: 'success', data: 'Dune' });
+    });
+
+    it('should return the error if it fails again', async () => {
+      const error = new Error('again');
+      await call(1).reject(error);
+      expect(state()).toEqual({ status: 'error', error });
+    });
+  });
+
+  describe('when it is retried while loading', () => {
+    beforeEach(() => {
+      mount('dune');
+      retry();
+    });
+
+    it('should stop the first load', () => {
+      expect(call(0).signal.aborted).toBe(true);
+    });
+
+    it('should ignore a late reply of the first load', async () => {
+      await call(0).resolve('Old');
+      expect(state()).toEqual({ status: 'loading' });
+    });
+  });
+
+  describe('when the component goes away', () => {
+    it('should stop the load', () => {
+      mount('dune');
+      hook.unmount();
+      expect(call(0).signal.aborted).toBe(true);
+    });
+  });
+
+  describe('when React runs effects twice (development)', () => {
+    beforeEach(() => {
+      mount('dune', { wrapper: StrictMode });
+    });
+
+    it('should leave one load running', () => {
+      expect(calls.filter(({ signal }) => !signal.aborted)).toHaveLength(1);
+    });
+
+    it('should return its data', async () => {
+      await call(calls.length - 1).resolve('Dune');
+      expect(state()).toEqual({ status: 'success', data: 'Dune' });
+    });
+  });
+});
