@@ -1,0 +1,131 @@
+/* Rows on phones, cards from tablets on. */
+.results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.result {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}
+
+.poster {
+  flex: none;
+  width: 4rem;
+}
+
+.poster [data-gradient] > * {
+  /* The name stands beside it, and would not fit in here. */
+  display: none;
+}
+
+.posterSkeleton {
+  aspect-ratio: 2 / 3;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+}
+
+.nameSkeleton {
+  width: 70%;
+  height: 1.05rem;
+}
+
+.factsSkeleton {
+  width: 40%;
+  height: 1.375rem;
+}
+
+.link {
+  text-decoration: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+/* The focus goes around the result, as that is what can be clicked. */
+.link:focus-visible {
+  outline: none;
+}
+
+.result:has(.link:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .result {
+    transition: transform 0.18s ease;
+  }
+
+  .result:has(.link):hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (min-width: 40rem) {
+  .results {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .result {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .poster {
+    width: 100%;
+  }
+
+  .poster [data-gradient] > * {
+    display: -webkit-box;
+  }
+
+  .text {
+    flex: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .results {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--space-5);
+  }
+}

@@ -94,7 +94,7 @@ frontend/
    │  └─ feed/      FeedPreview, feed.mock.ts
    ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, icons/
    ├─ api/        client.ts, catalog.ts, generated/ (git-ignored)
-   ├─ lib/        useAsync.ts, useDebounced.ts, theme.ts, format.ts
+   ├─ lib/        useAsync.ts, useDebounced.ts, theme.ts, mediaType.ts, format.ts
    └─ styles/     tokens.css, base.css
 ```
 
@@ -119,8 +119,9 @@ fields are present. Labels: `movie` is Film, `tv` is Series, `book` is Book, `an
 ## 6. Data flow
 
 ```
-SearchPage ──reads──► URL (?q, ?type)
-    │ useDebounced (300 ms)
+text box ── useDebounced (300 ms) ──► URL (?q, ?type) ◄── Enter, type filter
+                                         │ read by SearchPage
+    ┌────────────────────────────────────┘
     ▼
 useAsync ──► api/catalog.ts ──► api/client.ts ──► fetch /v1/search
     │                                              │ dev: Vite proxy ► localhost:3000

@@ -14,7 +14,7 @@ describe('App', () => {
     describe.each([
       ['/', 'Home', 'Trackr'],
       ['/search', 'Search', 'Search · Trackr'],
-      ['/search?q=matrix', 'Search', 'Search · Trackr'],
+      ['/search?q=matrix', 'Search', 'matrix · Search · Trackr'],
       ['/title/00000000-0000-4000-8000-000000000001', 'Title', 'Title · Trackr'],
       ['/feed', 'Feed', 'Feed · Trackr'],
       ['/library', 'Library', 'Library · Trackr'],

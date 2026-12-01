@@ -1,0 +1,521 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { searchTitles } from '../../api/catalog';
+import { ApiError } from '../../api/client';
+import type { Title } from '../../api/types';
+import { SearchPage } from './SearchPage';
+
+vi.mock('../../api/catalog');
+
+describe('SearchPage', () => {
+  let router: ReturnType<typeof createMemoryRouter>;
+
+  const title = (name: string): Title => ({
+    id: `id-${name}`,
+    mediaType: 'movie',
+    name,
+    originalName: null,
+    year: 2021,
+    status: null,
+    synopsis: null,
+    coverUrl: null,
+    genres: [],
+    runtimeMinutes: null,
+    score: null,
+    completeness: 'stub',
+    externalIds: {},
+  });
+  const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  /** Opens an address, with Home before it in the history. */
+  const open = async (address: string) => {
+    router = createMemoryRouter(
+      [
+        { path: '/', element: <p>Home</p> },
+        { path: '/search', element: <SearchPage /> },
+      ],
+      { initialEntries: ['/', address] },
+    );
+    render(<RouterProvider router={router} />);
+    await settle();
+  };
+  const box = () => screen.getByRole('searchbox');
+  const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
+  const submit = async () => {
+    fireEvent.submit(screen.getByRole('search'));
+    await settle();
+  };
+  const choose = async (name: string) => {
+    fireEvent.click(screen.getByRole('radio', { name }));
+    await settle();
+  };
+  const retry = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await settle();
+  };
+  const chosen = () =>
+    screen
+      .getAllByRole('radio', { checked: true })
+      .map((radio) => radio.parentElement?.textContent);
+  const asked = () => vi.mocked(searchTitles).mock.calls.map(([params]) => params);
+  const signal = (index: number) => vi.mocked(searchTitles).mock.calls[index]?.[1];
+  const address = () => [...new URLSearchParams(router.state.location.search)];
+  const names = () => screen.queryAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  const status = () => screen.getByRole('status').textContent;
+  const skeleton = () => screen.queryByTestId('results-skeleton');
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(searchTitles).mockReset();
+    vi.mocked(searchTitles).mockImplementation(async ({ q }) => [title(q)]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('opening', () => {
+    describe('when there is a text in the address', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune');
+      });
+
+      it('should search for it once, at once', async () => {
+        await wait(1000);
+
+        expect(asked()).toEqual([{ q: 'dune', type: undefined }]);
+      });
+
+      it('should show the results', () => {
+        expect(names()).toEqual(['dune']);
+      });
+
+      it('should leave the address alone', async () => {
+        await wait(1000);
+
+        // POP is what it is before anything navigates.
+        expect(router.state.historyAction).toBe('POP');
+      });
+
+      it('should have the text in the box', () => {
+        expect(box()).toHaveValue('dune');
+      });
+
+      it('should name the tab after it', () => {
+        expect(document.title).toBe('dune · Search · Trackr');
+      });
+    });
+
+    describe('when there is also a type', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune&type=book');
+      });
+
+      it('should search for that type', () => {
+        expect(asked()).toEqual([{ q: 'dune', type: 'book' }]);
+      });
+
+      it('should have it chosen', () => {
+        expect(chosen()).toEqual(['Books']);
+      });
+    });
+
+    describe.each(['podcast', '', 'constructor', 'Movie'])(
+      'when the type in the address is "%s"',
+      (invalid) => {
+        beforeEach(async () => {
+          await open(`/search?q=dune&type=${invalid}`);
+        });
+
+        it('should ignore it', () => {
+          expect(asked()).toEqual([{ q: 'dune', type: undefined }]);
+          expect(chosen()).toEqual(['All']);
+        });
+      },
+    );
+
+    describe('when the text in the address has special characters', () => {
+      beforeEach(async () => {
+        await open(`/search?${new URLSearchParams({ q: ' a&b=c #1 50%+? ' })}`);
+      });
+
+      it('should search for exactly that, without the spaces around it', () => {
+        expect(asked()).toEqual([{ q: 'a&b=c #1 50%+?', type: undefined }]);
+      });
+    });
+
+    describe('when the text in the address is too long', () => {
+      beforeEach(async () => {
+        await open(`/search?q=${'a'.repeat(300)}`);
+      });
+
+      it('should search for what the API accepts', () => {
+        expect(asked()).toEqual([{ q: 'a'.repeat(200), type: undefined }]);
+      });
+    });
+
+    describe.each(['', '?q=', '?q=d', '?q=%20d%20', '?q=%F0%9F%8E%AC'])(
+      'when the address has "%s"',
+      (query) => {
+        beforeEach(async () => {
+          await open(`/search${query}`);
+          await wait(1000);
+        });
+
+        it('should search for nothing and say what is missing', () => {
+          expect(asked()).toEqual([]);
+          expect(screen.getByText('Type at least 2 characters to search.')).toBeVisible();
+        });
+
+        it('should not announce a number of titles', () => {
+          expect(status()).toBe('');
+        });
+      },
+    );
+
+    describe('when the address has no text', () => {
+      beforeEach(async () => {
+        await open('/search');
+      });
+
+      it('should have the plain name in the tab', () => {
+        expect(document.title).toBe('Search · Trackr');
+      });
+    });
+  });
+
+  describe('typing', () => {
+    beforeEach(async () => {
+      await open('/search?q=dune&type=book');
+      vi.mocked(searchTitles).mockClear();
+      type('alie');
+      await wait(200);
+      type('alien');
+    });
+
+    describe('when the pause is not over', () => {
+      beforeEach(async () => {
+        await wait(299);
+      });
+
+      it('should not search', () => {
+        expect(asked()).toEqual([]);
+      });
+
+      it('should not change the address', () => {
+        expect(address()).toEqual([
+          ['q', 'dune'],
+          ['type', 'book'],
+        ]);
+      });
+    });
+
+    describe('when the pause is over', () => {
+      beforeEach(async () => {
+        await wait(300);
+      });
+
+      it('should search once, keeping the type', () => {
+        expect(asked()).toEqual([{ q: 'alien', type: 'book' }]);
+      });
+
+      it('should show the new results', () => {
+        expect(names()).toEqual(['alien']);
+      });
+
+      it('should put the text in the address', () => {
+        expect(address()).toEqual([
+          ['q', 'alien'],
+          ['type', 'book'],
+        ]);
+      });
+
+      it('should leave the page on Back', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(screen.getByText('Home')).toBeVisible();
+      });
+
+      it('should keep what is typed next', async () => {
+        type('aliens ');
+        await wait(300);
+
+        expect(box()).toHaveValue('aliens ');
+      });
+
+      it('should not search again for a space', async () => {
+        vi.mocked(searchTitles).mockClear();
+        type('alien ');
+        await wait(300);
+
+        expect(asked()).toEqual([]);
+        expect(address()[0]).toEqual(['q', 'alien']);
+      });
+
+      it('should not leave spaces in the address', async () => {
+        type('aliens ');
+        await wait(300);
+
+        expect(address()[0]).toEqual(['q', 'aliens']);
+      });
+
+      it('should empty the address with the box, but for the type', async () => {
+        type('');
+        await wait(300);
+
+        expect(address()).toEqual([['type', 'book']]);
+        expect(names()).toEqual([]);
+      });
+    });
+
+    describe('when the page is left before the pause is over', () => {
+      beforeEach(async () => {
+        await act(() => router.navigate(-1));
+        await wait(1000);
+      });
+
+      it('should not come back nor search', () => {
+        expect(router.state.location.pathname).toBe('/');
+        expect(asked()).toEqual([]);
+      });
+    });
+
+    describe('when typing while the page before it is still searching', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockImplementation(() => new Promise(() => {}));
+        await wait(300);
+        type('aliens');
+        await wait(300);
+      });
+
+      it('should stop the old search', () => {
+        expect(signal(0)?.aborted).toBe(true);
+        expect(signal(1)?.aborted).toBe(false);
+      });
+    });
+  });
+
+  describe('submitting', () => {
+    beforeEach(async () => {
+      await open('/search?q=dune');
+      vi.mocked(searchTitles).mockClear();
+    });
+
+    describe('when the text changed', () => {
+      beforeEach(async () => {
+        type('alien');
+        await submit();
+      });
+
+      it('should search without waiting, and only once', async () => {
+        expect(asked()).toEqual([{ q: 'alien', type: undefined }]);
+        await wait(1000);
+        expect(asked()).toHaveLength(1);
+      });
+
+      it('should leave the page on Back', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(screen.getByText('Home')).toBeVisible();
+      });
+
+      it('should follow the box if it goes back to the old text at once', async () => {
+        type('dune');
+        await wait(1000);
+
+        expect(address()).toEqual([['q', 'dune']]);
+        expect(names()).toEqual(['dune']);
+      });
+    });
+
+    describe('when a type is chosen', () => {
+      beforeEach(async () => {
+        await choose('Series');
+        type('alien');
+        await submit();
+      });
+
+      it('should keep it', () => {
+        expect(asked().at(-1)).toEqual({ q: 'alien', type: 'tv' });
+      });
+    });
+
+    describe('when the text is the same', () => {
+      beforeEach(async () => {
+        await submit();
+      });
+
+      it('should not search again', () => {
+        expect(asked()).toEqual([]);
+      });
+    });
+  });
+
+  describe('type', () => {
+    beforeEach(async () => {
+      await open('/search?q=dune');
+      vi.mocked(searchTitles).mockClear();
+    });
+
+    describe('when one is chosen', () => {
+      beforeEach(async () => {
+        await choose('Series');
+      });
+
+      it('should search for it at once', () => {
+        expect(asked()).toEqual([{ q: 'dune', type: 'tv' }]);
+      });
+
+      it('should be in the address and chosen', () => {
+        expect(address()).toEqual([
+          ['q', 'dune'],
+          ['type', 'tv'],
+        ]);
+        expect(chosen()).toEqual(['Series']);
+      });
+
+      it('should go away with All', async () => {
+        await choose('All');
+
+        expect(address()).toEqual([['q', 'dune']]);
+      });
+
+      it('should leave the page on Back', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(screen.getByText('Home')).toBeVisible();
+      });
+    });
+
+    describe('when one is chosen before the typing pause is over', () => {
+      beforeEach(async () => {
+        type('alien');
+        await choose('Series');
+        await wait(1000);
+      });
+
+      it('should search once, with the typed text', () => {
+        expect(asked()).toEqual([{ q: 'alien', type: 'tv' }]);
+      });
+    });
+  });
+
+  describe('address', () => {
+    describe('when it changes from outside', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune');
+        await act(() => router.navigate('/search?q=alien'));
+        await settle();
+      });
+
+      it('should put its text in the box', () => {
+        expect(box()).toHaveValue('alien');
+      });
+
+      it('should show its results', async () => {
+        await wait(1000);
+
+        expect(names()).toEqual(['alien']);
+      });
+
+      it('should go back to the text before', async () => {
+        await act(() => router.navigate(-1));
+        await wait(1000);
+
+        expect(box()).toHaveValue('dune');
+        expect(names()).toEqual(['dune']);
+      });
+    });
+  });
+
+  describe('states', () => {
+    describe('when it is searching', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockReturnValue(new Promise(() => {}));
+        await open('/search?q=dune');
+      });
+
+      it('should show a skeleton and say so', () => {
+        expect(skeleton()).toBeInTheDocument();
+        expect(status()).toBe('Searching…');
+      });
+    });
+
+    describe.each([
+      [1, '1 title'],
+      [2, '2 titles'],
+    ])('when there are results (%i)', (count, text) => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockResolvedValue(['a', 'b'].slice(0, count).map(title));
+        await open('/search?q=dune');
+      });
+
+      it('should say how many', () => {
+        expect(status()).toBe(text);
+        expect(names()).toHaveLength(count);
+      });
+
+      it('should have no skeleton or error left', () => {
+        expect(skeleton()).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      });
+    });
+
+    describe('when nothing matches', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockResolvedValue([]);
+        await open('/search?q=dune');
+      });
+
+      it('should say so', () => {
+        expect(status()).toBe('No titles found');
+        expect(screen.getByText(/Try another spelling/)).toBeVisible();
+        expect(screen.queryByRole('list')).not.toBeInTheDocument();
+      });
+    });
+
+    describe.each([
+      ['there are too many searches', new ApiError(429), /^Too many searches\. Wait a moment/],
+      ['the API fails', new ApiError(500), /^Something went wrong with the search/],
+      ['there is no connection', new ApiError(null), /can’t be reached/],
+      ['something else breaks', new Error('boom'), /^Something went wrong with the search/],
+    ])('when %s', (_label, error, message) => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockRejectedValueOnce(error);
+        await open('/search?q=dune');
+      });
+
+      it('should say so, as an alert', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(message);
+        expect(status()).toBe('');
+      });
+
+      it('should search again on retry', async () => {
+        await retry();
+
+        expect(asked()).toHaveLength(2);
+        expect(names()).toEqual(['dune']);
+      });
+
+      it('should keep the focus in the results on retry', async () => {
+        await retry();
+
+        expect(document.activeElement).toContainElement(screen.getByRole('list'));
+        expect(document.body).not.toHaveFocus();
+      });
+
+      it('should search again on submitting the same text', async () => {
+        await submit();
+
+        expect(names()).toEqual(['dune']);
+      });
+
+      it('should search once on submitting another text', async () => {
+        type('alien');
+        await submit();
+
+        expect(asked().map(({ q }) => q)).toEqual(['dune', 'alien']);
+      });
+    });
+  });
+});

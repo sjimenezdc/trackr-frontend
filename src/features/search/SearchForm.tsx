@@ -6,9 +6,12 @@ import styles from './SearchForm.module.css';
 interface Props {
   /** Called with a text that is never blank. */
   onSearch: (query: string) => void;
+  /** The text, if the parent keeps it. Goes with `onTextChange`. */
+  text?: string;
+  onTextChange?: (text: string) => void;
 }
 
-export function SearchForm({ onSearch }: Props) {
+export function SearchForm({ onSearch, text, onTextChange }: Props) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
 
@@ -33,6 +36,8 @@ export function SearchForm({ onSearch }: Props) {
         className={styles.input}
         type="search"
         name="q"
+        value={text}
+        onChange={onTextChange && ((event) => onTextChange(event.target.value))}
         placeholder="Search titles…"
         maxLength={MAX_QUERY_LENGTH}
         autoComplete="off"

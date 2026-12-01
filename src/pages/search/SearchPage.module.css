@@ -1,0 +1,13 @@
+/* Always there, so the page doesn't jump when the text comes. */
+.status {
+  min-height: 1.5em;
+  margin-bottom: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Only takes focus from code. */
+.results:focus {
+  outline: none;
+}
