@@ -25,3 +25,15 @@ npm run lint
 npm test
 npm run build      # production files in dist/
 ```
+
+## Production
+
+`npm run build` writes the website to `dist/`. The server in front of it must:
+
+- answer every address that isn't a file with `index.html`;
+- pass `/v1/` on to the API, so that both share one origin. Behind it, set the API's `TRUST_PROXY_HOPS`;
+- send the headers of [deploy/headers.ts](deploy/headers.ts).
+
+[deploy/nginx.conf](deploy/nginx.conf) does all three. Changing the inline script of `index.html` changes
+the policy's hash, and a test fails until that file has the new one. `npm run preview` serves `dist/` on
+http://localhost:4173 with the same headers.

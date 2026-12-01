@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
 import styles from './AppShell.module.css';
+import { Footer } from './Footer';
 import { TabNav } from './TabNav';
 import { TopBar } from './TopBar';
 import { useFocusOnNavigation } from './useFocusOnNavigation';
@@ -20,6 +21,7 @@ export function AppShell() {
       <main ref={main} id="content" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
+      <Footer />
       <ScrollRestoration />
     </div>
   );

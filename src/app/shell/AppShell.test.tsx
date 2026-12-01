@@ -128,6 +128,20 @@ describe('AppShell', () => {
     });
   });
 
+  describe('Footer', () => {
+    describe.each(['/', '/feed', '/nowhere'])('when the path is %s', (path) => {
+      beforeEach(() => {
+        open(path);
+      });
+
+      it('should have the notice of TMDB', () => {
+        expect(screen.getByRole('contentinfo')).toHaveTextContent(
+          'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+        );
+      });
+    });
+  });
+
   describe('keyboard', () => {
     beforeEach(() => {
       open('/feed');

@@ -1,0 +1,13 @@
+.footer {
+  padding: var(--space-4) var(--page-inline);
+  /* Room for the floating bar, so it never covers the end of a page. */
+  padding-bottom: calc(var(--tabbar-height) + var(--tabbar-gap) + var(--space-6));
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 64rem) {
+  .footer {
+    padding-bottom: var(--space-6);
+  }
+}

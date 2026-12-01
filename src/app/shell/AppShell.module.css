@@ -1,17 +1,19 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 .main {
   padding: var(--space-2) var(--page-inline);
-  /* Room for the floating bar, so it never covers the end of a page. */
-  padding-bottom: calc(var(--tabbar-height) + var(--tabbar-gap) + var(--space-6));
+  /* Pushes the footer to the end of the screen on short pages. */
+  flex: 1;
 }
 
 @media (min-width: 64rem) {
   /* Padding here, so the content measures its width without the sidebar. */
   .shell {
     padding-inline-start: var(--sidebar-width);
-  }
-
-  .main {
-    padding-bottom: var(--space-10);
   }
 }
 

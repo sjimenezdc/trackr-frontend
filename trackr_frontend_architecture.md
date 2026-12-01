@@ -83,9 +83,10 @@ frontend/
 ├─ design/trackr-home-v2.html        reference only, never imported
 ├─ index.html
 ├─ vite.config.ts
+├─ deploy/                           security headers, example of a production server
 ├─ e2e/                              Playwright
 └─ src/
-   ├─ app/        main.tsx, App.tsx (routes), shell/ (AppShell, TopBar, TabNav)
+   ├─ app/        main.tsx, App.tsx (routes), shell/ (AppShell, TopBar, TabNav, Footer)
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, TypeFilter, SearchResults
