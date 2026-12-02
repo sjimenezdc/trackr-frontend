@@ -97,6 +97,10 @@ describe('SearchPage', () => {
         expect(names()).toEqual(['dune']);
       });
 
+      it('should mark what was searched for', () => {
+        expect(screen.getByRole('mark')).toHaveTextContent('dune');
+      });
+
       it('should leave the address alone', async () => {
         await wait(1000);
 
@@ -519,7 +523,7 @@ describe('SearchPage', () => {
 
       it('should say so', () => {
         expect(status()).toBe('No titles found');
-        expect(screen.getByText(/Try another spelling/)).toBeVisible();
+        expect(screen.getByText(/^No matches for “dune”\. Check the spelling/)).toBeVisible();
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
       });
     });

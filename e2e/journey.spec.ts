@@ -42,6 +42,32 @@ test.describe('Journey', () => {
       });
     });
 
+    test.describe('when the results are on a phone', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.goto('/search?q=title');
+        await page.getByRole('link', { name: 'Title 9', exact: true }).waitFor();
+      });
+
+      test('should have every name in one line', async ({ page }) => {
+        const lines = await page
+          .locator('main li h2')
+          .evaluateAll((names) =>
+            names.map((name) => name.scrollHeight / parseFloat(getComputedStyle(name).lineHeight)),
+          );
+
+        expect(lines.every((count) => count < 1.5)).toBe(true);
+      });
+
+      test('should open a title from anywhere in its row', async ({ page }) => {
+        const row = page.locator('main li').nth(1);
+        const box = await row.boundingBox();
+        await page.mouse.click((box?.x ?? 0) + 4, (box?.y ?? 0) + (box?.height ?? 0) - 4);
+
+        await expect(page).toHaveURL(/\/title\//);
+      });
+    });
+
     test.describe('when typing on the search page', () => {
       test.beforeEach(async ({ page }) => {
         await page.goto('/search?q=ti');

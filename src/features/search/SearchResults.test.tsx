@@ -19,22 +19,23 @@ describe('SearchResults', () => {
     completeness: 'stub',
     externalIds: {},
   };
-  const show = (...titles: Title[]) =>
+  const show = (query: string, ...titles: Title[]) =>
     render(
       <MemoryRouter>
-        <SearchResults titles={titles} />
+        <SearchResults titles={titles} query={query} />
       </MemoryRouter>,
     );
-  const result = () => within(screen.getByRole('listitem'));
+  const row = () => within(screen.getByRole('listitem'));
+  const marks = () => [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
 
   describe('render', () => {
     describe('when there are several titles', () => {
       beforeEach(() => {
-        show(dune, { ...dune, id: 'alien-1', name: 'Alien' });
+        show('a', dune, { ...dune, id: 'alien-1', name: 'Alien' });
       });
 
-      it('should list them in order, each with a link to its page', () => {
-        const links = screen.getAllByRole('link');
+      it('should be one list, in order, each row a link to its page', () => {
+        const links = within(screen.getByRole('list')).getAllByRole('link');
 
         expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
           ['Dune', '/title/dune-1'],
@@ -45,36 +46,33 @@ describe('SearchResults', () => {
 
     describe('when a title has everything', () => {
       beforeEach(() => {
-        show(dune);
+        show('dune', dune);
       });
 
-      it('should have its name as a heading', () => {
-        expect(result().getByRole('heading', { level: 2, name: 'Dune' })).toBeVisible();
+      it('should have its name as a heading, read out whole', () => {
+        expect(row().getByRole('heading', { level: 2 })).toHaveAccessibleName('Dune');
       });
 
-      it('should show its year', () => {
-        expect(result().getByText('2021')).toBeVisible();
+      it('should say what it is and its year', () => {
+        expect(row().getByText('Film · 2021')).toBeVisible();
       });
 
       it('should show its cover', () => {
-        expect(result().getByRole('presentation')).toHaveAttribute('src', dune.coverUrl);
+        expect(row().getByRole('presentation')).toHaveAttribute('src', dune.coverUrl);
       });
     });
 
     describe('when a title is only a name', () => {
       beforeEach(() => {
-        show({ ...dune, year: null, coverUrl: null });
+        show('dune', { ...dune, year: null, coverUrl: null });
       });
 
-      it('should show nothing besides its name and type', () => {
-        const heading = result().getByRole('heading');
-
-        expect(heading.parentElement).toHaveTextContent(/^DuneFilm$/);
-        expect(result().getByRole('paragraph').children).toHaveLength(1);
+      it('should only say what it is', () => {
+        expect(row().getByRole('paragraph')).toHaveTextContent(/^Film$/);
       });
 
       it('should have a gradient for a cover', () => {
-        expect(result().getByTestId('poster-fallback')).toBeInTheDocument();
+        expect(row().getByTestId('poster-fallback')).toBeInTheDocument();
       });
     });
 
@@ -86,21 +84,46 @@ describe('SearchResults', () => {
       ['manga', 'Manga'],
     ] as const)('when it is a %s', (mediaType, label) => {
       beforeEach(() => {
-        show({ ...dune, mediaType });
+        show('dune', { ...dune, mediaType });
       });
 
       it(`should say "${label}"`, () => {
-        expect(result().getByText(label)).toBeVisible();
+        expect(row().getByText(`${label} · 2021`)).toBeVisible();
+      });
+    });
+
+    describe('when the query is in the name', () => {
+      beforeEach(() => {
+        show('bad', { ...dune, name: 'Breaking Bad' });
+      });
+
+      it('should mark it', () => {
+        expect(marks()).toEqual(['Bad']);
+      });
+
+      it('should still read out the whole name', () => {
+        expect(row().getByRole('link')).toHaveAccessibleName('Breaking Bad');
+      });
+    });
+
+    describe('when the query only matches with a typo', () => {
+      beforeEach(() => {
+        show('matirx', { ...dune, name: 'The Matrix' });
+      });
+
+      it('should mark nothing', () => {
+        expect(marks()).toEqual([]);
       });
     });
 
     describe('when a name looks like HTML', () => {
       beforeEach(() => {
-        show({ ...dune, name: '<img src=x onerror=alert(1)>' });
+        show('img', { ...dune, name: '<img src=x onerror=alert(1)>' });
       });
 
       it('should show it as text', () => {
-        expect(result().getByText('<img src=x onerror=alert(1)>')).toBeVisible();
+        expect(row().getByRole('link')).toHaveTextContent('<img src=x onerror=alert(1)>');
+        expect(document.querySelector('img[src="x"]')).not.toBeInTheDocument();
       });
     });
   });

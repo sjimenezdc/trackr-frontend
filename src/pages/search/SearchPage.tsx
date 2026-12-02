@@ -90,10 +90,12 @@ export function SearchPage() {
           </ErrorState>
         )}
         {results.status === 'success' && results.data.length > 0 && (
-          <SearchResults titles={results.data} />
+          <SearchResults titles={results.data} query={query} />
         )}
         {results.status === 'success' && results.data.length === 0 && (
-          <EmptyState>Try another spelling, a shorter name or another type.</EmptyState>
+          <EmptyState>
+            {`No matches for “${query}”. Check the spelling, or try a shorter name or another type.`}
+          </EmptyState>
         )}
       </div>
     </>
