@@ -1,19 +1,17 @@
-import { render, screen, within } from '@testing-library/react';
-import type { Credits as CreditsData, MediaType } from '../../api/types';
+import { render, screen } from '@testing-library/react';
+import type { Credits as CreditsData } from '../../api/types';
 import { Credits } from './Credits';
 
 describe('Credits', () => {
   let container: HTMLElement;
-  const show = (credits: CreditsData | null, mediaType: MediaType = 'movie') => {
-    ({ container } = render(<Credits mediaType={mediaType} credits={credits} />));
+  const show = (credits: CreditsData | null) => {
+    ({ container } = render(<Credits credits={credits} />));
   };
-  const headings = () =>
-    screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
   const cast = () => screen.getAllByRole('listitem').map((item) => item.textContent);
   const denis = { name: 'Denis Villeneuve' };
 
   describe('render', () => {
-    describe('when everything is known', () => {
+    describe('when there is a cast', () => {
       beforeEach(() => {
         show({
           creators: [denis],
@@ -24,55 +22,16 @@ describe('Credits', () => {
         });
       });
 
-      it('should be a named section', () => {
-        const section = within(screen.getByRole('region', { name: 'Credits' }));
-
-        expect(section.getByText('Denis Villeneuve')).toBeVisible();
+      it('should be a section named "Cast"', () => {
+        expect(screen.getByRole('region', { name: 'Cast' })).toBeVisible();
       });
 
-      it('should have a part for each', () => {
-        expect(headings()).toEqual(['Director', 'Cast']);
-      });
-
-      it('should list the cast in order, with their characters', () => {
+      it('should list it in order, with the characters', () => {
         expect(cast()).toEqual(['Timothée Chalamet as Paul Atreides', 'Zendaya as Chani']);
       });
-    });
 
-    describe.each([
-      ['movie', 'Director', 'Directors'],
-      ['tv', 'Creator', 'Creators'],
-      ['book', 'Author', 'Authors'],
-      ['anime', 'Creator', 'Creators'],
-      ['manga', 'Author', 'Authors'],
-    ] as const)('when one person made a %s', (mediaType, one, many) => {
-      beforeEach(() => {
-        show({ creators: [denis], cast: [] }, mediaType);
-      });
-
-      it(`should call them "${one}"`, () => {
-        expect(headings()).toEqual([one]);
-      });
-
-      describe('when there were two', () => {
-        beforeEach(() => {
-          show({ creators: [denis, { name: 'Other' }], cast: [] }, mediaType);
-        });
-
-        it(`should call them "${many}"`, () => {
-          expect(screen.getByText(many)).toBeVisible();
-          expect(screen.getByText('Denis Villeneuve, Other')).toBeVisible();
-        });
-      });
-    });
-
-    describe('when there is only a cast', () => {
-      beforeEach(() => {
-        show({ creators: [], cast: [{ name: 'Zendaya', character: 'Chani' }] });
-      });
-
-      it('should have no part for the rest', () => {
-        expect(headings()).toEqual(['Cast']);
+      it('should leave who made it to the header', () => {
+        expect(screen.queryByText('Denis Villeneuve')).not.toBeInTheDocument();
       });
     });
 
@@ -105,7 +64,11 @@ describe('Credits', () => {
       });
     });
 
-    describe.each([null, { creators: [], cast: [] }])('when the credits are %j', (credits) => {
+    describe.each([
+      ['null', null],
+      ['empty', { creators: [], cast: [] }],
+      ['only who made it', { creators: [denis], cast: [] }],
+    ])('when the credits are %s', (_label, credits) => {
       beforeEach(() => {
         show(credits);
       });

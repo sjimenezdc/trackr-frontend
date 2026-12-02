@@ -184,8 +184,9 @@ crew, and seasons. Each block appears only when its data does. Backend plan `tit
   use the translucent colour without blur.
 - Posters use `coverUrl` at 2:3. A missing or broken image falls back to a gradient chosen from the
   title id, with the name over it.
-- The mock crops film and series posters into a wide banner. The API only has portrait covers, so
-  every type uses the portrait header the mock uses for books.
+- Films and series have a wide banner above the name, as in the design. Until the API has backdrops,
+  it is the portrait cover cropped from its upper part. On desktop they keep the poster column. Books,
+  anime and manga keep the poster beside the text.
 - `prefers-reduced-motion` turns off transforms and transitions.
 
 ## 9. Responsive layout
@@ -201,6 +202,7 @@ from the earlier `5-web-dashboard.png`.
 | Continue, Feed | Horizontal scroll with snap | Horizontal scroll | Wrapping grid |
 | Search results | List rows | 3-column cards | `auto-fill` grid, min 10rem |
 | Detail header | Poster 132px beside text | Poster 180px beside text | Poster 240px in its own column, sticky |
+| Detail header, films and series | Banner 158px above the text | Banner 224px above the text | Same as the others |
 | Detail panels | One column | One column | Beside the poster column |
 
 Rules:

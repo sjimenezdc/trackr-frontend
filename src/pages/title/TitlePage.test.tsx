@@ -26,7 +26,10 @@ describe('TitlePage', () => {
     score: null,
     completeness: 'full',
     externalIds: {},
-    credits: { creators: [{ name: 'Vince Gilligan' }], cast: [] },
+    credits: {
+      creators: [{ name: 'Vince Gilligan' }],
+      cast: [{ name: 'Bryan Cranston', character: 'Walter White' }],
+    },
     seasons: [{ number: 1, name: 'Season 1', episodeCount: 7, airDate: null, episodes: null }],
   };
   const stub: TitleDetail = {
@@ -77,11 +80,10 @@ describe('TitlePage', () => {
 
       it('should show what is known of it', () => {
         expect(heading()).toHaveTextContent('Breaking Bad');
-        expect(screen.getByText('2008 · Finished')).toBeVisible();
+        expect(screen.getByText('2008 · Vince Gilligan')).toBeVisible();
         expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
         expect(screen.getByRole('region', { name: 'Seasons' })).toBeVisible();
-        expect(screen.getByText('Creator')).toBeVisible();
-        expect(screen.getByText('Vince Gilligan')).toBeVisible();
+        expect(screen.getByRole('region', { name: 'Cast' })).toBeVisible();
         expect(screen.getByRole('presentation')).toHaveAttribute('src', breakingBad.coverUrl);
       });
 

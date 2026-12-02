@@ -28,15 +28,10 @@
   min-width: 0;
 }
 
-.badgeSkeleton {
-  width: 4rem;
-  height: 1.375rem;
-}
-
 .nameSkeleton {
   width: 80%;
-  height: 1.75rem;
-  margin-block: var(--space-2);
+  height: 1.625rem;
+  margin-bottom: var(--space-2);
 }
 
 .factsSkeleton {
@@ -58,6 +53,40 @@
   }
 }
 
+/*
+ * Films and series: the cover becomes a banner above the name, cropped from its upper part, where
+ * posters rarely have their title. Wide pictures of their own need backdrops from the API.
+ */
+.layout[data-wide] {
+  grid-template:
+    'poster' auto
+    'header' auto
+    'body' auto
+    / minmax(0, 1fr);
+}
+
+.layout[data-wide] .poster {
+  margin-bottom: var(--space-4);
+}
+
+.layout[data-wide] .poster > * {
+  height: 9.875rem;
+  aspect-ratio: auto;
+  border-radius: var(--radius-lg);
+  object-position: 50% 25%;
+}
+
+/* The name is right below it. */
+.layout[data-wide] .poster > [data-gradient] > * {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .layout[data-wide] .poster > * {
+    height: 14rem;
+  }
+}
+
 /* The poster has a column of its own and stays in sight. */
 @media (min-width: 64rem) {
   .layout {
@@ -68,6 +97,27 @@
       'poster body' 1fr
       / var(--poster) minmax(0, 1fr);
     column-gap: var(--space-10);
+  }
+
+  /* A portrait cover across the whole page would be a thin slice of it. */
+  .layout[data-wide] {
+    grid-template:
+      'poster header' auto
+      'poster body' 1fr
+      / var(--poster) minmax(0, 1fr);
+  }
+
+  .layout[data-wide] .poster {
+    margin-bottom: 0;
+  }
+
+  .layout[data-wide] .poster > * {
+    height: auto;
+    aspect-ratio: 2 / 3;
+  }
+
+  .layout[data-wide] .poster > [data-gradient] > * {
+    display: -webkit-box;
   }
 
   .poster {

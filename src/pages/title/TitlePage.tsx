@@ -32,7 +32,7 @@ export function TitlePage() {
         {title.status === 'success' && (
           <TitleLayout title={title.data}>
             <Synopsis text={title.data.synopsis} />
-            <Credits mediaType={title.data.mediaType} credits={title.data.credits} />
+            <Credits credits={title.data.credits} />
             <Seasons seasons={title.data.seasons} />
           </TitleLayout>
         )}

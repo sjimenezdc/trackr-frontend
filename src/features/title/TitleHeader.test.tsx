@@ -12,33 +12,47 @@ describe('TitleHeader', () => {
     runtimeMinutes: null,
     score: null,
     genres: [],
+    credits: null,
   };
+  const people = (...names: string[]) => ({ creators: names.map((name) => ({ name })), cast: [] });
 
   let container: HTMLElement;
   const show = (changes: Partial<Shown> = {}) => {
     ({ container } = render(<TitleHeader title={{ ...shogun, ...changes }} />));
   };
+  const facts = () => container.querySelector('p:last-of-type')?.textContent;
 
   describe('render', () => {
     describe('when the title has everything', () => {
       beforeEach(() => {
-        show();
+        show({
+          runtimeMinutes: 166,
+          credits: people('Rachel Kondo', 'Justin Marks'),
+          score: { value: 8.9, votes: 120000 },
+          genres: ['Drama'],
+        });
       });
 
-      it('should have its name as the heading of the page', () => {
-        expect(screen.getByRole('heading', { level: 1, name: 'Shōgun' })).toBeVisible();
+      it('should have only its name as the heading of the page', () => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Shōgun');
       });
 
-      it('should say what it is', () => {
-        expect(screen.getByText('Series')).toBeVisible();
+      it('should say what it is, after the name', () => {
+        expect(screen.getByRole('heading').parentElement).toHaveTextContent(/^Shōgun Series$/);
       });
 
       it('should show its original name', () => {
         expect(screen.getByText('将軍')).toHaveTextContent('Original name: 将軍');
       });
 
-      it('should show its year and status', () => {
-        expect(screen.getByText('2024 · Ongoing')).toBeVisible();
+      it('should have everything else in one line, in order', () => {
+        expect(facts()).toMatch(
+          /^2024 – present · 2h 46m · Rachel Kondo, Justin Marks · .*★ 8\.9 \(120k\)$/,
+        );
+      });
+
+      it('should list the genres', () => {
+        expect(screen.getByRole('list', { name: 'Genres' })).toHaveTextContent('Drama');
       });
 
       it('should name the tab after it', () => {
@@ -52,18 +66,21 @@ describe('TitleHeader', () => {
       });
 
       it('should have nothing else, not even empty', () => {
-        expect(container).toHaveTextContent(/^SeriesShōgun$/);
+        expect(container).toHaveTextContent(/^Shōgun Series$/);
         expect(screen.queryByRole('paragraph')).not.toBeInTheDocument();
       });
     });
 
-    describe('when it is a book', () => {
+    describe.each([
+      ['book', 'Book'],
+      ['movie', 'Film'],
+    ] as const)('when it is a %s', (mediaType, label) => {
       beforeEach(() => {
-        show({ mediaType: 'book' });
+        show({ mediaType });
       });
 
-      it('should say so', () => {
-        expect(screen.getByText('Book')).toBeVisible();
+      it(`should say "${label}"`, () => {
+        expect(screen.getByText(label)).toBeVisible();
       });
     });
 
@@ -78,32 +95,51 @@ describe('TitleHeader', () => {
     });
 
     describe.each([
-      [{ runtimeMinutes: 166 }, '2024 · 2h 46m · Ongoing'],
-      [{ year: null, status: null, runtimeMinutes: 60 }, '1h'],
-      [{ year: 2024, status: null }, '2024'],
-      [{ year: null, status: 'finished' }, 'Finished'],
+      [{ status: 'ongoing' }, '2024 – present'],
+      [{ status: 'ongoing', year: null }, 'Ongoing'],
+      [{ status: 'finished' }, '2024'],
+      [{ status: 'released' }, '2024'],
+      [{ status: null }, '2024'],
       [{ status: 'upcoming' }, '2024 · Upcoming'],
-      [{ status: 'released' }, '2024 · Released'],
+      [{ status: 'upcoming', year: null }, 'Upcoming'],
       [{ status: 'cancelled' }, '2024 · Cancelled'],
+      [{ status: 'cancelled', year: null }, 'Cancelled'],
+      [{ status: 'finished', year: null, runtimeMinutes: 60 }, '1h'],
     ] as const)('when it has %j', (changes, expected) => {
       beforeEach(() => {
-        show(changes);
+        show({ originalName: null, ...changes });
       });
 
-      it(`should show "${expected}"`, () => {
-        expect(screen.getByText(expected)).toBeVisible();
+      it(`should say "${expected}"`, () => {
+        expect(facts()).toBe(expected);
       });
     });
 
-    describe('when it has a score', () => {
+    describe.each([
+      [['Denis Villeneuve'], 'Denis Villeneuve'],
+      [['Lana Wachowski', 'Lilly Wachowski'], 'Lana Wachowski, Lilly Wachowski'],
+      [['A', 'B', 'C'], 'A, B and 1 more'],
+      [['A', 'B', 'C', 'D', 'E'], 'A, B and 3 more'],
+    ])('when %j made it', (names, expected) => {
       beforeEach(() => {
-        show({ originalName: null, score: { value: 8.6, votes: 340000 } });
+        show({ originalName: null, status: 'finished', credits: people(...names) });
       });
 
-      it('should show it after the rest', () => {
-        expect(screen.getByRole('paragraph')).toHaveTextContent(
-          /^2024 · Ongoing · .*★ 8\.6 \(340k\)$/,
-        );
+      it(`should say "${expected}"`, () => {
+        expect(facts()).toBe(`2024 · ${expected}`);
+      });
+    });
+
+    describe.each([
+      ['null', null],
+      ['empty', people()],
+    ])('when the credits are %s', (_label, credits) => {
+      beforeEach(() => {
+        show({ originalName: null, status: 'finished', credits });
+      });
+
+      it('should leave no empty part', () => {
+        expect(facts()).toBe('2024');
       });
     });
 
@@ -114,16 +150,6 @@ describe('TitleHeader', () => {
 
       it('should show no separator', () => {
         expect(screen.getByRole('paragraph')).not.toHaveTextContent('·');
-      });
-    });
-
-    describe('when it has genres', () => {
-      beforeEach(() => {
-        show({ genres: ['Drama'] });
-      });
-
-      it('should list them', () => {
-        expect(screen.getByRole('list', { name: 'Genres' })).toHaveTextContent('Drama');
       });
     });
   });

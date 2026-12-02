@@ -1,4 +1,4 @@
-import type { Title } from '../../api/types';
+import type { TitleDetail } from '../../api/types';
 import { formatRuntime } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
@@ -7,28 +7,28 @@ import { Genres } from './Genres';
 import { Score } from './Score';
 import styles from './TitleHeader.module.css';
 
-const STATUS = {
-  upcoming: 'Upcoming',
-  released: 'Released',
-  ongoing: 'Ongoing',
-  finished: 'Finished',
-  cancelled: 'Cancelled',
-} as const satisfies Record<NonNullable<Title['status']>, string>;
+/** More would not fit in the line. */
+const MAX_CREATORS = 2;
 
-type Shown = Omit<Title, 'id' | 'synopsis' | 'coverUrl' | 'completeness' | 'externalIds'>;
+type Shown = Omit<
+  TitleDetail,
+  'id' | 'synopsis' | 'coverUrl' | 'completeness' | 'externalIds' | 'seasons'
+>;
 
 export function TitleHeader({ title }: { title: Shown }) {
-  const { mediaType, name, originalName, year, runtimeMinutes, status, score, genres } = title;
+  const { mediaType, name, originalName, runtimeMinutes, score, genres, credits } = title;
   const facts = [
-    year,
+    whenOf(title),
     runtimeMinutes && formatRuntime(runtimeMinutes),
-    status && STATUS[status],
-  ].filter((fact) => fact !== null);
+    creatorsOf(credits?.creators ?? []),
+  ].filter((fact) => fact !== null && fact !== '');
 
   return (
     <div className={styles.header}>
-      <Badge>{MEDIA_TYPES[mediaType].one}</Badge>
-      <PageTitle>{name}</PageTitle>
+      {/* The badge is outside the heading, so that the heading is only the name. */}
+      <div className={styles.name}>
+        <PageTitle>{name}</PageTitle> <Badge>{MEDIA_TYPES[mediaType].one}</Badge>
+      </div>
       {originalName !== null && !isSameName(originalName, name) && (
         <p className={styles.originalName}>
           <span className="visually-hidden">Original name: </span>
@@ -45,6 +45,32 @@ export function TitleHeader({ title }: { title: Shown }) {
       <Genres genres={genres} />
     </div>
   );
+}
+
+/**
+ * The year, and the status when it says something the year doesn't. The API has no end year, so a
+ * finished series shows only its first one.
+ */
+function whenOf({ year, status }: Pick<Shown, 'year' | 'status'>): string | null {
+  switch (status) {
+    case 'ongoing':
+      return year === null ? 'Ongoing' : `${year} – present`;
+    case 'upcoming':
+      return year === null ? 'Upcoming' : `${year} · Upcoming`;
+    case 'cancelled':
+      return year === null ? 'Cancelled' : `${year} · Cancelled`;
+    default:
+      return year === null ? null : String(year);
+  }
+}
+
+function creatorsOf(creators: readonly { name: string }[]): string {
+  const names = creators
+    .slice(0, MAX_CREATORS)
+    .map(({ name }) => name)
+    .join(', ');
+  const more = creators.length - MAX_CREATORS;
+  return more > 0 ? `${names} and ${more} more` : names;
 }
 
 function isSameName(a: string, b: string): boolean {

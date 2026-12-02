@@ -2,12 +2,21 @@
   min-width: 0;
 }
 
-.header h1 {
-  margin-block: var(--space-2) var(--space-1);
+/* The badge follows the last word of the name, as in a sentence. */
+.name h1 {
+  display: inline;
+  margin: 0;
   font-size: var(--text-xl);
 }
 
+.name > span {
+  margin-inline-start: var(--space-1);
+  vertical-align: 0.25em;
+  white-space: nowrap;
+}
+
 .originalName {
+  margin-top: var(--space-1);
   color: var(--text-2);
   font-size: var(--text-md);
   font-style: italic;
@@ -15,12 +24,13 @@
 }
 
 .facts {
+  margin-top: var(--space-1);
   color: var(--text-2);
   font-size: var(--text-sm);
 }
 
 @media (min-width: 40rem) {
-  .header h1 {
+  .name h1 {
     font-size: 2rem;
   }
 }
