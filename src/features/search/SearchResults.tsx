@@ -13,10 +13,12 @@ interface Props {
   titles: readonly Title[];
   /** What was searched for, to mark it in the names. */
   query: string;
+  /** A title is about to be opened. */
+  onOpen?: () => void;
 }
 
 /** One list at every width, as in design v3. */
-export function SearchResults({ titles, query }: Props) {
+export function SearchResults({ titles, query, onOpen }: Props) {
   return (
     <ul className={`${panel.panel} ${styles.results}`}>
       {titles.map((title) => (
@@ -27,7 +29,7 @@ export function SearchResults({ titles, query }: Props) {
           <div className={styles.text}>
             <h2 className={styles.name}>
               {/* Covers the whole row, so all of it can be clicked. */}
-              <Link className={styles.link} to={`/title/${title.id}`}>
+              <Link className={styles.link} to={`/title/${title.id}`} onClick={onOpen}>
                 {highlight(title.name, query).map(({ text, isMatch }, index) =>
                   isMatch ? <mark key={index}>{text}</mark> : text,
                 )}

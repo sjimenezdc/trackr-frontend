@@ -1,18 +1,21 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useLocation, useNavigationType, useSearchParams } from 'react-router';
+import { createSearchParams, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { searchTitles } from '../../api/catalog';
 import { errorMessage } from '../../api/errorMessage';
 import type { Title } from '../../api/types';
 import { normalizeQuery } from '../../features/search/query';
+import { RecentSearches } from '../../features/search/RecentSearches';
 import { SearchForm } from '../../features/search/SearchForm';
 import { SearchResults, SearchResultsSkeleton } from '../../features/search/SearchResults';
 import { TypeFilter } from '../../features/search/TypeFilter';
 import { isMediaType, type MediaTypeName } from '../../lib/mediaType';
 import { useAsync, type AsyncState } from '../../lib/useAsync';
+import { useRecentSearches } from '../../lib/recentSearches';
 import { useDebounced } from '../../lib/useDebounced';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
+import { recentSearches } from './recentSearches';
 import { resultsCache } from './resultsCache';
 import styles from './SearchPage.module.css';
 
@@ -37,6 +40,15 @@ export function SearchPage() {
     resultsCache,
   );
   const resultsRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const recent = useRecentSearches(recentSearches);
+
+  // Opened without a search, it is to type one: the heading would only be in the way.
+  useEffect(() => {
+    if (query === '') inputRef.current?.focus();
+    // Only on arriving.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const search = (newQuery: string, newType: MediaTypeName | null) => {
     if (newQuery === query && newType === type) return;
@@ -60,6 +72,7 @@ export function SearchPage() {
       </PageTitle>
       <SearchForm
         text={text}
+        inputRef={inputRef}
         onTextChange={setText}
         onClear={() => {
           setText('');
@@ -68,6 +81,7 @@ export function SearchPage() {
         }}
         onSearch={(submitted) => {
           if (submitted === query && results.status === 'error') results.retry();
+          recentSearches.add(submitted);
           search(submitted, type);
         }}
       />
@@ -76,7 +90,24 @@ export function SearchPage() {
         {statusOf(results)}
       </p>
       <div ref={resultsRef} tabIndex={-1} className={styles.results}>
-        {results.status === 'idle' && (
+        {results.status === 'idle' && wanted === '' && recent.length > 0 && (
+          <RecentSearches
+            searches={recent}
+            toOf={(search) => ({
+              search: `?${createSearchParams({ q: search, ...(type && { type }) })}`,
+            })}
+            onOpen={(search) => {
+              setText(search);
+              recentSearches.add(search);
+            }}
+            onClear={() => {
+              recentSearches.clear();
+              // The button goes away, and the focus would be lost with it.
+              inputRef.current?.focus();
+            }}
+          />
+        )}
+        {results.status === 'idle' && (wanted !== '' || recent.length === 0) && (
           <EmptyState>{`Type at least ${MIN_QUERY_LENGTH} characters to search.`}</EmptyState>
         )}
         {results.status === 'loading' && <SearchResultsSkeleton />}
@@ -95,7 +126,11 @@ export function SearchPage() {
           </ErrorState>
         )}
         {results.status === 'success' && results.data.length > 0 && (
-          <SearchResults titles={results.data} query={query} />
+          <SearchResults
+            titles={results.data}
+            query={query}
+            onOpen={() => recentSearches.add(query)}
+          />
         )}
         {results.status === 'success' && results.data.length === 0 && (
           <EmptyState>

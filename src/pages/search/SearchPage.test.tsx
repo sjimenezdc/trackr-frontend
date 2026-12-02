@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { searchTitles } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import type { Title } from '../../api/types';
+import { recentSearches } from './recentSearches';
 import { resultsCache } from './resultsCache';
 import { SearchPage } from './SearchPage';
 
@@ -73,6 +74,7 @@ describe('SearchPage', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     resultsCache.clear();
+    recentSearches.clear();
     vi.mocked(searchTitles).mockReset();
     vi.mocked(searchTitles).mockImplementation(async ({ q }) => [title(q)]);
   });
@@ -356,6 +358,143 @@ describe('SearchPage', () => {
 
       it('should not search again', () => {
         expect(asked()).toEqual([]);
+      });
+    });
+  });
+
+  describe('recent searches', () => {
+    const recent = () =>
+      within(screen.getByRole('region', { name: 'Recent' }))
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]);
+
+    describe('when opened empty, with none', () => {
+      beforeEach(async () => {
+        await open('/search');
+      });
+
+      it('should give the box the focus', () => {
+        expect(box()).toHaveFocus();
+      });
+
+      it('should show the hint', () => {
+        expect(screen.getByText('Type at least 2 characters to search.')).toBeVisible();
+        expect(screen.queryByRole('region', { name: 'Recent' })).not.toBeInTheDocument();
+      });
+    });
+
+    describe('when opened with a search', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune');
+      });
+
+      it('should leave the focus alone', () => {
+        expect(box()).not.toHaveFocus();
+      });
+    });
+
+    describe('when a search was sent with Enter', () => {
+      beforeEach(async () => {
+        await open('/search');
+        type('dune');
+        await submit();
+      });
+
+      it('should be remembered', () => {
+        expect(recentSearches.get()).toEqual(['dune']);
+      });
+    });
+
+    describe('when a result was opened', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune');
+      });
+
+      it('should remember what was searched, not the title', () => {
+        fireEvent.click(screen.getByRole('link', { name: 'dune' }));
+
+        expect(recentSearches.get()).toEqual(['dune']);
+      });
+    });
+
+    describe('when only typed', () => {
+      beforeEach(async () => {
+        await open('/search');
+        type('dun');
+        await wait(300);
+        type('dune');
+      });
+
+      it('should remember nothing', async () => {
+        await wait(1000);
+
+        expect(recentSearches.get()).toEqual([]);
+      });
+    });
+
+    describe('when there are some and the box is empty', () => {
+      beforeEach(async () => {
+        recentSearches.add('alien');
+        recentSearches.add('dune');
+        await open('/search?type=book');
+      });
+
+      it('should list them, newest first, keeping the type', () => {
+        expect(recent()).toEqual([
+          ['dune', '/search?q=dune&type=book'],
+          ['alien', '/search?q=alien&type=book'],
+        ]);
+      });
+
+      it('should not show the hint', () => {
+        expect(screen.queryByText(/Type at least/)).not.toBeInTheDocument();
+      });
+
+      it('should hide them as soon as something is typed', () => {
+        type('d');
+
+        expect(screen.queryByRole('region', { name: 'Recent' })).not.toBeInTheDocument();
+        expect(screen.getByText(/Type at least/)).toBeVisible();
+      });
+
+      describe('when one is opened', () => {
+        beforeEach(async () => {
+          fireEvent.click(screen.getByRole('link', { name: 'alien' }));
+          await settle();
+        });
+
+        it('should search for it, with the text in the box', () => {
+          expect(asked()).toEqual([{ q: 'alien', type: 'book' }]);
+          expect(box()).toHaveValue('alien');
+        });
+
+        it('should move it to the front', () => {
+          expect(recentSearches.get()).toEqual(['alien', 'dune']);
+        });
+
+        it('should leave the page on Back', async () => {
+          await act(() => router.navigate(-1));
+
+          expect(screen.getByText('Home')).toBeVisible();
+        });
+      });
+
+      describe('when they are cleared', () => {
+        beforeEach(async () => {
+          // As with a keyboard: the focus is on the button, which goes away.
+          screen.getByRole('button', { name: 'Clear recent searches' }).focus();
+          fireEvent.click(screen.getByRole('button', { name: 'Clear recent searches' }));
+          await settle();
+        });
+
+        it('should forget them and show the hint', () => {
+          expect(recentSearches.get()).toEqual([]);
+          expect(screen.getByText(/Type at least/)).toBeVisible();
+        });
+
+        it('should give the box the focus', () => {
+          expect(box()).toHaveFocus();
+        });
       });
     });
   });

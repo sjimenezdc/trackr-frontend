@@ -150,6 +150,8 @@ describe('AppShell', () => {
       (path) => {
         beforeEach(async () => {
           await act(async () => open(path));
+          // The search page gives its box the focus: start from the top, as a new visit.
+          (document.activeElement as HTMLElement | null)?.blur();
         });
 
         it('should be in the bar', () => {
@@ -260,6 +262,53 @@ describe('AppShell', () => {
   });
 
   describe('focus', () => {
+    describe('when the skip link was used before going to another page', () => {
+      beforeEach(() => {
+        open(
+          '/one',
+          withShell([
+            { path: 'one', element: <h1>One</h1> },
+            { path: 'two', element: <h1>Two</h1> },
+          ]),
+        );
+        screen.getByRole('main').focus();
+      });
+
+      it('should move to the new heading', async () => {
+        await act(() => router.navigate('/two'));
+
+        expect(screen.getByRole('heading', { name: 'Two' })).toHaveFocus();
+      });
+    });
+
+    describe('when the new page gives the focus to something of its own', () => {
+      const Typing = () => <input aria-label="Own" ref={(input) => input?.focus()} />;
+
+      beforeEach(() => {
+        open(
+          '/one',
+          withShell([
+            { path: 'one', element: <h1>One</h1> },
+            {
+              path: 'two',
+              element: (
+                <>
+                  <h1>Two</h1>
+                  <Typing />
+                </>
+              ),
+            },
+          ]),
+        );
+      });
+
+      it('should leave it there', async () => {
+        await act(() => router.navigate('/two'));
+
+        expect(screen.getByRole('textbox', { name: 'Own' })).toHaveFocus();
+      });
+    });
+
     describe('when the first page opens', () => {
       beforeEach(() => {
         open('/feed');

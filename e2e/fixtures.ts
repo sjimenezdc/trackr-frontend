@@ -106,9 +106,20 @@ export const test = base.extend<{ api: Api }>({
 export { expect } from '@playwright/test';
 
 /** Every page, in the states that look different. */
-export const SCREENS: { name: string; path: string; api?: Partial<Api> }[] = [
+export const SCREENS: {
+  name: string;
+  path: string;
+  api?: Partial<Api>;
+  /** Recent searches this browser remembers. */
+  recent?: string[];
+}[] = [
   { name: 'Home', path: '/' },
   { name: 'Search', path: '/search' },
+  {
+    name: 'Search with recent searches',
+    path: '/search',
+    recent: ['title', 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbau', 'dune'],
+  },
   { name: 'Search with results', path: '/search?q=title' },
   { name: 'Search without results', path: '/search?q=title', api: { titles: [] } },
   { name: 'Search with an error', path: '/search?q=title', api: { failWith: 429 } },
@@ -124,6 +135,11 @@ export const SCREENS: { name: string; path: string; api?: Partial<Api> }[] = [
 /** Opens a screen and waits until it has settled, with everything that can open, open. */
 export async function openScreen(page: Page, api: Api, screen: (typeof SCREENS)[number]) {
   Object.assign(api, screen.api);
+  if (screen.recent) {
+    await page.addInitScript((recent) => {
+      localStorage.setItem('trackr-recent-searches', JSON.stringify(recent));
+    }, screen.recent);
+  }
   await page.goto(screen.path);
   await page.getByRole('heading', { level: 1 }).waitFor();
   await page.waitForFunction(() => !document.querySelector('[data-testid$="-skeleton"]'));

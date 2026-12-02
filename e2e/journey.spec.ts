@@ -20,7 +20,10 @@ test.describe('Journey', () => {
     test.describe('when searching from Home', () => {
       test.beforeEach(async ({ page }) => {
         await page.goto('/');
-        await page.getByRole('searchbox').fill('title');
+        await page.getByRole('link', { name: 'Search titles…' }).click();
+        // The box gets the focus as the page opens: typing before that would be lost.
+        await expect(page.getByRole('searchbox')).toBeFocused();
+        await page.keyboard.type('title');
         await page.keyboard.press('Enter');
       });
 
@@ -214,6 +217,7 @@ test.describe('Journey', () => {
       test.beforeEach(async ({ page }) => {
         await page.goto('/feed');
         await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click();
+        await page.getByRole('link', { name: 'Search titles…' }).click();
         await page.getByRole('searchbox').fill('title');
         await page.keyboard.press('Enter');
         await page.waitForURL('/search?q=title');
@@ -223,6 +227,44 @@ test.describe('Journey', () => {
         await back(page);
 
         await expect(page).toHaveURL('/');
+      });
+
+      test.describe('when the recent search is opened again', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('button', { name: 'Clear search' }).click();
+          await page
+            .getByRole('region', { name: 'Recent' })
+            .getByRole('link', { name: 'title' })
+            .click();
+          await page.waitForURL('/search?q=title');
+        });
+
+        test('should show its results, with the text in the box', async ({ page }) => {
+          await expect(page.getByRole('status')).toHaveText('20 titles');
+          await expect(page.getByRole('searchbox')).toHaveValue('title');
+        });
+
+        test('should not have added pages to the history', async ({ page }) => {
+          await back(page);
+
+          await expect(page).toHaveURL('/');
+        });
+      });
+
+      test.describe('when the page is reloaded empty', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.goto('/search');
+        });
+
+        test('should still have the recent search', async ({ page }) => {
+          await expect(
+            page.getByRole('region', { name: 'Recent' }).getByRole('link', { name: 'title' }),
+          ).toBeVisible();
+        });
+
+        test('should have the box ready to type in', async ({ page }) => {
+          await expect(page.getByRole('searchbox')).toBeFocused();
+        });
       });
 
       test.describe('when it was reloaded and something was typed', () => {
@@ -286,7 +328,7 @@ test.describe('Journey', () => {
           test.beforeEach(async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await page.goto(path);
-            await page.getByRole('searchbox').waitFor();
+            await page.getByRole('heading', { level: 1 }).waitFor({ state: 'attached' });
           });
 
           test('should have the brand, unless Back takes its place', async ({ page }) => {

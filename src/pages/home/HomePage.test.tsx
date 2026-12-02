@@ -20,30 +20,18 @@ describe('HomePage', () => {
   });
 
   describe('search', () => {
-    describe.each([
-      ['the matrix', 'the matrix'],
-      ['  dune ', 'dune'],
-      ['a&b=c #1 50%+?', 'a&b=c #1 50%+?'],
-      ['Shōgun 🎬', 'Shōgun 🎬'],
-    ])('when searching for "%s"', (text, expected) => {
-      beforeEach(async () => {
-        await user.type(screen.getByRole('searchbox'), text);
-      });
+    describe('when the search box is clicked', () => {
+      it('should open the search page, empty', async () => {
+        await user.click(screen.getByRole('link', { name: 'Search titles…' }));
 
-      it('should open the search page with the text in the address', async () => {
-        await user.keyboard('{Enter}');
-
-        const { pathname, search } = router.state.location;
-        expect(pathname).toBe('/search');
-        expect([...new URLSearchParams(search)]).toEqual([['q', expected]]);
+        expect(router.state.location.pathname).toBe('/search');
+        expect(router.state.location.search).toBe('');
       });
     });
 
-    describe('when searching for nothing', () => {
-      it('should stay on Home', async () => {
-        await user.click(screen.getByRole('button', { name: 'Search' }));
-
-        expect(router.state.location.pathname).toBe('/');
+    describe('when Home is open', () => {
+      it('should have nothing to type in', () => {
+        expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
       });
     });
   });
@@ -82,11 +70,7 @@ describe('HomePage', () => {
   });
 
   describe('network', () => {
-    describe('when Home is open and someone types', () => {
-      beforeEach(async () => {
-        await user.type(screen.getByRole('searchbox'), 'matrix');
-      });
-
+    describe('when Home is open', () => {
       it('should not call the API', () => {
         expect(fetch).not.toHaveBeenCalled();
       });

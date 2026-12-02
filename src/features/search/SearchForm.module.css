@@ -68,6 +68,32 @@
   }
 }
 
+.link {
+  min-height: 3rem;
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  color: var(--text-3);
+}
+
+.icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.placeholder {
+  color: var(--text-3);
+}
+
 /* Shown first, as in the design, but reached after the text. */
 .submit {
   order: -1;

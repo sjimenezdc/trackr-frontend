@@ -1,4 +1,4 @@
-import { useId, useRef, type FormEvent, type KeyboardEvent } from 'react';
+import { useId, useRef, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import { CloseIcon, SearchIcon } from '../../ui/icons/icons';
 import { MAX_QUERY_LENGTH, normalizeQuery } from './query';
 import styles from './SearchForm.module.css';
@@ -11,11 +11,14 @@ interface Props {
   onTextChange?: (text: string) => void;
   /** Shows a button that empties the text, while there is text. Needs `text`. */
   onClear?: () => void;
+  /** For the parent to give the text the focus. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
-export function SearchForm({ onSearch, text, onTextChange, onClear }: Props) {
+export function SearchForm({ onSearch, text, onTextChange, onClear, inputRef }: Props) {
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const ownInput = useRef<HTMLInputElement>(null);
+  const input = inputRef ?? ownInput;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

@@ -1,0 +1,49 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A search can be long: its chip shrinks to the line, and ends in "…". */
+.chips > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chip {
+  display: block;
+  /* Block, as an ellipsis needs one. The line height makes it 44 px, with the border. */
+  line-height: calc(var(--target) - 2px);
+  padding-inline: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clear {
+  min-width: var(--target);
+  min-height: var(--target);
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    color: var(--text);
+  }
+
+  .clear:hover {
+    text-decoration: underline;
+  }
+}
