@@ -93,7 +93,7 @@ frontend/
    │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Credits, Seasons
    │  ├─ continue/  ContinueSection, ContinueCard
    │  └─ feed/      FeedPreview, feed.mock.ts
-   ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, BackButton, icons/
+   ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, icons/
    ├─ api/        client.ts, catalog.ts, errorMessage.ts, generated/ (git-ignored)
    ├─ lib/        useAsync.ts, useDebounced.ts, useTabTitle.ts, cache.ts, theme.ts, mediaType.ts, format.ts
    └─ styles/     tokens.css, base.css

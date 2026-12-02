@@ -55,8 +55,8 @@ function smallTargets(): string[] {
     const coversCard = getComputedStyle(target, '::after').position === 'absolute';
     // What is inside a label can be tapped on all of it.
     const area = (coversCard ? target.offsetParent : target.closest('label')) ?? target;
-    // Hidden labels are no targets.
-    if (target.classList.contains('visually-hidden')) return [];
+    // Hidden labels and what isn't shown are no targets.
+    if (target.classList.contains('visually-hidden') || !target.checkVisibility()) return [];
     const { width, height } = area.getBoundingClientRect();
     // Less half a pixel, as browsers round.
     const isSmall = width < 43.5 || height < 43.5;

@@ -45,7 +45,6 @@ describe('TitlePage', () => {
     router = createMemoryRouter(
       [
         { path: '/', element: <h1>Home</h1> },
-        { path: '/search', element: <h1>Results</h1> },
         { path: '/title/:titleId', element: <TitlePage /> },
       ],
       { initialEntries: addresses },
@@ -56,7 +55,6 @@ describe('TitlePage', () => {
   const heading = () => screen.getByRole('heading', { level: 1 });
   const status = () => screen.getByRole('status').textContent;
   const skeleton = () => screen.queryByTestId('title-skeleton');
-  const back = () => user.click(screen.getByRole('button', { name: 'Back' }));
   const retry = () => user.click(screen.getByRole('button', { name: 'Try again' }));
   const asked = () => vi.mocked(getTitle).mock.calls.map(([id]) => id);
   const signal = (index: number) => vi.mocked(getTitle).mock.calls[index]?.[1];
@@ -146,45 +144,10 @@ describe('TitlePage', () => {
         expect(status()).toBe('Loading…');
       });
 
-      it('should already offer the way back', async () => {
-        await back();
-
-        expect(heading()).toHaveTextContent('Home');
-      });
-
       it('should stop if the visitor leaves', async () => {
         await act(() => router.navigate('/'));
 
         expect(signal(0)?.aborted).toBe(true);
-      });
-    });
-  });
-
-  describe('back', () => {
-    describe('when coming from the results', () => {
-      beforeEach(async () => {
-        await open('/search?q=bad');
-        await act(() => router.navigate('/title/bb'));
-      });
-
-      it('should return to them', async () => {
-        await back();
-
-        expect(router.state.location).toMatchObject({ pathname: '/search', search: '?q=bad' });
-        expect(router.state.historyAction).toBe('POP');
-      });
-    });
-
-    describe('when the page was opened directly', () => {
-      beforeEach(async () => {
-        await open('/title/bb');
-      });
-
-      it('should go Home, in place of this page', async () => {
-        await back();
-
-        expect(heading()).toHaveTextContent('Home');
-        expect(router.state.historyAction).toBe('REPLACE');
       });
     });
   });

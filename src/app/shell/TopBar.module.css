@@ -4,7 +4,6 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--page-inline) var(--space-2);
 }
 
@@ -60,6 +59,15 @@
   }
 }
 
+.theme {
+  margin-inline-start: auto;
+}
+
+/* In place of the brand, which has the sidebar to itself on large screens. */
+.bar[data-back] .brand {
+  display: none;
+}
+
 /* Short screens, like a phone on its side: the bar scrolls away to leave room. */
 @media (max-height: 30rem) and (max-width: 63.99rem) {
   .bar {
@@ -68,11 +76,11 @@
 }
 
 @media (min-width: 64rem) {
-  .bar {
-    justify-content: flex-end;
+  /* At the top of the sidebar. */
+  .bar[data-back] .brand {
+    display: flex;
   }
 
-  /* At the top of the sidebar. */
   .brand {
     position: fixed;
     top: var(--space-3);

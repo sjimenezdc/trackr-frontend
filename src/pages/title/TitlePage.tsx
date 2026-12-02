@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
@@ -9,7 +9,6 @@ import { Synopsis } from '../../features/title/Synopsis';
 import { TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { useAsync } from '../../lib/useAsync';
 import { useTabTitle } from '../../lib/useTabTitle';
-import { BackButton } from '../../ui/BackButton';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
@@ -20,11 +19,9 @@ export function TitlePage() {
   const { titleId = '' } = useParams();
   const title = useAsync(titleId, (signal) => getTitle(titleId, signal));
   const content = useRef<HTMLDivElement>(null);
-  const goBack = useGoBack();
 
   return (
     <>
-      <BackButton onClick={goBack} />
       {/* Always there, or screen readers miss what appears in it. */}
       <p className="visually-hidden" role="status">
         {title.status === 'loading' && 'Loading…'}
@@ -62,15 +59,6 @@ export function TitlePage() {
       </div>
     </>
   );
-}
-
-/** Back to wherever they came from, or to Home if this page was the first. */
-function useGoBack(): () => void {
-  const navigate = useNavigate();
-  // What React Router calls the first page of a visit. It survives reloading the page.
-  const isFirst = useLocation().key === 'default';
-
-  return () => void (isFirst ? navigate('/', { replace: true }) : navigate(-1));
 }
 
 function Loading() {

@@ -142,6 +142,69 @@ describe('AppShell', () => {
     });
   });
 
+  describe('Back', () => {
+    const back = () => screen.queryByRole('button', { name: 'Back' });
+
+    describe.each(['/search', '/search?q=matrix', '/title/00000000-0000-4000-8000-000000000001'])(
+      'when the path is %s',
+      (path) => {
+        beforeEach(async () => {
+          await act(async () => open(path));
+        });
+
+        it('should be in the bar', () => {
+          expect(screen.getByRole('banner')).toContainElement(back());
+        });
+
+        it('should be the first control after the skip link', async () => {
+          await user.tab();
+          await user.tab();
+
+          expect(back()).toHaveFocus();
+        });
+      },
+    );
+
+    describe.each(['/', '/feed', '/library', '/discover', '/nowhere'])(
+      'when the path is %s',
+      (path) => {
+        beforeEach(() => {
+          open(path);
+        });
+
+        it('should not be there', () => {
+          expect(back()).not.toBeInTheDocument();
+        });
+      },
+    );
+
+    describe('when the page crashed', () => {
+      const Bomb = () => {
+        throw new Error('secret detail');
+      };
+
+      beforeEach(async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await act(async () =>
+          open(
+            '/bomb',
+            withShell([
+              { index: true, element: <h1>Home</h1> },
+              { path: 'bomb', element: <Bomb />, handle: { hasBack: true } },
+            ]),
+          ),
+        );
+      });
+
+      it('should still work', async () => {
+        await user.click(screen.getByRole('button', { name: 'Back' }));
+
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Home');
+      });
+    });
+  });
+
   describe('keyboard', () => {
     beforeEach(() => {
       open('/feed');
@@ -187,8 +250,11 @@ describe('AppShell', () => {
         expect(link).toHaveAttribute('href', `#${screen.getByRole('main').id}`);
       });
 
-      it('should be able to give it focus', () => {
-        expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
+      it('should give it the focus, without a new page in the history', async () => {
+        await user.click(screen.getByRole('link', { name: 'Skip to content' }));
+
+        expect(screen.getByRole('main')).toHaveFocus();
+        expect(window.location.hash).toBe('');
       });
     });
   });

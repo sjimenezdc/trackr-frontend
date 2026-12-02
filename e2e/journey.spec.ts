@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { DETAIL, expect, test } from './fixtures';
 
 test.describe('Journey', () => {
@@ -128,6 +129,140 @@ test.describe('Journey', () => {
         await expect(page).toHaveURL('/');
       });
     });
+  });
+
+  test.describe('back', () => {
+    const back = (page: Page) => page.getByRole('button', { name: 'Back' }).click();
+
+    test.beforeEach(async ({ page }) => {
+      // Where Back must never end up: what was open before Trackr.
+      await page.goto('about:blank');
+    });
+
+    test.describe('when the search was opened directly', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/search?q=ti');
+      });
+
+      test('should go Home', async ({ page }) => {
+        await back(page);
+
+        await expect(page).toHaveURL('/');
+      });
+
+      test.describe('when something was typed', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('searchbox').fill('title');
+          await page.waitForURL('/search?q=title');
+        });
+
+        test('should go Home', async ({ page }) => {
+          await back(page);
+
+          await expect(page).toHaveURL('/');
+        });
+
+        test.describe('when it was reloaded', () => {
+          test.beforeEach(async ({ page }) => {
+            await page.reload();
+          });
+
+          test('should go Home', async ({ page }) => {
+            await back(page);
+
+            await expect(page).toHaveURL('/');
+          });
+        });
+      });
+    });
+
+    test.describe('when the search was opened from Feed', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/feed');
+        await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click();
+        await page.getByRole('searchbox').fill('title');
+        await page.keyboard.press('Enter');
+        await page.waitForURL('/search?q=title');
+      });
+
+      test('should go to the page before it', async ({ page }) => {
+        await back(page);
+
+        await expect(page).toHaveURL('/');
+      });
+
+      test.describe('when it was reloaded and something was typed', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.reload();
+          await page.getByRole('searchbox').fill('titles');
+          await page.waitForURL('/search?q=titles');
+        });
+
+        test('should go to the page before it', async ({ page }) => {
+          await back(page);
+
+          await expect(page).toHaveURL('/');
+        });
+
+        test('should not have added pages to the history', async ({ page }) => {
+          expect(await page.evaluate(() => (history.state as { idx: number }).idx)).toBe(2);
+        });
+      });
+    });
+
+    test.describe('when the title was opened from the results', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/search?q=title');
+        await page.getByRole('link', { name: 'Title 9', exact: true }).click();
+        await page.getByRole('heading', { level: 1, name: DETAIL.name }).waitFor();
+      });
+
+      test.describe('when the skip link was used', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+        });
+
+        test('should have the focus in the content', async ({ page }) => {
+          await expect(page.getByRole('main')).toBeFocused();
+        });
+
+        test('should return to the results', async ({ page }) => {
+          await back(page);
+
+          await expect(page).toHaveURL('/search?q=title');
+        });
+      });
+
+      test.describe('when it was reloaded', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.reload();
+        });
+
+        test('should return to the results', async ({ page }) => {
+          await back(page);
+
+          await expect(page).toHaveURL('/search?q=title');
+        });
+      });
+    });
+
+    for (const width of [320, 390, 768, 1023, 1024, 1440]) {
+      for (const path of ['/', '/search']) {
+        test.describe(`when ${path} is ${width} px wide`, () => {
+          test.beforeEach(async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto(path);
+            await page.getByRole('searchbox').waitFor();
+          });
+
+          test('should have the brand, unless Back takes its place', async ({ page }) => {
+            const brand = page.getByRole('link', { name: 'Trackr' });
+
+            await expect(brand).toHaveCount(path === '/search' && width < 1024 ? 0 : 1);
+          });
+        });
+      }
+    }
   });
 
   test.describe('tabs', () => {

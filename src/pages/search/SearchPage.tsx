@@ -55,7 +55,9 @@ export function SearchPage() {
 
   return (
     <>
-      <PageTitle tab={query ? `${query} · Search · Trackr` : undefined}>Search</PageTitle>
+      <PageTitle tab={query ? `${query} · Search · Trackr` : undefined} hidden>
+        Search
+      </PageTitle>
       <SearchForm
         text={text}
         onTextChange={setText}

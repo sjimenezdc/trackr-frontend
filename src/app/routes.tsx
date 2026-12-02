@@ -8,11 +8,14 @@ import { SearchPage } from '../pages/search/SearchPage';
 import { TitlePage } from '../pages/title/TitlePage';
 import { CrashScreen } from './CrashScreen';
 import { AppShell } from './shell/AppShell';
+import type { RouteHandle } from './shell/TopBar';
+
+const withBack: RouteHandle = { hasBack: true };
 
 const pages: RouteObject[] = [
   { index: true, element: <HomePage /> },
-  { path: 'search', element: <SearchPage /> },
-  { path: 'title/:titleId', element: <TitlePage /> },
+  { path: 'search', element: <SearchPage />, handle: withBack },
+  { path: 'title/:titleId', element: <TitlePage />, handle: withBack },
   { path: 'feed', element: <FeedPage /> },
   { path: 'library', element: <LibraryPage /> },
   { path: 'discover', element: <DiscoverPage /> },
