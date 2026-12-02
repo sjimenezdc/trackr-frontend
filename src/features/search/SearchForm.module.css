@@ -35,6 +35,39 @@
   opacity: 1;
 }
 
+/* Our own button empties it: the browser's would be a second one. */
+.form[data-clearable] .input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* A small round mark, as in design v3, in a target of 44 px. */
+.clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  border: none;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.clear svg {
+  box-sizing: content-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  padding: 0.3125rem;
+  border-radius: 50%;
+  background: var(--track);
+}
+
+@media (hover: hover) {
+  .clear:hover {
+    color: var(--text);
+  }
+}
+
 /* Shown first, as in the design, but reached after the text. */
 .submit {
   order: -1;

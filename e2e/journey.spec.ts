@@ -59,6 +59,14 @@ test.describe('Journey', () => {
         expect(lines.every((count) => count < 1.5)).toBe(true);
       });
 
+      test('should never run the text under the clear button', async ({ page }) => {
+        await page.getByRole('searchbox').fill('A very long search that does not fit');
+
+        const box = await page.getByRole('searchbox').boundingBox();
+        const clear = await page.getByRole('button', { name: 'Clear search' }).boundingBox();
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(clear?.x ?? 0);
+      });
+
       test('should open a title from anywhere in its row', async ({ page }) => {
         const row = page.locator('main li').nth(1);
         const box = await row.boundingBox();

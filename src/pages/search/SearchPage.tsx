@@ -61,6 +61,11 @@ export function SearchPage() {
       <SearchForm
         text={text}
         onTextChange={setText}
+        onClear={() => {
+          setText('');
+          // At once: there is no typing to wait for.
+          search('', type);
+        }}
         onSearch={(submitted) => {
           if (submitted === query && results.status === 'error') results.retry();
           search(submitted, type);

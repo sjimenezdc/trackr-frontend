@@ -360,6 +360,59 @@ describe('SearchPage', () => {
     });
   });
 
+  describe('clearing', () => {
+    beforeEach(async () => {
+      await open('/search?q=dune&type=book');
+      vi.mocked(searchTitles).mockClear();
+      type('dune extra');
+    });
+
+    describe('when the clear button is clicked', () => {
+      beforeEach(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+        await settle();
+      });
+
+      it('should empty the box and keep the focus in it', () => {
+        expect(box()).toHaveValue('');
+        expect(box()).toHaveFocus();
+      });
+
+      it('should empty the address at once, keeping the type', () => {
+        expect(address()).toEqual([['type', 'book']]);
+      });
+
+      it('should show the hint instead of results', () => {
+        expect(screen.getByText('Type at least 2 characters to search.')).toBeVisible();
+        expect(names()).toEqual([]);
+      });
+
+      it('should not search, not even after the pause', async () => {
+        await wait(1000);
+
+        expect(asked()).toEqual([]);
+      });
+
+      it('should leave the page on Back', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(screen.getByText('Home')).toBeVisible();
+      });
+    });
+
+    describe('when Escape is pressed', () => {
+      beforeEach(async () => {
+        fireEvent.keyDown(box(), { key: 'Escape' });
+        await settle();
+      });
+
+      it('should do the same', () => {
+        expect(box()).toHaveValue('');
+        expect(address()).toEqual([['type', 'book']]);
+      });
+    });
+  });
+
   describe('type', () => {
     beforeEach(async () => {
       await open('/search?q=dune');
