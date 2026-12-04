@@ -15,11 +15,11 @@ export async function searchTitles(
   { q, type, limit }: SearchParams,
   signal?: AbortSignal,
 ): Promise<SearchResults['items']> {
-  const { items } = await getJson<SearchResults>('/v1/search', { q, type, limit }, signal);
+  const { items } = await getJson<SearchResults>('/v1/search', { q, type, limit }, { signal });
   return items;
 }
 
 /** One title, with its credits, seasons and episodes. */
 export function getTitle(id: string, signal?: AbortSignal): Promise<TitleDetail> {
-  return getJson<TitleDetail>(`/v1/titles/${encodeURIComponent(id)}`, {}, signal);
+  return getJson<TitleDetail>(`/v1/titles/${encodeURIComponent(id)}`, {}, { signal });
 }

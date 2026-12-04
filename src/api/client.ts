@@ -21,20 +21,74 @@ export class ApiError extends Error {
 
 export type Query = Record<string, string | number | undefined>;
 
+export interface RequestOptions {
+  signal?: AbortSignal;
+  /** The signed-in user's ID token. Never logged or put in a URL. */
+  token?: string;
+}
+
 /**
  * GETs JSON from the API. Throws ApiError, or the signal's reason (an AbortError) if it was
  * aborted, as that isn't a failure.
  */
-export async function getJson<T>(path: string, query: Query, signal?: AbortSignal): Promise<T> {
+export function getJson<T>(path: string, query: Query, options: RequestOptions = {}): Promise<T> {
+  return send<T>(withQuery(path, query), { headers: headers(options.token) }, options.signal);
+}
+
+/** PUTs a JSON body. Returns the answer, or undefined if there is none (204). Throws as getJson. */
+export function putJson<T = undefined>(
+  path: string,
+  body: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  return write<T>('PUT', path, body, options);
+}
+
+/**
+ * DELETEs, with a JSON body if one is given. Returns as putJson, and throws as getJson.
+ * Some operations treat `{}` as "everything": never build the body from a value that can be
+ * undefined.
+ */
+export function deleteJson<T = undefined>(
+  path: string,
+  body: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  return write<T>('DELETE', path, body, options);
+}
+
+function write<T>(
+  method: 'PUT' | 'DELETE',
+  path: string,
+  body: unknown,
+  { signal, token }: RequestOptions,
+): Promise<T> {
+  const withBody = body !== undefined;
+  return send<T>(
+    path,
+    {
+      method,
+      headers: { ...headers(token), ...(withBody && { 'content-type': 'application/json' }) },
+      body: withBody ? JSON.stringify(body) : undefined,
+    },
+    signal,
+  );
+}
+
+function headers(token: string | undefined): Record<string, string> {
+  return { accept: 'application/json', ...(token && { authorization: `Bearer ${token}` }) };
+}
+
+async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(withQuery(path, query), {
-      headers: { accept: 'application/json' },
-      signal,
-    });
+    response = await fetch(url, { ...init, signal });
   } catch (error) {
     signal?.throwIfAborted();
     throw new ApiError(null, null, { cause: error });
+  }
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   let body: unknown;

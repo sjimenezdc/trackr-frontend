@@ -1,4 +1,4 @@
-import { ApiError, getJson } from './client';
+import { ApiError, deleteJson, getJson, putJson } from './client';
 
 describe('client', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
@@ -31,6 +31,57 @@ describe('client', () => {
         expect(fetch).toHaveBeenCalledWith('/v1/any', {
           headers: { accept: 'application/json' },
           signal: undefined,
+        });
+      });
+    });
+
+    describe('when there is a token', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+      });
+
+      it('should send it as a bearer token', async () => {
+        await getJson('/v1/me', {}, { token: 'abc.def.ghi' });
+
+        expect(fetch).toHaveBeenCalledWith('/v1/me', {
+          headers: { accept: 'application/json', authorization: 'Bearer abc.def.ghi' },
+          signal: undefined,
+        });
+      });
+    });
+
+    describe('when the token is empty', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+      });
+
+      it('should not send a header', async () => {
+        await getJson('/v1/me', {}, { token: '' });
+
+        expect(fetch.mock.calls[0]?.[1]).toEqual({
+          headers: { accept: 'application/json' },
+          signal: undefined,
+        });
+      });
+    });
+
+    describe('when the token is refused', () => {
+      const problem = {
+        type: 'https://trackr.app/problems/unauthorized',
+        title: 'Unauthorized',
+        status: 401,
+        detail: 'A valid bearer token is required',
+      };
+
+      beforeEach(() => {
+        reply(401, JSON.stringify(problem), 'application/problem+json');
+      });
+
+      it('should throw ApiError with status 401', async () => {
+        await expect(getJson('/v1/me', {}, { token: 'old' })).rejects.toMatchObject({
+          name: 'ApiError',
+          status: 401,
+          problem,
         });
       });
     });
@@ -123,7 +174,7 @@ describe('client', () => {
       });
 
       it('should throw AbortError, not ApiError', async () => {
-        await expect(getJson('/v1/any', {}, controller.signal)).rejects.toMatchObject({
+        await expect(getJson('/v1/any', {}, { signal: controller.signal })).rejects.toMatchObject({
           name: 'AbortError',
         });
       });
@@ -143,8 +194,132 @@ describe('client', () => {
       });
 
       it('should throw AbortError, not ApiError', async () => {
-        await expect(getJson('/v1/any', {}, controller.signal)).rejects.toMatchObject({
+        await expect(getJson('/v1/any', {}, { signal: controller.signal })).rejects.toMatchObject({
           name: 'AbortError',
+        });
+      });
+    });
+  });
+
+  describe('putJson', () => {
+    describe('when the API answers with a body', () => {
+      beforeEach(() => {
+        reply(200, '{"status":"planned"}');
+      });
+
+      it('should return the answer', async () => {
+        expect(await putJson('/v1/me/entries/1', { status: 'planned' }, { token: 't' })).toEqual({
+          status: 'planned',
+        });
+      });
+
+      it('should send the body as JSON, with the token', async () => {
+        await putJson('/v1/me/entries/1', { status: 'planned' }, { token: 't' });
+
+        expect(fetch).toHaveBeenCalledWith('/v1/me/entries/1', {
+          method: 'PUT',
+          headers: {
+            accept: 'application/json',
+            authorization: 'Bearer t',
+            'content-type': 'application/json',
+          },
+          body: '{"status":"planned"}',
+          signal: undefined,
+        });
+      });
+    });
+
+    describe('when the API answers 204', () => {
+      beforeEach(() => {
+        fetch.mockImplementation(async () => new Response(null, { status: 204 }));
+      });
+
+      it('should return undefined', async () => {
+        expect(await putJson('/v1/me/progress/1', {}, { token: 't' })).toBeUndefined();
+      });
+    });
+
+    describe('when the API answers with a problem', () => {
+      beforeEach(() => {
+        reply(404, '{"title":"Not Found","status":404}', 'application/problem+json');
+      });
+
+      it('should throw ApiError', async () => {
+        await expect(putJson('/v1/me/progress/1', {}, { token: 't' })).rejects.toMatchObject({
+          name: 'ApiError',
+          status: 404,
+        });
+      });
+    });
+
+    describe('when it is aborted before the answer', () => {
+      let controller: AbortController;
+
+      beforeEach(() => {
+        controller = new AbortController();
+        fetch.mockImplementation(async (_url, init) => {
+          controller.abort();
+          init?.signal?.throwIfAborted();
+          return new Response(null, { status: 204 });
+        });
+      });
+
+      it('should throw AbortError, not ApiError', async () => {
+        await expect(putJson('/v1/any', {}, { signal: controller.signal })).rejects.toMatchObject({
+          name: 'AbortError',
+        });
+      });
+    });
+  });
+
+  describe('deleteJson', () => {
+    describe('when there is a body', () => {
+      beforeEach(() => {
+        fetch.mockImplementation(async () => new Response(null, { status: 204 }));
+      });
+
+      it('should send it as JSON, with the token', async () => {
+        await deleteJson('/v1/me/progress/1', { episodes: [] }, { token: 't' });
+
+        expect(fetch).toHaveBeenCalledWith('/v1/me/progress/1', {
+          method: 'DELETE',
+          headers: {
+            accept: 'application/json',
+            authorization: 'Bearer t',
+            'content-type': 'application/json',
+          },
+          body: '{"episodes":[]}',
+          signal: undefined,
+        });
+      });
+    });
+
+    describe('when there is no body', () => {
+      beforeEach(() => {
+        fetch.mockImplementation(async () => new Response(null, { status: 204 }));
+      });
+
+      it('should send none, and no content type', async () => {
+        await deleteJson('/v1/me/entries/1', undefined, { token: 't' });
+
+        expect(fetch).toHaveBeenCalledWith('/v1/me/entries/1', {
+          method: 'DELETE',
+          headers: { accept: 'application/json', authorization: 'Bearer t' },
+          body: undefined,
+          signal: undefined,
+        });
+      });
+    });
+
+    describe('when the API answers with a problem', () => {
+      beforeEach(() => {
+        reply(400, '{"title":"Bad Request","status":400}', 'application/problem+json');
+      });
+
+      it('should throw ApiError', async () => {
+        await expect(deleteJson('/v1/me/progress/1', {}, { token: 't' })).rejects.toMatchObject({
+          name: 'ApiError',
+          status: 400,
         });
       });
     });
