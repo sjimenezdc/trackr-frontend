@@ -14,8 +14,8 @@ describe('headers', () => {
         headers = securityHeaders('<script type="module" src="/a.js"></script>');
       });
 
-      it('should only allow scripts of its own', () => {
-        expect(policy()).toContain("script-src 'self';");
+      it("should only allow scripts of its own, and Google's sign-in", () => {
+        expect(policy()).toContain("script-src 'self' https://accounts.google.com/gsi/client;");
       });
     });
 
@@ -27,7 +27,7 @@ describe('headers', () => {
       it('should allow exactly that one', () => {
         // echo -n 'alert(1)' | openssl dgst -sha256 -binary | base64
         expect(policy()).toContain(
-          "script-src 'self' 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI=';",
+          "script-src 'self' 'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI=' https://accounts.google.com/gsi/client;",
         );
       });
     });
@@ -37,12 +37,48 @@ describe('headers', () => {
         headers = securityHeaders(read('index.html'));
       });
 
-      it('should allow nothing unsafe', () => {
-        expect(policy()).not.toMatch(/unsafe|\*/);
+      it("should allow nothing unsafe but inline <style> tags, which Google's button needs", () => {
+        const unsafe = policy()
+          .split('; ')
+          .filter((directive) => /unsafe|\*/.test(directive));
+
+        expect(unsafe).toEqual([
+          "style-src-elem 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+        ]);
       });
 
-      it('should only load pictures from itself and TMDB', () => {
-        expect(policy()).toContain("img-src 'self' data: https://image.tmdb.org;");
+      it('should still refuse inline style attributes', () => {
+        expect(policy().match(/style-src [^;]*/)?.[0]).toBe(
+          "style-src 'self' https://accounts.google.com/gsi/style",
+        );
+      });
+
+      it('should only load pictures from itself, TMDB and Google accounts', () => {
+        expect(policy()).toContain(
+          "img-src 'self' data: https://image.tmdb.org https://lh3.googleusercontent.com;",
+        );
+      });
+
+      it("should allow Google's sign-in script and nothing else of Google's", () => {
+        expect(policy()).toMatch(
+          /script-src 'self' 'sha256-[^']+' https:\/\/accounts\.google\.com\/gsi\/client;/,
+        );
+      });
+
+      it("should allow the styles, frame and requests of Google's sign-in only", () => {
+        expect([
+          policy().match(/style-src [^;]*/)?.[0],
+          policy().match(/frame-src [^;]*/)?.[0],
+          policy().match(/connect-src [^;]*/)?.[0],
+        ]).toEqual([
+          "style-src 'self' https://accounts.google.com/gsi/style",
+          'frame-src https://accounts.google.com/gsi/',
+          "connect-src 'self' https://accounts.google.com/gsi/",
+        ]);
+      });
+
+      it("should let Google's sign-in popup answer", () => {
+        expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin-allow-popups');
       });
 
       it('should be what the example server sends', () => {

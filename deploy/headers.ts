@@ -10,11 +10,18 @@ export function securityHeaders(html: string): Record<string, string> {
   );
   const policy = {
     'default-src': ["'none'"],
-    'script-src': ["'self'", ...scripts],
-    'style-src': ["'self'"],
-    // data: is for the empty icon in index.html.
-    'img-src': ["'self'", 'data:', 'https://image.tmdb.org'],
-    'connect-src': ["'self'"],
+    // Google's sign-in: its script, its button's styles and frame, and its requests. Exactly what
+    // its documentation lists, and nothing else of Google's.
+    'script-src': ["'self'", ...scripts, 'https://accounts.google.com/gsi/client'],
+    'style-src': ["'self'", 'https://accounts.google.com/gsi/style'],
+    // Google's button also adds an inline <style> copy of its styles, and without it the button
+    // is a page-sized logo. A hash would break whenever Google changes them, so <style> tags may
+    // be inline. style="…" attributes still may not (style-src above). See .context/sign-in.md.
+    'style-src-elem': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
+    'frame-src': ['https://accounts.google.com/gsi/'],
+    // data: is for the empty icon in index.html. Google's for the pictures of signed-in users.
+    'img-src': ["'self'", 'data:', 'https://image.tmdb.org', 'https://lh3.googleusercontent.com'],
+    'connect-src': ["'self'", 'https://accounts.google.com/gsi/'],
     'base-uri': ["'none'"],
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
@@ -27,5 +34,7 @@ export function securityHeaders(html: string): Record<string, string> {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
+    // Google's sign-in popup must be able to answer the page that opened it.
+    'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   };
 }
