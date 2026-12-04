@@ -5,6 +5,7 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import { App } from './App';
 import { routes } from './routes';
+import { signInFlow } from './signIn';
 import './themeStore';
 
 const root = document.getElementById('root');
@@ -17,3 +18,6 @@ createRoot(root).render(
     <App router={createBrowserRouter(routes)} />
   </StrictMode>,
 );
+
+// Signs in again without a click, if this browser signed in before (.context/sign-in.md, D1).
+void signInFlow.resume();

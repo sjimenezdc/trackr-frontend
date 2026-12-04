@@ -1,0 +1,97 @@
+.signIn {
+  min-height: var(--target);
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-inline-start: var(--space-2);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--accent-grad);
+  color: var(--on-accent);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (hover: hover) {
+  .signIn:hover {
+    color: var(--accent);
+  }
+}
+
+/* A popover, in the browser's top layer: under the bar, at its end. */
+.panel {
+  position: fixed;
+  inset: auto;
+  top: calc(env(safe-area-inset-top) + var(--target) + var(--space-5));
+  right: var(--page-inline);
+  width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--bar-bg);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.lead,
+.name {
+  margin: 0 0 var(--space-3);
+  font-weight: 700;
+}
+
+.email {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Google's button: its own size and look. */
+.google {
+  min-height: 2.75rem;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status {
+  margin: var(--space-3) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.signOut {
+  width: 100%;
+  min-height: var(--target);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}

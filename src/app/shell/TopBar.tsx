@@ -2,6 +2,7 @@ import { Link, useMatches } from 'react-router';
 import { useTheme } from '../../lib/theme';
 import { BackIcon, MoonIcon, SunIcon } from '../../ui/icons/icons';
 import { themeStore } from '../themeStore';
+import { Account } from './Account';
 import styles from './TopBar.module.css';
 import { useGoBack } from './useGoBack';
 
@@ -35,6 +36,7 @@ export function TopBar() {
       >
         {isDark ? <SunIcon /> : <MoonIcon />}
       </button>
+      <Account />
     </header>
   );
 }

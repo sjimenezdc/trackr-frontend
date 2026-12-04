@@ -122,8 +122,12 @@ describe('AppShell', () => {
         open('/');
       });
 
-      it('should have no other controls', () => {
-        expect(within(screen.getByRole('banner')).getAllByRole('button')).toHaveLength(1);
+      it('should have the theme and Sign in, and no other controls', () => {
+        const buttons = within(screen.getByRole('banner')).getAllByRole('button');
+
+        expect(
+          buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent),
+        ).toEqual([expect.stringMatching(/^Switch to/), 'Sign in']);
       });
     });
   });
@@ -213,9 +217,9 @@ describe('AppShell', () => {
     });
 
     describe('when pressing Tab from the start', () => {
-      it('should go through skip link, brand, theme and tabs', async () => {
+      it('should go through skip link, brand, theme, Sign in and tabs', async () => {
         const names: (string | null | undefined)[] = [];
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < 8; i++) {
           await user.tab();
           const element = document.activeElement;
           names.push(element?.getAttribute('aria-label') ?? element?.textContent);
@@ -225,6 +229,7 @@ describe('AppShell', () => {
           'Skip to content',
           'Trackr',
           expect.stringMatching(/^Switch to/),
+          'Sign in',
           'Home',
           'Feed',
           'Library',

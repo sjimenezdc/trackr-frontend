@@ -17,5 +17,7 @@ export default defineConfig({
     setupFiles: ['test/setup.ts'],
     restoreMocks: true,
     unstubGlobals: true,
+    // Never the developer's .env.local: tests see the same sign-in wherever they run.
+    env: { VITE_GOOGLE_CLIENT_ID: 'unit-test.apps.googleusercontent.com' },
   },
 });

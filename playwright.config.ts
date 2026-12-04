@@ -20,6 +20,9 @@ export default defineConfig({
   // The production build, with the headers of production.
   webServer: {
     command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+    // A client id of its own, so the build never depends on someone's .env.local. Google itself
+    // is faked in the tests: see e2e/signIn.spec.ts.
+    env: { VITE_GOOGLE_CLIENT_ID: 'e2e-test.apps.googleusercontent.com' },
     port,
     timeout: 120_000,
     reuseExistingServer: false,
