@@ -410,6 +410,14 @@ describe('SearchPage', () => {
         await open('/search?q=dune');
       });
 
+      it('should pass what it knows of the title to its page', () => {
+        fireEvent.click(screen.getByRole('link', { name: 'dune' }));
+
+        expect(router.state.location.state).toEqual({
+          preview: { id: 'id-dune', mediaType: 'movie', name: 'dune', year: 2021, coverUrl: null },
+        });
+      });
+
       it('should remember what was searched, not the title', () => {
         fireEvent.click(screen.getByRole('link', { name: 'dune' }));
 

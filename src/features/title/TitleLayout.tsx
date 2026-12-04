@@ -16,7 +16,7 @@ interface Props {
 
 export function TitleLayout({ title, children }: Props) {
   return (
-    <article className={styles.layout} data-wide={WIDE.includes(title.mediaType) || undefined}>
+    <article className={styles.layout} data-wide={isWide(title.mediaType) || undefined}>
       <div className={styles.poster}>
         <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />
       </div>
@@ -28,18 +28,39 @@ export function TitleLayout({ title, children }: Props) {
   );
 }
 
-/** Takes the place of the title while it loads. */
-export function TitleSkeleton() {
+/** Takes the place of the title while it loads. Without a type, the shape of films and series. */
+export function TitleSkeleton({ mediaType = null }: { mediaType?: MediaType | null }) {
   return (
-    <div className={styles.layout} aria-hidden="true" data-testid="title-skeleton">
-      <Skeleton className={`${styles.poster} ${styles.posterSkeleton}`} />
+    <div
+      className={styles.layout}
+      data-wide={isWide(mediaType) || undefined}
+      aria-hidden="true"
+      data-testid="title-skeleton"
+    >
+      <div className={styles.poster}>
+        <Skeleton className={styles.posterSkeleton} />
+      </div>
       <div className={styles.header}>
         <Skeleton className={styles.nameSkeleton} />
         <Skeleton className={styles.factsSkeleton} />
       </div>
       <div className={styles.body}>
-        <Skeleton className={styles.textSkeleton} />
+        <BodySkeleton />
       </div>
     </div>
   );
+}
+
+/** Takes the place of what is under the header. */
+export function BodySkeleton() {
+  return (
+    <div data-testid="body-skeleton">
+      <Skeleton className={styles.textSkeleton} />
+    </div>
+  );
+}
+
+/** Until there is a source of books or anime, every title is a film or a series. */
+function isWide(mediaType: MediaType | null): boolean {
+  return mediaType === null || WIDE.includes(mediaType);
 }

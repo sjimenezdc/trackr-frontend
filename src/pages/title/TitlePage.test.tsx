@@ -44,7 +44,7 @@ describe('TitlePage', () => {
   };
 
   const settle = () => act(async () => {});
-  const open = async (...addresses: string[]) => {
+  const open = async (...addresses: (string | { pathname: string; state: unknown })[]) => {
     router = createMemoryRouter(
       [
         { path: '/', element: <h1>Home</h1> },
@@ -150,6 +150,92 @@ describe('TitlePage', () => {
         await act(() => router.navigate('/'));
 
         expect(signal(0)?.aborted).toBe(true);
+      });
+    });
+  });
+
+  describe('preview', () => {
+    const preview = {
+      id: 'bb',
+      mediaType: 'tv',
+      name: 'Breaking Bad (from the link)',
+      year: 2008,
+      coverUrl: 'https://image.tmdb.org/t/p/w500/link.jpg',
+    };
+    const fromLink = (state: unknown) => ({ pathname: '/title/bb', state });
+
+    describe('when the link passed one and the title is loading', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockReturnValue(new Promise(() => {}));
+        await open(fromLink({ preview }));
+      });
+
+      it('should show what it knows at once', () => {
+        expect(heading()).toHaveTextContent('Breaking Bad (from the link)');
+        expect(screen.getByText('2008')).toBeVisible();
+        expect(screen.getByRole('presentation')).toHaveAttribute('src', preview.coverUrl);
+      });
+
+      it('should still say that it is loading', () => {
+        expect(status()).toBe('Loading…');
+        expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      });
+
+      it('should have a skeleton only for the rest', () => {
+        expect(screen.getByTestId('body-skeleton')).toBeInTheDocument();
+        expect(skeleton()).not.toBeInTheDocument();
+      });
+
+      it('should name the tab already', () => {
+        expect(document.title).toBe('Breaking Bad (from the link) · Trackr');
+      });
+    });
+
+    describe('when the title arrives after it', () => {
+      let shownHeading: HTMLElement;
+
+      beforeEach(async () => {
+        let resolve: (title: TitleDetail) => void = () => {};
+        vi.mocked(getTitle).mockReturnValue(new Promise((done) => (resolve = done)));
+        await open(fromLink({ preview }));
+        shownHeading = heading();
+        await act(async () => resolve(breakingBad));
+      });
+
+      it('should replace it with the title', () => {
+        expect(heading()).toHaveTextContent('Breaking Bad');
+        expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
+      });
+
+      it('should keep the same heading, so that its focus stays', () => {
+        expect(heading()).toBe(shownHeading);
+      });
+    });
+
+    describe('when the title turns out not to exist', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockRejectedValue(new ApiError(404));
+        await open(fromLink({ preview }));
+      });
+
+      it('should say so', () => {
+        expect(heading()).toHaveTextContent('Title not found');
+      });
+    });
+
+    describe.each([
+      ['no state', null],
+      ['a preview of another title', { preview: { ...preview, id: 'other' } }],
+      ['a broken preview', { preview: { ...preview, mediaType: 'podcast' } }],
+    ])('when the link passed %s', (_label, state) => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockReturnValue(new Promise(() => {}));
+        await open(fromLink(state));
+      });
+
+      it('should show the skeleton', () => {
+        expect(skeleton()).toBeInTheDocument();
+        expect(screen.queryByRole('heading')).not.toBeInTheDocument();
       });
     });
   });

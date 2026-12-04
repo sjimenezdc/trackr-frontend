@@ -1,24 +1,33 @@
 import { useRef } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { Credits } from '../../features/title/Credits';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
-import { TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
+import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { useAsync } from '../../lib/useAsync';
 import { useTabTitle } from '../../lib/useTabTitle';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
+import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
 
 export function TitlePage() {
   const { titleId = '' } = useParams();
   const title = useAsync(titleId, (signal) => getTitle(titleId, signal));
   const content = useRef<HTMLDivElement>(null);
+  const preview = previewFrom(useLocation().state, titleId);
+  // What the link knew, while the rest loads.
+  const shown =
+    title.status === 'success'
+      ? title.data
+      : title.status === 'loading' && preview
+        ? asTitle(preview)
+        : null;
 
   return (
     <>
@@ -28,12 +37,19 @@ export function TitlePage() {
         {title.status === 'success' && title.data.name}
       </p>
       <div ref={content} tabIndex={-1} className={styles.content}>
-        {title.status === 'loading' && <Loading />}
-        {title.status === 'success' && (
-          <TitleLayout title={title.data}>
-            <Synopsis text={title.data.synopsis} />
-            <Credits credits={title.data.credits} />
-            <Seasons seasons={title.data.seasons} />
+        {title.status === 'loading' && !shown && <Loading />}
+        {/* One layout while loading and after, so that the heading stays the same element. */}
+        {shown && (
+          <TitleLayout title={shown}>
+            {title.status === 'success' ? (
+              <>
+                <Synopsis text={title.data.synopsis} />
+                <Credits credits={title.data.credits} />
+                <Seasons seasons={title.data.seasons} />
+              </>
+            ) : (
+              <BodySkeleton />
+            )}
           </TitleLayout>
         )}
         {title.status === 'error' &&

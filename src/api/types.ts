@@ -8,3 +8,6 @@ export type Credits = NonNullable<components['schemas']['Credits']>;
 export type Season = components['schemas']['Season'];
 export type Episode = components['schemas']['Episode'];
 export type Problem = components['schemas']['Problem'];
+
+/** What a link to a title already knows, to show while the rest loads. Not from the API. */
+export type TitlePreview = Pick<Title, 'id' | 'mediaType' | 'name' | 'year' | 'coverUrl'>;

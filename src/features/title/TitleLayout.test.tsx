@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { MediaType, TitleDetail } from '../../api/types';
-import { TitleLayout } from './TitleLayout';
+import { TitleLayout, TitleSkeleton } from './TitleLayout';
 
 describe('TitleLayout', () => {
   const dune: TitleDetail = {
@@ -47,5 +47,32 @@ describe('TitleLayout', () => {
         expect(layout().firstElementChild).toContainElement(screen.getByRole('presentation'));
       });
     });
+  });
+
+  describe('TitleSkeleton', () => {
+    const skeleton = () => screen.getByTestId('title-skeleton');
+
+    describe.each([
+      ['unknown', null, true],
+      ['a movie', 'movie', true],
+      ['a series', 'tv', true],
+      ['a book', 'book', false],
+      ['an anime', 'anime', false],
+    ] as [string, MediaType | null, boolean][])(
+      'when the type is %s',
+      (_label, mediaType, wide) => {
+        beforeEach(() => {
+          render(<TitleSkeleton mediaType={mediaType} />);
+        });
+
+        it(`should ${wide ? '' : 'not '}have the shape of the wide picture`, () => {
+          expect(skeleton().hasAttribute('data-wide')).toBe(wide);
+        });
+
+        it('should be hidden from screen readers', () => {
+          expect(skeleton()).toHaveAttribute('aria-hidden', 'true');
+        });
+      },
+    );
   });
 });

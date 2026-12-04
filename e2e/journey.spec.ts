@@ -168,6 +168,87 @@ test.describe('Journey', () => {
     });
   });
 
+  test.describe('loading a title', () => {
+    /** Where the name and the first block are, while loading and once loaded. */
+    const positions = async (page: Page) => {
+      const box = (selector: string) =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
+      const header = await box('main [class*="header"]');
+      const poster = await box('main [class*="poster"]');
+      // Where the name is, and how tall the picture.
+      return [header.top, poster.height];
+    };
+
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+      { width: 1440, height: 900 },
+    ]) {
+      test.describe(`when a result is opened, ${size.width} px wide`, () => {
+        let loading: number[];
+
+        test.beforeEach(async ({ page, api }) => {
+          await page.setViewportSize(size);
+          await page.goto('/search?q=title');
+          api.titleDelay = 1500;
+          // Its cover is in the list already.
+          await expect(page.locator('main li img').first()).toHaveJSProperty('complete', true);
+          await page.getByRole('link', { name: 'Title 0', exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: 'Title 0' }).waitFor();
+          loading = await positions(page);
+        });
+
+        test('should not move the header when the title arrives', async ({ page }) => {
+          await page.getByRole('heading', { level: 1, name: DETAIL.name }).waitFor();
+
+          const [header] = await positions(page);
+          expect(Math.abs((header ?? 0) - (loading[0] ?? 0))).toBeLessThan(1);
+        });
+
+        test('should show the cover of the list, without asking for it again', async ({ page }) => {
+          const covers: string[] = [];
+          page.on('request', (request) => {
+            if (request.url().includes('image.tmdb.org')) covers.push(request.url());
+          });
+          await page.getByRole('heading', { level: 1, name: DETAIL.name }).waitFor();
+
+          await expect(page.locator('article img')).toHaveJSProperty('complete', true);
+          await expect(page.locator('article img')).not.toHaveJSProperty('naturalWidth', 0);
+          expect(covers).toEqual([]);
+        });
+      });
+    }
+
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+      { width: 1440, height: 900 },
+    ]) {
+      test.describe(`when a series is opened directly, ${size.width} px wide`, () => {
+        let loading: number[];
+
+        test.beforeEach(async ({ page, api }) => {
+          await page.setViewportSize(size);
+          api.titleDelay = 1500;
+          await page.goto(`/title/${DETAIL.id}`);
+          await page.getByTestId('title-skeleton').waitFor();
+          loading = await positions(page);
+        });
+
+        test('should move the page less than 10 px when it arrives', async ({ page }) => {
+          await page.getByRole('heading', { level: 1, name: DETAIL.name }).waitFor();
+
+          const [header, poster] = await positions(page);
+          expect(Math.abs((header ?? 0) - (loading[0] ?? 0))).toBeLessThan(10);
+          expect(Math.abs((poster ?? 0) - (loading[1] ?? 0))).toBeLessThan(10);
+        });
+      });
+    }
+  });
+
   test.describe('back', () => {
     const back = (page: Page) => page.getByRole('button', { name: 'Back' }).click();
 

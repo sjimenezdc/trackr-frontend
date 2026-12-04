@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { Title } from '../../api/types';
+import type { Title, TitlePreview } from '../../api/types';
 import { highlight } from '../../lib/highlight';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import panel from '../../ui/panel.module.css';
@@ -29,7 +29,12 @@ export function SearchResults({ titles, query, onOpen }: Props) {
           <div className={styles.text}>
             <h2 className={styles.name}>
               {/* Covers the whole row, so all of it can be clicked. */}
-              <Link className={styles.link} to={`/title/${title.id}`} onClick={onOpen}>
+              <Link
+                className={styles.link}
+                to={`/title/${title.id}`}
+                state={{ preview: previewOf(title) }}
+                onClick={onOpen}
+              >
                 {highlight(title.name, query).map(({ text, isMatch }, index) =>
                   isMatch ? <mark key={index}>{text}</mark> : text,
                 )}
@@ -64,4 +69,8 @@ export function SearchResultsSkeleton() {
       ))}
     </div>
   );
+}
+
+function previewOf({ id, mediaType, name, year, coverUrl }: Title): TitlePreview {
+  return { id, mediaType, name, year, coverUrl };
 }

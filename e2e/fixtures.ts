@@ -30,7 +30,9 @@ export const TITLES: Title[] = [
 
 /** A title with everything, and with names that are hard to fit. */
 export const DETAIL: TitleDetail = {
-  ...aTitle(1),
+  // Title 0 of the results, with a cover. A series, as both are wide.
+  ...aTitle(0),
+  mediaType: 'tv',
   name: 'Breaking Bad',
   originalName: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerk',
   synopsis: 'A chemistry teacher turns to crime. '.repeat(20),
@@ -66,12 +68,14 @@ export interface Api {
   /** Answers every request with this status, until it is null. */
   failWith: number | null;
   titles: Title[];
+  /** How long a title takes to arrive, in ms. */
+  titleDelay: number;
   /** The requests it got, as path and query. */
   requests: string[];
 }
 
 async function fakeApi(page: Page): Promise<Api> {
-  const api: Api = { failWith: null, titles: TITLES, requests: [] };
+  const api: Api = { failWith: null, titles: TITLES, titleDelay: 0, requests: [] };
 
   // First the widest: what no route below takes must not reach the network.
   await page.route('**/*', (route) =>
@@ -92,6 +96,7 @@ async function fakeApi(page: Page): Promise<Api> {
     } else if (pathname === '/v1/search') {
       await route.fulfill({ json: { items: api.titles } });
     } else {
+      await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
       await route.fulfill({ json: DETAIL });
     }
   });
