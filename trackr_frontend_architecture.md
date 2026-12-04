@@ -1,6 +1,6 @@
 # Trackr: Frontend Architecture
 
-**Status:** Draft v1 · 2026-11-30
+**Status:** Draft v1 · 2026-11-30, updated 2026-12-04 for design v3
 **Scope:** the signed-out Trackr website: home, search, title detail and empty tabs.
 **Related:** plans: [home page](.context/home-page.md), [v3's look](.context/v3-look.md) · [design model](design/trackr-home-v3.html) ·
 `../trackr_backend_architecture.md` · `../trackr_testing_conventions.md`
@@ -79,7 +79,7 @@ Feature components receive it as props, which keeps them testable without networ
 
 ```
 frontend/
-├─ .context/home-page.md
+├─ .context/                        plans: home-page.md, v3-look.md (git-ignored)
 ├─ design/trackr-home-v3.html        reference only, never imported
 ├─ index.html
 ├─ vite.config.ts
@@ -89,25 +89,26 @@ frontend/
    ├─ app/        main.tsx, App.tsx (routes), shell/ (AppShell, TopBar, TabNav, Footer)
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
-   │  ├─ search/    SearchForm, TypeFilter, SearchResults
+   │  ├─ search/    SearchForm, SearchLink, TypeFilter, SearchResults, RecentSearches
    │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Credits, Seasons
    │  ├─ continue/  ContinueSection, ContinueCard
    │  └─ feed/      FeedPreview, feed.mock.ts
-   ├─ ui/         Poster, Badge, Chip, Section, EmptyState, ErrorState, Skeleton, icons/
+   ├─ ui/         PageTitle, Poster, Badge, Section, EmptyState, ErrorState, Skeleton, icons/; button, panel, row (CSS)
    ├─ api/        client.ts, catalog.ts, errorMessage.ts, generated/ (git-ignored)
-   ├─ lib/        useAsync.ts, useDebounced.ts, useTabTitle.ts, cache.ts, theme.ts, mediaType.ts, format.ts
+   ├─ lib/        useAsync, useDebounced, useTabTitle, cache, theme, recentSearches, highlight, mediaType, format
    └─ styles/     tokens.css, base.css
 ```
 
-A component's `.module.css` and `.test.tsx` sit beside it.
+A component's `.module.css` and `.test.tsx` sit beside it. A page's own state lives in its folder:
+`pages/search/resultsCache.ts` and `recentSearches.ts`, `pages/title/preview.ts`.
 
 ## 5. Routes
 
 | Path | Page | Tab | Data |
 | :--- | :--- | :--- | :--- |
-| `/` | Home: search, Continue, Feed preview | Home | none |
-| `/search?q=&type=` | Search results | Home | `GET /v1/search` |
-| `/title/:titleId` | Title detail | none | `GET /v1/titles/{titleId}` |
+| `/` | Home: a link to search, Continue, Feed preview | Home | none |
+| `/search?q=&type=` | Search: box, type, results or recent searches. Back button | Home | `GET /v1/search` |
+| `/title/:titleId` | Title detail. Back button | none | `GET /v1/titles/{titleId}` |
 | `/feed` | Empty state | Feed | none |
 | `/library` | Empty state | Library | none |
 | `/discover` | Empty state | Discover | none |
@@ -120,7 +121,7 @@ fields are present. Labels: `movie` is Film, `tv` is Series, `book` is Book, `an
 ## 6. Data flow
 
 ```
-text box ── useDebounced (300 ms) ──► URL (?q, ?type) ◄── Enter, type filter
+text box ── useDebounced (300 ms) ──► URL (?q, ?type) ◄── Enter, ✕, type filter, recent search
                                          │ read by SearchPage
     ┌────────────────────────────────────┘
     ▼
@@ -141,7 +142,10 @@ SearchResults (props only)
   A late reply can never replace a newer one. With a cache, it returns what it knows from the first
   render on: search keeps its last 20 results for 5 minutes, so Back shows them in the same place.
 - **Search cost.** Search can call TMDB and write to the catalogue when local results are few. Home
-  searches only on submit. The search page searches while typing, after 300 ms and from 2 characters.
+  only links to the search page, which searches while typing, after 300 ms and from 2 characters.
+- **Opening a title.** A result's link passes what it knows (id, type, name, year, cover) in the
+  history state. The title page checks it, shows it at once, and replaces it with the loaded title.
+  Opened directly, it shows a skeleton in the banner's shape.
 - **Text from the API** is rendered as text. `dangerouslySetInnerHTML` is not used.
 
 When writes or shared cached data arrive (sign-in and lists), reconsider a data library.
@@ -150,8 +154,8 @@ When writes or shared cached data arrive (sign-in and lists), reconsider a data 
 
 | State | Shown |
 | :--- | :--- |
-| Loading | Skeletons with the final size, so the page doesn't jump |
-| Empty | A sentence and, if useful, a link |
+| Loading | Skeletons with the final size, so the page doesn't jump. A title from the results shows what the result knew |
+| Empty | A sentence and, if useful, a link. Search with an empty box: recent searches |
 | 400 (bad id) and 404 | Not found, with a link home |
 | 429 | "Too many searches, wait a moment", with retry |
 | Other errors | Message and retry |
@@ -197,10 +201,10 @@ from the earlier `5-web-dashboard.png`.
 | | Phone (base) | Tablet (`40rem`+) | Desktop (`64rem`+) |
 | :--- | :--- | :--- | :--- |
 | Navigation | Floating bottom bar | Floating bottom bar, max 28rem, centred | Left sidebar, sticky |
-| Top bar | Brand, theme | Brand, theme | Theme; brand moves to the sidebar |
+| Top bar | Brand, or Back on search and title pages; theme | Same | Back if any, theme; brand moves to the sidebar |
 | Gutter | 1.25rem | 2rem | 2.5rem, content max 75rem |
 | Continue, Feed | Horizontal scroll with snap | Horizontal scroll | Wrapping grid |
-| Search results | List rows | 3-column cards | `auto-fill` grid, min 10rem |
+| Search results | One list | One list, max 45rem | One list, max 45rem |
 | Detail header | Poster 132px beside text | Poster 180px beside text | Poster 240px in its own column, sticky |
 | Detail header, films and series | Banner 158px above the text | Banner 224px above the text | Same as the others |
 | Detail panels | One column | One column | Beside the poster column |
@@ -221,7 +225,9 @@ Rules:
 
 WCAG 2.2 AA is the target. Skip link, landmarks, one `h1` per page, visible focus, `aria-current` on
 the active tab, results count announced in a polite live region, focus moved to the `h1` on route
-change (not while typing in search). Some mock colours, such as light `--text-3`, are too faint for
+change (not while typing in search, nor when the new page gave it to something of its own: the search
+page opened empty gives it to the box). The skip link moves the focus without adding a page to the
+history. Searched words are marked by colour and underline. Some mock colours, such as light `--text-3`, are too faint for
 small text and are adjusted.
 
 ## 11. Testing
@@ -240,7 +246,10 @@ Tests follow `../trackr_testing_conventions.md`, with `vi` in place of `jest`.
 - No secrets in the frontend; every `VITE_*` value is public.
 - Production sends a Content Security Policy. Images: self and `https://image.tmdb.org`. The inline
   theme script needs a hash.
-- The shell shows the TMDB notice and logo, as `../trackr_data_architecture.md` §11 requires.
+- The shell shows the TMDB notice and logo, as `../trackr_data_architecture.md` §11 requires. The logo
+  is still missing: it must be downloaded from TMDB.
+- The browser stores only the theme and the last 8 searches, in `localStorage`. Nothing of it is sent
+  anywhere, and the page works when storage is blocked.
 
 ## 13. Later
 
