@@ -1,0 +1,97 @@
+/* As the search results: one panel, rows with a line between them. */
+.list {
+  padding-block: 0.375rem;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-3);
+}
+
+.row + .row {
+  border-top: 1px solid var(--track);
+}
+
+.poster {
+  flex: none;
+  width: 2.75rem;
+}
+
+.poster > * {
+  border-radius: 0.5625rem;
+}
+
+/* The name stands beside it, and would not fit in here. */
+.poster [data-gradient] > * {
+  display: none;
+}
+
+.posterSkeleton {
+  aspect-ratio: 2 / 3;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+/* One line. What doesn't fit ends in "…", and is still read out whole. */
+.name {
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nameSkeleton {
+  width: 70%;
+  height: 1.05rem;
+}
+
+.factsSkeleton {
+  width: 40%;
+  height: 0.9rem;
+}
+
+.link {
+  text-decoration: none;
+}
+
+/* Up to the edges of the panel, and as tall as the row. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0 -0.875rem;
+  border-radius: var(--radius-sm);
+}
+
+/* The focus goes around the row, as that is what can be clicked. */
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .link:hover::after {
+    background: var(--track);
+  }
+}

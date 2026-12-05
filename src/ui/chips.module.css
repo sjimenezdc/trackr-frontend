@@ -1,3 +1,4 @@
+/* Chips that choose one of several, as radio buttons: a type, a status. */
 .filter {
   min-width: 0;
   margin-bottom: var(--space-4);

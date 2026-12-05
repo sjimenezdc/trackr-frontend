@@ -175,3 +175,42 @@ test.describe('Continue', () => {
     });
   });
 });
+
+test.describe('Library', () => {
+  test.describe('when a signed-in user opens it', () => {
+    test.beforeEach(async ({ page }) => {
+      await fakeGoogle(page);
+      await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+      await page.goto('/library');
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+    });
+
+    test('should show the first page of their list', async ({ page }) => {
+      await expect(page.locator('main li')).toHaveCount(8);
+    });
+
+    test.describe('when they load more until the end', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('button', { name: 'Load more' }).click();
+        await expect(page.locator('main li')).toHaveCount(16);
+        await page.getByRole('button', { name: 'Load more' }).click();
+      });
+
+      test('should show all of it, once', async ({ page }) => {
+        await expect(page.locator('main li')).toHaveCount(20);
+        await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
+      });
+    });
+
+    test.describe('when they choose a status', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByText('Paused', { exact: true }).click();
+      });
+
+      test('should show only those, and say it in the address', async ({ page }) => {
+        await expect(page).toHaveURL('/library?status=paused');
+        await expect(page.locator('main li')).toHaveCount(3);
+      });
+    });
+  });
+});

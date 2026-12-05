@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { MEDIA_TYPES, type MediaTypeName } from '../../lib/mediaType';
-import styles from './TypeFilter.module.css';
+import styles from '../../ui/chips.module.css';
 
 interface Props {
   /** Null is all of them. */

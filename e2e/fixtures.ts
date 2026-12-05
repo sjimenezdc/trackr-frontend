@@ -1,5 +1,5 @@
 import { test as base, type Page } from '@playwright/test';
-import type { ContinueItem, Title, TitleDetail } from '../src/api/types';
+import type { ContinueItem, LibraryItem, Title, TitleDetail } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 
@@ -91,6 +91,25 @@ export const CONTINUE: ContinueItem[] = [
   },
 ];
 
+const STATUSES = ['in_progress', 'planned', 'completed', 'paused', 'dropped', 'repeating'] as const;
+
+/** The user's list: every title of the search, each with a status. */
+export const ENTRIES: LibraryItem[] = TITLES.map((title, index) => ({
+  entry: {
+    titleId: title.id,
+    status: STATUSES[index % STATUSES.length] ?? 'planned',
+    startedOn: null,
+    finishedOn: null,
+    notes: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  },
+  title,
+}));
+
+/** Entries per page, as the API would cut them. */
+const PAGE = 8;
+
 export interface Api {
   /** Answers every request with this status, until it is null. */
   failWith: number | null;
@@ -101,6 +120,8 @@ export interface Api {
   requests: string[];
   /** What GET /v1/me/continue answers. */
   continue: ContinueItem[];
+  /** The list that GET /v1/me/entries answers from, in pages. */
+  entries: LibraryItem[];
 }
 
 async function fakeApi(page: Page): Promise<Api> {
@@ -110,6 +131,7 @@ async function fakeApi(page: Page): Promise<Api> {
     titleDelay: 0,
     requests: [],
     continue: CONTINUE,
+    entries: ENTRIES,
   };
 
   // First the widest: what no route below takes must not reach the network.
@@ -130,6 +152,18 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ status: api.failWith, json: problem });
     } else if (pathname === '/v1/me') {
       await route.fulfill({ json: { id: '00000000-0000-4000-8000-0000000000a1' } });
+    } else if (pathname === '/v1/me/entries') {
+      const query = new URL(route.request().url()).searchParams;
+      const status = query.get('status');
+      const matching = api.entries.filter(({ entry }) => !status || entry.status === status);
+      const start = Number(query.get('cursor') ?? 0);
+      const end = start + PAGE;
+      await route.fulfill({
+        json: {
+          items: matching.slice(start, end),
+          nextCursor: end < matching.length ? String(end) : null,
+        },
+      });
     } else if (pathname === '/v1/me/continue') {
       await route.fulfill({ json: { items: api.continue } });
     } else if (pathname === '/v1/search') {
@@ -219,6 +253,8 @@ export const SCREENS: {
   { name: 'Title not found', path: `/title/${DETAIL.id}`, api: { failWith: 404 } },
   { name: 'Title with an error', path: `/title/${DETAIL.id}`, api: { failWith: 500 } },
   { name: 'Feed', path: '/feed' },
+  { name: 'Library, signed in', path: '/library', signedIn: true },
+  { name: 'Library, signed in, empty', path: '/library', signedIn: true, api: { entries: [] } },
   { name: 'Library', path: '/library' },
   { name: 'Discover', path: '/discover' },
   { name: 'Page not found', path: '/nowhere' },

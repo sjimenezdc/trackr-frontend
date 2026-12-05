@@ -1,0 +1,12 @@
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
+.moreError {
+  margin-top: var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
