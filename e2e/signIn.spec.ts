@@ -1,43 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
-
-/** A token shaped like Google's, valid for an hour. Only its middle part is read. */
-function fakeToken(name: string): string {
-  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `${part({ alg: 'RS256' })}.${part({ sub: '1', name, email: 'ana@example.com', exp })}.fake`;
-}
-
-/**
- * Google's script, faked: its button signs in as Ana, and its prompt does too, without a click,
- * when auto select is on. What the page asked of it is kept in window.fakeGoogle.
- */
-async function fakeGoogle(page: Page, token: string): Promise<void> {
-  await page.route('https://accounts.google.com/gsi/client', (route) =>
-    route.fulfill({
-      contentType: 'text/javascript',
-      body: `
-        window.fakeGoogle = { prompts: 0, disabled: 0, config: null };
-        window.google = { accounts: { id: {
-          initialize(config) { window.fakeGoogle.config = config; },
-          renderButton(parent) {
-            const button = document.createElement('button');
-            button.textContent = 'Continue as Ana';
-            button.onclick = () => window.fakeGoogle.config.callback({ credential: ${JSON.stringify(token)} });
-            parent.append(button);
-          },
-          prompt() {
-            window.fakeGoogle.prompts++;
-            if (window.fakeGoogle.config.auto_select) {
-              window.fakeGoogle.config.callback({ credential: ${JSON.stringify(token)} });
-            }
-          },
-          disableAutoSelect() { window.fakeGoogle.disabled++; },
-        } } };
-      `,
-    }),
-  );
-}
+import { expect, fakeGoogle, test } from './fixtures';
 
 test.describe('Sign in', () => {
   let errors: string[];
@@ -55,12 +17,12 @@ test.describe('Sign in', () => {
         authorizations.push(request.headers()['authorization']);
       }
     });
-    await fakeGoogle(page, fakeToken('Ana'));
+    await fakeGoogle(page);
   });
 
   async function signIn(page: Page): Promise<void> {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('button', { name: 'Continue as Ana' }).click();
   }
 
@@ -71,7 +33,9 @@ test.describe('Sign in', () => {
 
     test('should show who is signed in', async ({ page }) => {
       await expect(page.getByRole('button', { name: 'Account of Ana' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toHaveCount(
+        0,
+      );
     });
 
     test('should have asked Trackr with the token', async ({ page }) => {
@@ -108,7 +72,7 @@ test.describe('Sign in', () => {
     });
 
     test('should offer to sign in again', async ({ page }) => {
-      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
     });
 
     test('should stop Google from signing in again without asking', async ({ page }) => {
@@ -126,7 +90,9 @@ test.describe('Sign in', () => {
       });
 
       test('should stay signed out, without asking Google', async ({ page }) => {
-        await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+        await expect(
+          page.getByRole('banner').getByRole('button', { name: 'Sign in' }),
+        ).toBeVisible();
         expect(await page.evaluate(() => 'fakeGoogle' in window)).toBe(false);
       });
     });
@@ -150,7 +116,7 @@ test.describe('Sign in', () => {
     test.beforeEach(async ({ page }) => {
       await page.route('https://accounts.google.com/gsi/client', (route) => route.abort());
       await page.goto('/');
-      await page.getByRole('button', { name: 'Sign in' }).click();
+      await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click();
     });
 
     test('should say so, and the page should keep working', async ({ page }) => {
@@ -171,6 +137,41 @@ test.describe('Sign in', () => {
 
     test('should not load Google', async ({ page }) => {
       expect(await page.evaluate(() => 'fakeGoogle' in window)).toBe(false);
+    });
+  });
+});
+
+test.describe('Continue', () => {
+  test.describe('when the user signs in on Home', () => {
+    test.beforeEach(async ({ page }) => {
+      await fakeGoogle(page);
+      await page.goto('/');
+      await page
+        .getByRole('region', { name: 'Continue' })
+        .getByRole('button', { name: 'Sign in' })
+        .click();
+      await page.getByRole('button', { name: 'Continue as Ana' }).click();
+    });
+
+    test('should show the series they are watching', async ({ page }) => {
+      const cards = page.getByRole('region', { name: 'Continue' }).getByRole('article');
+
+      await expect(cards).toHaveCount(3);
+      await expect(cards.first()).toContainText('S1 · E4 · Cancer Man');
+    });
+
+    test.describe('when they sign out', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('region', { name: 'Continue' }).getByRole('article').first().waitFor();
+        await page.getByRole('button', { name: 'Account of Ana' }).click();
+        await page.getByRole('button', { name: 'Sign out' }).click();
+      });
+
+      test('should remove them at once', async ({ page }) => {
+        await expect(
+          page.getByRole('region', { name: 'Continue' }).getByRole('article'),
+        ).toHaveCount(0);
+      });
     });
   });
 });

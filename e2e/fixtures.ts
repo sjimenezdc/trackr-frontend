@@ -1,5 +1,5 @@
 import { test as base, type Page } from '@playwright/test';
-import type { Title, TitleDetail } from '../src/api/types';
+import type { ContinueItem, Title, TitleDetail } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 
@@ -64,6 +64,33 @@ export const DETAIL: TitleDetail = {
   ],
 };
 
+/** Series to continue, with names that are hard to fit. */
+export const CONTINUE: ContinueItem[] = [
+  {
+    title: { ...aTitle(0), mediaType: 'tv', name: 'Breaking Bad' },
+    watchedCount: 3,
+    airedCount: 62,
+    next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
+  },
+  {
+    title: { ...aTitle(1), mediaType: 'anime', name: 'A name that goes on and on, '.repeat(4) },
+    watchedCount: 120,
+    airedCount: 121,
+    next: {
+      season: 12,
+      episode: 121,
+      name: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbau',
+      airDate: '2025-01-01',
+    },
+  },
+  {
+    title: { ...aTitle(3), mediaType: 'tv', name: 'Severance' },
+    watchedCount: 0,
+    airedCount: 19,
+    next: { season: 1, episode: 1, name: null, airDate: '2022-02-18' },
+  },
+];
+
 export interface Api {
   /** Answers every request with this status, until it is null. */
   failWith: number | null;
@@ -72,10 +99,18 @@ export interface Api {
   titleDelay: number;
   /** The requests it got, as path and query. */
   requests: string[];
+  /** What GET /v1/me/continue answers. */
+  continue: ContinueItem[];
 }
 
 async function fakeApi(page: Page): Promise<Api> {
-  const api: Api = { failWith: null, titles: TITLES, titleDelay: 0, requests: [] };
+  const api: Api = {
+    failWith: null,
+    titles: TITLES,
+    titleDelay: 0,
+    requests: [],
+    continue: CONTINUE,
+  };
 
   // First the widest: what no route below takes must not reach the network.
   await page.route('**/*', (route) =>
@@ -93,6 +128,10 @@ async function fakeApi(page: Page): Promise<Api> {
     if (api.failWith !== null) {
       const problem = { type: 'about:blank', title: 'Problem', status: api.failWith };
       await route.fulfill({ status: api.failWith, json: problem });
+    } else if (pathname === '/v1/me') {
+      await route.fulfill({ json: { id: '00000000-0000-4000-8000-0000000000a1' } });
+    } else if (pathname === '/v1/me/continue') {
+      await route.fulfill({ json: { items: api.continue } });
     } else if (pathname === '/v1/search') {
       await route.fulfill({ json: { items: api.titles } });
     } else {
@@ -101,6 +140,45 @@ async function fakeApi(page: Page): Promise<Api> {
     }
   });
   return api;
+}
+
+/** A token shaped like Google's, valid for an hour. Only its middle part is read. */
+export function fakeToken(name = 'Ana'): string {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  return `${part({ alg: 'RS256' })}.${part({ sub: '1', name, email: 'ana@example.com', exp })}.fake`;
+}
+
+/**
+ * Google's script, faked: its button signs in as `name`, and so does its prompt, without a click,
+ * when auto select is on. What the page asked of it is kept in window.fakeGoogle.
+ */
+export async function fakeGoogle(page: Page, name = 'Ana'): Promise<void> {
+  const token = fakeToken(name);
+  await page.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        window.fakeGoogle = { prompts: 0, disabled: 0, config: null };
+        window.google = { accounts: { id: {
+          initialize(config) { window.fakeGoogle.config = config; },
+          renderButton(parent) {
+            const button = document.createElement('button');
+            button.textContent = 'Continue as ${name}';
+            button.onclick = () => window.fakeGoogle.config.callback({ credential: ${JSON.stringify(token)} });
+            parent.append(button);
+          },
+          prompt() {
+            window.fakeGoogle.prompts++;
+            if (window.fakeGoogle.config.auto_select) {
+              window.fakeGoogle.config.callback({ credential: ${JSON.stringify(token)} });
+            }
+          },
+          disableAutoSelect() { window.fakeGoogle.disabled++; },
+        } } };
+      `,
+    }),
+  );
 }
 
 /** Every test gets a fake API: none can reach the real one, its database or TMDB. */
@@ -117,8 +195,17 @@ export const SCREENS: {
   api?: Partial<Api>;
   /** Recent searches this browser remembers. */
   recent?: string[];
+  /** Signed in as Ana, as after a reload: Google signs in again without a click. */
+  signedIn?: boolean;
 }[] = [
   { name: 'Home', path: '/' },
+  { name: 'Home, signed in', path: '/', signedIn: true },
+  {
+    name: 'Home, signed in, nothing to continue',
+    path: '/',
+    signedIn: true,
+    api: { continue: [] },
+  },
   { name: 'Search', path: '/search' },
   {
     name: 'Search with recent searches',
@@ -145,8 +232,15 @@ export async function openScreen(page: Page, api: Api, screen: (typeof SCREENS)[
       localStorage.setItem('trackr-recent-searches', JSON.stringify(recent));
     }, screen.recent);
   }
+  if (screen.signedIn) {
+    await fakeGoogle(page);
+    await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+  }
   await page.goto(screen.path);
   await page.getByRole('heading', { level: 1 }).waitFor();
+  if (screen.signedIn) {
+    await page.getByRole('button', { name: /^Account of/ }).waitFor();
+  }
   await page.waitForFunction(() => !document.querySelector('[data-testid$="-skeleton"]'));
   await page
     .locator('details')

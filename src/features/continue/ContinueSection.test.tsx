@@ -1,61 +1,141 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import type { ContinueItem } from './ContinueCard';
-import { ContinueSection } from './ContinueSection';
+import type { ContinueItem } from '../../api/types';
+import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
+import { ContinueSection, type ContinueState } from './ContinueSection';
 
 describe('ContinueSection', () => {
-  const book: ContinueItem = {
-    titleId: 'book-1',
-    name: 'Project Hail Mary',
-    coverUrl: null,
-    kind: 'Book',
-    activity: 'reading',
-    position: 'Page 245 of 476',
-    percent: 51,
-  };
-  const series: ContinueItem = {
-    titleId: 'series-1',
-    name: 'Severance',
-    coverUrl: 'https://image.tmdb.org/t/p/w500/severance.jpg',
-    kind: 'Series',
-    activity: 'watching',
-    position: 'S2 · E8',
-    percent: 80,
-  };
-  const show = (items: ContinueItem[]) =>
+  const item = (id: string, name: string, overrides: Partial<ContinueItem> = {}): ContinueItem => ({
+    title: {
+      id,
+      mediaType: 'tv',
+      name,
+      originalName: null,
+      year: 2008,
+      status: 'finished',
+      synopsis: null,
+      coverUrl: null,
+      genres: [],
+      runtimeMinutes: null,
+      score: null,
+      completeness: 'full',
+      externalIds: {},
+    },
+    watchedCount: 3,
+    airedCount: 62,
+    next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
+    ...overrides,
+  });
+  const breakingBad = item('bb', 'Breaking Bad');
+  const severance = item('sev', 'Severance', {
+    watchedCount: 9,
+    airedCount: 10,
+    next: { season: 2, episode: 10, name: null, airDate: '2025-03-21' },
+  });
+
+  const show = (state: ContinueState) =>
     render(
       <MemoryRouter>
-        <ContinueSection items={items} />
+        <ContinueSection state={state} />
       </MemoryRouter>,
     );
   const section = () => within(screen.getByRole('region', { name: 'Continue' }));
 
-  describe('render', () => {
-    describe('when there is nothing to continue', () => {
+  describe('ContinueSection', () => {
+    describe('when nobody is signed in and sign-in is offered', () => {
       beforeEach(() => {
-        show([]);
+        show({ status: 'signedOut', canSignIn: true });
       });
 
-      it('should say so', () => {
-        expect(section().getByText(/Nothing to continue yet/)).toBeVisible();
+      it('should say what signing in gives', () => {
+        expect(section().getByText(/Sign in to see the series you are watching/)).toBeVisible();
       });
 
-      it('should have no links or cards', () => {
-        expect(section().queryByRole('link')).not.toBeInTheDocument();
-        expect(section().queryByRole('article')).not.toBeInTheDocument();
+      it('should open the sign-in panel with its button', () => {
+        expect(section().getByRole('button', { name: 'Sign in' })).toHaveAttribute(
+          'popovertarget',
+          SIGN_IN_PANEL_ID,
+        );
+      });
+
+      it('should have no cards, and no See all', () => {
+        expect([section().queryByRole('article'), section().queryByRole('link')]).toEqual([
+          null,
+          null,
+        ]);
       });
     });
 
-    describe('when there are items', () => {
+    describe('when nobody can sign in', () => {
       beforeEach(() => {
-        show([book, series]);
+        show({ status: 'signedOut', canSignIn: false });
+      });
+
+      it('should not offer it', () => {
+        expect(section().queryByRole('button')).toBeNull();
+        expect(section().getByText(/Nothing to continue yet/)).toBeVisible();
+      });
+    });
+
+    describe('when it is loading', () => {
+      beforeEach(() => {
+        show({ status: 'loading' });
+      });
+
+      it('should hold the place of the cards, hidden from screen readers', () => {
+        expect(section().getByTestId('continue-skeleton')).toHaveAttribute('aria-busy', 'true');
+        expect(section().queryByRole('article')).toBeNull();
+      });
+    });
+
+    describe('when it could not be loaded', () => {
+      let onRetry: ReturnType<typeof vi.fn<() => void>>;
+
+      beforeEach(() => {
+        onRetry = vi.fn<() => void>();
+        show({ status: 'error', message: 'It couldn’t be loaded.', onRetry });
+      });
+
+      it('should say so', () => {
+        expect(section().getByRole('alert')).toHaveTextContent('It couldn’t be loaded.');
+      });
+
+      describe('when Try again is pressed', () => {
+        beforeEach(async () => {
+          await userEvent.click(section().getByRole('button', { name: 'Try again' }));
+        });
+
+        it('should try again', () => {
+          expect(onRetry).toHaveBeenCalledTimes(1);
+        });
+      });
+    });
+
+    describe('when there is nothing to continue', () => {
+      beforeEach(() => {
+        show({ status: 'ready', items: [] });
+      });
+
+      it('should say when series show up', () => {
+        expect(section().getByText(/when they have an episode next/)).toBeVisible();
+      });
+
+      it('should not offer to see all', () => {
+        expect(section().queryByRole('link')).toBeNull();
+      });
+    });
+
+    describe('when there are series', () => {
+      beforeEach(() => {
+        show({ status: 'ready', items: [breakingBad, severance] });
       });
 
       it('should list them in order', () => {
         const items = section().getAllByRole('listitem');
 
-        expect(items.map((item) => within(item).getByRole('heading').textContent)).toEqual([
-          'Project Hail Mary',
+        expect(items.map((li) => within(li).getByRole('heading').textContent)).toEqual([
+          'Breaking Bad',
           'Severance',
         ]);
       });
@@ -66,43 +146,60 @@ describe('ContinueSection', () => {
           '/library',
         );
       });
-
-      it('should not say that there is nothing', () => {
-        expect(section().queryByText(/Nothing to continue/)).not.toBeInTheDocument();
-      });
     });
   });
 
-  describe.each([
-    ['book', book],
-    ['series', series],
-  ])('card of a %s', (_kind, item) => {
-    describe('when shown', () => {
+  describe('ContinueCard', () => {
+    describe('when the next episode has a name', () => {
       beforeEach(() => {
-        show([item]);
+        show({ status: 'ready', items: [breakingBad] });
       });
 
-      it('should say what it is and where they are', () => {
+      it('should say what it is, and which episode is next', () => {
         const card = within(section().getByRole('article'));
 
-        expect(card.getByText(item.kind)).toBeVisible();
-        expect(card.getByText(item.position)).toBeVisible();
+        expect(card.getByText('Series')).toBeVisible();
+        expect(card.getByText('S1 · E4 · Cancer Man')).toBeVisible();
       });
 
       it('should have one link, to its page', () => {
         const links = within(section().getByRole('article')).getAllByRole('link');
 
         expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-          [item.name, `/title/${item.titleId}`],
+          ['Breaking Bad', '/title/bb'],
         ]);
       });
 
-      it('should show the progress, with a name', () => {
-        const bar = section().getByRole('progressbar', { name: `Progress of ${item.name}` });
+      it('should show how much is watched of what aired, in words too', () => {
+        const bar = section().getByRole('progressbar', {
+          name: 'Breaking Bad: 3 of 62 episodes watched',
+        });
 
-        expect(bar).toHaveAttribute('value', String(item.percent));
-        expect(bar).toHaveAttribute('max', '100');
-        expect(bar).toHaveAttribute('data-activity', item.activity);
+        expect([bar.getAttribute('value'), bar.getAttribute('max')]).toEqual(['3', '62']);
+      });
+    });
+
+    describe('when the next episode has no name', () => {
+      beforeEach(() => {
+        show({ status: 'ready', items: [severance] });
+      });
+
+      it('should say only where it is', () => {
+        expect(within(section().getByRole('article')).getByText('S2 · E10')).toBeVisible();
+      });
+    });
+
+    describe('when it is an anime', () => {
+      beforeEach(() => {
+        const anime = item('a', 'Frieren');
+        show({
+          status: 'ready',
+          items: [{ ...anime, title: { ...anime.title, mediaType: 'anime' } }],
+        });
+      });
+
+      it('should say so', () => {
+        expect(within(section().getByRole('article')).getByText('Anime')).toBeVisible();
       });
     });
   });

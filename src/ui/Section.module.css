@@ -20,6 +20,8 @@
 .head a {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: var(--target);
   min-height: var(--target);
   color: var(--accent);
   font-size: var(--text-sm);

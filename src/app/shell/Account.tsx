@@ -1,5 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useSession, type SessionStore, type SignedInUser } from '../../lib/session';
+import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import { useTheme } from '../../lib/theme';
 import { sessionStore } from '../sessionStore';
 import { signInFlow } from '../signIn';
@@ -36,15 +37,18 @@ function SignIn({ flow }: { flow: SignInFlow }) {
 
   return (
     <>
-      <button
-        type="button"
-        className={styles.signIn}
-        popoverTarget="sign-in"
-        onClick={() => void open()}
-      >
+      <button type="button" className={styles.signIn} popoverTarget={SIGN_IN_PANEL_ID}>
         Sign in
       </button>
-      <div id="sign-in" popover="auto" className={styles.panel}>
+      {/* Loads Google when it opens, whichever button opened it. */}
+      <div
+        id={SIGN_IN_PANEL_ID}
+        popover="auto"
+        className={styles.panel}
+        onToggle={(event) => {
+          if (event.newState === 'open') void open();
+        }}
+      >
         <p className={styles.lead}>Sign in to see what you are watching and your list.</p>
         <div ref={button} className={styles.google} />
         <p role="status" className={styles.status}>

@@ -1,25 +1,81 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createSessionStore, type SessionStore } from '../../lib/session';
+import { SessionContext } from '../../lib/sessionContext';
 import { HomePage } from './HomePage';
 
 describe('HomePage', () => {
+  const NOW = Date.parse('2026-12-05T12:00:00Z');
   let router: ReturnType<typeof createMemoryRouter>;
   let user: ReturnType<typeof userEvent.setup>;
-  let fetch: ReturnType<typeof vi.fn>;
+  let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
+  let session: SessionStore;
+
+  /** An ID token like Google's, valid for an hour. */
+  const token = (sub = '1') => {
+    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+    return `${part({})}.${part({ sub, name: 'Ana', exp: NOW / 1000 + 3600 })}.sig`;
+  };
+  const series = (id: string, name: string) => ({
+    title: {
+      id,
+      mediaType: 'tv',
+      name,
+      originalName: null,
+      year: 2008,
+      status: 'finished',
+      synopsis: null,
+      coverUrl: null,
+      genres: [],
+      runtimeMinutes: null,
+      score: null,
+      completeness: 'full',
+      externalIds: {},
+    },
+    watchedCount: 3,
+    airedCount: 62,
+    next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
+  });
+  const answer = (status: number, body: unknown) =>
+    fetch.mockImplementation(
+      async () =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: {
+            'content-type': status < 300 ? 'application/json' : 'application/problem+json',
+          },
+        }),
+    );
+  const open = (signInOffered = true) =>
+    render(
+      <SessionContext value={{ store: session, signInOffered }}>
+        <RouterProvider router={router} />
+      </SessionContext>,
+    );
+  const continueSection = () => within(screen.getByRole('region', { name: 'Continue' }));
 
   beforeEach(() => {
-    fetch = vi.fn();
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    fetch = vi.fn<typeof globalThis.fetch>();
     vi.stubGlobal('fetch', fetch);
     user = userEvent.setup();
+    session = createSessionStore();
     router = createMemoryRouter([
       { path: '/', element: <HomePage /> },
       { path: '/search', element: <p>Results</p> },
     ]);
-    render(<RouterProvider router={router} />);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe('search', () => {
+    beforeEach(() => {
+      open();
+    });
+
     describe('when the search box is clicked', () => {
       it('should open the search page, empty', async () => {
         await user.click(screen.getByRole('link', { name: 'Search titles…' }));
@@ -38,14 +94,152 @@ describe('HomePage', () => {
 
   describe('Continue', () => {
     describe('when nobody is signed in', () => {
-      it('should be empty', () => {
-        expect(screen.getByText(/Nothing to continue yet/)).toBeVisible();
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      beforeEach(() => {
+        open();
+      });
+
+      it('should offer to sign in, without asking the API', () => {
+        expect(continueSection().getByRole('button', { name: 'Sign in' })).toBeVisible();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when the website has no Google client', () => {
+      beforeEach(() => {
+        open(false);
+      });
+
+      it('should not offer to sign in', () => {
+        expect(continueSection().queryByRole('button', { name: 'Sign in' })).toBeNull();
+      });
+    });
+
+    describe('when no session is given, as outside the app', () => {
+      beforeEach(() => {
+        render(<RouterProvider router={router} />);
+      });
+
+      it('should be signed out, without offering to sign in', () => {
+        expect(continueSection().queryByRole('button', { name: 'Sign in' })).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when someone is signed in', () => {
+      beforeEach(async () => {
+        answer(200, { items: [series('bb', 'Breaking Bad'), series('sev', 'Severance')] });
+        session.signIn(token());
+        open();
+        await continueSection().findAllByRole('article');
+      });
+
+      it('should ask for their series, with their token', () => {
+        expect(fetch).toHaveBeenCalledWith('/v1/me/continue', {
+          headers: { accept: 'application/json', authorization: `Bearer ${token()}` },
+          signal: expect.any(AbortSignal),
+        });
+      });
+
+      it('should show them, in order', () => {
+        const names = continueSection()
+          .getAllByRole('heading', { level: 3 })
+          .map((heading) => heading.textContent);
+
+        expect(names).toEqual(['Breaking Bad', 'Severance']);
+      });
+
+      describe('when they sign out', () => {
+        beforeEach(() => {
+          act(() => session.signOut());
+        });
+
+        it('should remove the cards at once', () => {
+          expect(continueSection().queryByRole('article')).toBeNull();
+          expect(continueSection().getByRole('button', { name: 'Sign in' })).toBeVisible();
+        });
+      });
+    });
+
+    describe('when their series are loading', () => {
+      beforeEach(() => {
+        fetch.mockReturnValue(new Promise(() => {}));
+        session.signIn(token());
+        open();
+      });
+
+      it('should hold their place', () => {
+        expect(continueSection().getByTestId('continue-skeleton')).toBeInTheDocument();
+      });
+    });
+
+    describe('when they have nothing to continue', () => {
+      beforeEach(() => {
+        answer(200, { items: [] });
+        session.signIn(token());
+        open();
+      });
+
+      it('should say so', async () => {
+        expect(await continueSection().findByText(/when they have an episode next/)).toBeVisible();
+      });
+    });
+
+    describe('when the API fails', () => {
+      beforeEach(() => {
+        answer(500, { title: 'Internal Server Error', status: 500 });
+        session.signIn(token());
+        open();
+      });
+
+      it('should say so, with a way to try again', async () => {
+        expect(await continueSection().findByRole('alert')).toHaveTextContent(
+          'What you are watching couldn’t be loaded.',
+        );
+        expect(continueSection().getByRole('button', { name: 'Try again' })).toBeVisible();
+      });
+    });
+
+    describe('when the API fails and then works', () => {
+      beforeEach(async () => {
+        answer(500, { title: 'Internal Server Error', status: 500 });
+        session.signIn(token());
+        open();
+        await continueSection().findByRole('alert');
+        answer(200, { items: [series('bb', 'Breaking Bad')] });
+        await user.click(continueSection().getByRole('button', { name: 'Try again' }));
+      });
+
+      it('should show the series', async () => {
+        expect(await continueSection().findByRole('article')).toBeVisible();
+      });
+    });
+
+    describe('when another user signs in after the first', () => {
+      beforeEach(async () => {
+        answer(200, { items: [series('bb', 'Breaking Bad')] });
+        session.signIn(token('1'));
+        open();
+        await continueSection().findByRole('article');
+        answer(200, { items: [] });
+        act(() => {
+          session.signOut();
+          session.signIn(token('2'));
+        });
+      });
+
+      it("should never show the first one's series", async () => {
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+
+        expect(continueSection().queryByRole('article')).toBeNull();
       });
     });
   });
 
   describe('Feed', () => {
+    beforeEach(() => {
+      open();
+    });
+
     describe('when nobody is signed in', () => {
       it('should be a preview', () => {
         const feed = within(screen.getByRole('region', { name: 'Feed' }));
@@ -56,6 +250,10 @@ describe('HomePage', () => {
   });
 
   describe('order', () => {
+    beforeEach(() => {
+      open();
+    });
+
     describe('when Home is open', () => {
       it('should have Continue and then Feed', () => {
         const titles = screen.getAllByRole('heading', { level: 2 });
@@ -70,7 +268,11 @@ describe('HomePage', () => {
   });
 
   describe('network', () => {
-    describe('when Home is open', () => {
+    beforeEach(() => {
+      open();
+    });
+
+    describe('when Home is open, signed out', () => {
       it('should not call the API', () => {
         expect(fetch).not.toHaveBeenCalled();
       });

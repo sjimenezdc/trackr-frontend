@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import type { SignInFlow, SignInStatus } from '../signInFlow';
@@ -25,6 +25,15 @@ describe('Account', () => {
 
   /** In a popover, which jsdom can't open: what is in it is found as hidden. */
   const panelStatus = () => screen.getByRole('status', { hidden: true });
+  /** As the browser does when a button opens the panel: jsdom has no popovers. */
+  const openPanel = (newState = 'open') => {
+    const panel = panelStatus().closest('[popover]')!;
+    const oldState = newState === 'open' ? 'closed' : 'open';
+    const toggle = Object.assign(new Event('toggle'), { newState, oldState });
+    return act(async () => {
+      fireEvent(panel, toggle);
+    });
+  };
   const show = () => render(<Account flow={flow as unknown as SignInFlow} session={session} />);
   const setStatus = (next: SignInStatus) =>
     act(() => {
@@ -95,10 +104,10 @@ describe('Account', () => {
       });
     });
 
-    describe('when Sign in is pressed', () => {
+    describe('when the panel opens', () => {
       beforeEach(async () => {
         show();
-        await user.click(screen.getByRole('button', { name: 'Sign in' }));
+        await openPanel();
       });
 
       it('should load Google and draw its button in the panel', () => {
@@ -116,11 +125,22 @@ describe('Account', () => {
       });
     });
 
+    describe('when the panel closes', () => {
+      beforeEach(async () => {
+        show();
+        await openPanel('closed');
+      });
+
+      it('should not load Google', () => {
+        expect(flow.open).not.toHaveBeenCalled();
+      });
+    });
+
     describe('when the panel is opened twice', () => {
       beforeEach(async () => {
         show();
-        await user.click(screen.getByRole('button', { name: 'Sign in' }));
-        await user.click(screen.getByRole('button', { name: 'Sign in' }));
+        await openPanel();
+        await openPanel();
       });
 
       it("should have Google's button once", () => {
@@ -136,7 +156,7 @@ describe('Account', () => {
           return false;
         });
         show();
-        await user.click(screen.getByRole('button', { name: 'Sign in' }));
+        await openPanel();
       });
 
       it('should say so, and draw nothing', () => {

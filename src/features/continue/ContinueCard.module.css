@@ -92,3 +92,15 @@
     transform: translateY(-3px);
   }
 }
+
+.posterSkeleton {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-sm);
+}
+
+.lineSkeleton {
+  width: 80%;
+  height: 0.875rem;
+  border-radius: var(--radius-full);
+}
