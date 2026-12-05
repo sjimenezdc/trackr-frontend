@@ -14,6 +14,8 @@ export type LibraryItem = components['schemas']['LibraryItem'];
 export type LibraryPage = components['schemas']['LibraryPage'];
 export type LibraryEntry = components['schemas']['LibraryEntry'];
 export type LibraryEntryInput = components['schemas']['LibraryEntryInput'];
+export type SeriesProgress = components['schemas']['SeriesProgress'];
+export type EpisodeSelection = components['schemas']['EpisodeSelection'];
 
 /** What a link to a title already knows, to show while the rest loads. Not from the API. */
 export type TitlePreview = Pick<Title, 'id' | 'mediaType' | 'name' | 'year' | 'coverUrl'>;

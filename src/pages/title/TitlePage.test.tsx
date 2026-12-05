@@ -315,11 +315,17 @@ describe('TitlePage', () => {
         const session = createSessionStore();
         const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
         session.signIn(`${part({})}.${part({ sub: '1', exp: Date.now() / 1000 + 3600 })}.sig`);
+        // No entry, and nothing watched.
         vi.stubGlobal(
           'fetch',
-          vi.fn(
-            async () => new Response('{}', { headers: { 'content-type': 'application/json' } }),
-          ),
+          vi.fn(async (url: string) => {
+            const body = url.startsWith('/v1/me/progress/')
+              ? { watched: [], watchedCount: 0, airedCount: 0, next: null }
+              : {};
+            return new Response(JSON.stringify(body), {
+              headers: { 'content-type': 'application/json' },
+            });
+          }),
         );
         router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
           initialEntries: ['/title/bb'],

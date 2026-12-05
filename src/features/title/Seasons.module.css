@@ -84,3 +84,77 @@
     gap: var(--space-4);
   }
 }
+
+/* With a check in front: the check, then the name and facts. */
+.episode[data-checkable] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.episode[data-checkable] > .facts {
+  grid-column: 2;
+}
+
+@media (min-width: 40rem) {
+  .episode[data-checkable] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .episode[data-checkable] > .facts {
+    grid-column: auto;
+  }
+}
+
+/* A 44 px target around a box of the usual size; the box lines up with the text. */
+.checkTarget {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-inline-start: calc((var(--target) - 1.25rem) / -2);
+  cursor: pointer;
+}
+
+.check {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.check:disabled {
+  cursor: progress;
+}
+
+.seasonActions {
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+.seasonButton {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seasonButton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.message {
+  margin-bottom: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.message:empty {
+  display: none;
+}

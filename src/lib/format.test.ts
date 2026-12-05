@@ -1,4 +1,4 @@
-import { formatCount, formatDate, formatRuntime, formatScore } from './format';
+import { formatCount, formatDate, formatRuntime, formatScore, utcDay } from './format';
 
 describe('format', () => {
   describe('formatRuntime', () => {
@@ -54,6 +54,18 @@ describe('format', () => {
     ])('when it is %s', (date, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatDate(date)).toBe(expected);
+      });
+    });
+  });
+
+  describe('utcDay', () => {
+    describe.each([
+      ['2026-12-05T00:00:00.000Z', '2026-12-05'],
+      ['2026-12-05T23:59:59.999Z', '2026-12-05'],
+      ['2026-12-06T00:30:00+02:00', '2026-12-05'],
+    ])('when it is %s', (time, expected) => {
+      it(`should be ${expected}`, () => {
+        expect(utcDay(new Date(time))).toBe(expected);
       });
     });
   });

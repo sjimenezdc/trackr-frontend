@@ -6,24 +6,44 @@ import { ListStatus } from '../../features/title/ListStatus';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 
+interface Props {
+  titleId: string;
+  /** Loads it again when it goes up: marking episodes can change the status. */
+  version?: number;
+}
+
 /** Where the title is on the signed-in user's list. Nothing for someone signed out. */
-export function YourEntry({ titleId }: { titleId: string }) {
+export function YourEntry({ titleId, version = 0 }: Props) {
   const { session } = useCurrentSession();
   if (session.status !== 'signedIn') return null;
   // Another user, or another title, starts again.
-  return <Entry key={`${titleId} ${session.token}`} titleId={titleId} token={session.token} />;
+  return (
+    <Entry
+      key={`${titleId} ${session.token}`}
+      titleId={titleId}
+      token={session.token}
+      version={version}
+    />
+  );
 }
 
 interface Saved {
   /** What the API answered to the last change, which replaces what was loaded. */
   entry?: LibraryEntry | null;
+  /** The version it was saved in: a newer load replaces it. */
+  version: number;
   saving: boolean;
   error: string | null;
 }
 
-function Entry({ titleId, token }: { titleId: string; token: string }) {
-  const loaded = useAsync(titleId, (signal) => getEntry(token, titleId, signal));
-  const [saved, setSaved] = useState<Saved>({ saving: false, error: null });
+function Entry({ titleId, token, version }: { titleId: string; token: string; version: number }) {
+  const loaded = useAsync(`${version}`, (signal) => getEntry(token, titleId, signal));
+  const [saved, setSaved] = useState<Saved>({ saving: false, error: null, version });
+  // While it loads again, what was there stays. Kept during the render, as useAsync does.
+  const [last, setLast] = useState<{ version: number; entry: LibraryEntry | null } | null>(null);
+  if (loaded.status === 'success' && (last?.version !== version || last.entry !== loaded.data)) {
+    setLast({ version, entry: loaded.data });
+  }
 
   if (loaded.status === 'error') {
     return (
@@ -37,17 +57,22 @@ function Entry({ titleId, token }: { titleId: string; token: string }) {
       />
     );
   }
-  if (loaded.status !== 'success') {
+  const known = loaded.status === 'success' ? loaded.data : last?.entry;
+  if (known === undefined) {
     return <ListStatus state="loading" />;
   }
-  const entry = saved.entry === undefined ? loaded.data : saved.entry;
+  // A change made here counts until the status is loaded again.
+  const entry =
+    saved.entry === undefined || (last !== null && last.version > saved.version)
+      ? known
+      : saved.entry;
 
   const change = async (status: EntryStatus | null) => {
-    setSaved({ entry, saving: true, error: null });
+    setSaved({ entry, saving: true, error: null, version });
     try {
       if (status === null) {
         await deleteEntry(token, titleId);
-        setSaved({ entry: null, saving: false, error: null });
+        setSaved({ entry: null, saving: false, error: null, version });
       } else {
         // PUT replaces the entry: what it has besides the status is sent back as it is.
         const next = await setEntry(token, titleId, {
@@ -56,11 +81,12 @@ function Entry({ titleId, token }: { titleId: string; token: string }) {
           finishedOn: entry?.finishedOn ?? null,
           notes: entry?.notes ?? null,
         });
-        setSaved({ entry: next, saving: false, error: null });
+        setSaved({ entry: next, saving: false, error: null, version });
       }
     } catch (error) {
       setSaved({
         entry,
+        version,
         saving: false,
         error: errorMessage(error, {
           tooMany: 'Too many requests.',

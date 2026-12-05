@@ -1,0 +1,339 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { getTitle } from '../../api/catalog';
+import type { SeriesProgress, TitleDetail } from '../../api/types';
+import { createSessionStore, type SessionStore } from '../../lib/session';
+import { SessionContext } from '../../lib/sessionContext';
+import { TitlePage } from './TitlePage';
+
+vi.mock('../../api/catalog');
+
+describe('useYourSeasons', () => {
+  const NOW = Date.parse('2026-12-05T12:00:00Z');
+  let user: ReturnType<typeof userEvent.setup>;
+  let session: SessionStore;
+  let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
+  /** Answers by method and path, in turn; a missing one never answers. */
+  let answers: Record<string, (Response | number)[]>;
+
+  const series: TitleDetail = {
+    id: 'bb',
+    mediaType: 'tv',
+    name: 'Breaking Bad',
+    originalName: null,
+    year: 2008,
+    status: 'finished',
+    synopsis: null,
+    coverUrl: null,
+    genres: [],
+    runtimeMinutes: null,
+    score: null,
+    completeness: 'full',
+    externalIds: {},
+    credits: null,
+    seasons: [
+      {
+        number: 1,
+        name: 'Season 1',
+        episodeCount: 2,
+        airDate: '2008-01-20',
+        episodes: [
+          { number: 1, name: 'Pilot', runtimeMinutes: null, airDate: '2008-01-20' },
+          { number: 2, name: 'Cat', runtimeMinutes: null, airDate: '2008-01-27' },
+        ],
+      },
+    ],
+  };
+  const progress = (...watched: [number, number][]): SeriesProgress => ({
+    watched: watched.map(([season, episode]) => ({
+      season,
+      episode,
+      watchedAt: '2026-12-01T00:00:00.000Z',
+    })),
+    watchedCount: watched.length,
+    airedCount: 2,
+    next: null,
+  });
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
+    });
+  const token = () => {
+    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+    return `${part({})}.${part({ sub: '1', exp: NOW / 1000 + 3600 })}.sig`;
+  };
+  const sent = (method: string, path: string) =>
+    fetch.mock.calls
+      .filter(([url, init]) => url === path && (init?.method ?? 'GET') === method)
+      .map(([, init]) => (init?.body === undefined ? undefined : JSON.parse(String(init.body))));
+  const check = (episode: number) =>
+    screen.getByRole('checkbox', { name: `Watched: Season 1, episode ${episode}`, hidden: true });
+  const status = () => screen.getByRole('combobox', { name: 'On my list' });
+  /** Waits until `ready` is true. */
+  const until = (ready: () => boolean) =>
+    waitFor(() => {
+      if (!ready()) throw new Error('not yet');
+    });
+
+  async function open(title: TitleDetail = series, signedIn = true): Promise<void> {
+    vi.mocked(getTitle).mockResolvedValue(title);
+    if (signedIn) session.signIn(token());
+    const router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
+      initialEntries: [`/title/${title.id}`],
+    });
+    render(
+      <SessionContext value={{ store: session, signInOffered: true }}>
+        <RouterProvider router={router} />
+      </SessionContext>,
+    );
+    await act(async () => {});
+    // Open the season, as someone would to see its episodes.
+    document.querySelectorAll('details').forEach((details) => (details.open = true));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    user = userEvent.setup();
+    session = createSessionStore();
+    answers = {
+      'GET /v1/me/progress/bb': [json(progress([1, 1]))],
+      'GET /v1/me/entries/bb': [json({ entry: entry('planned') })],
+    };
+    fetch = vi.fn<typeof globalThis.fetch>(async (url, init) => {
+      const next = answers[`${init?.method ?? 'GET'} ${String(url)}`]?.shift();
+      if (next === undefined) return new Promise<Response>(() => {});
+      return typeof next === 'number' ? new Response(null, { status: next }) : next;
+    });
+    vi.stubGlobal('fetch', fetch);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function entry(status: string) {
+    return {
+      titleId: 'bb',
+      status,
+      startedOn: null,
+      finishedOn: null,
+      notes: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    };
+  }
+
+  describe('useYourSeasons', () => {
+    describe('when a signed-in user opens a series', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+      });
+
+      it('should check what they have watched', () => {
+        expect([check(1), check(2)].map((box) => (box as HTMLInputElement).checked)).toEqual([
+          true,
+          false,
+        ]);
+      });
+    });
+
+    describe('when an episode is checked', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['PUT /v1/me/progress/bb'] = [204];
+        answers['GET /v1/me/progress/bb'] = [json(progress([1, 1], [1, 2]))];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('completed') })];
+        await user.click(check(2));
+        await until(() => (check(2) as HTMLInputElement).checked);
+      });
+
+      it('should mark exactly that one', () => {
+        expect(sent('PUT', '/v1/me/progress/bb')).toEqual([
+          { episodes: [{ season: 1, episode: 2 }] },
+        ]);
+      });
+
+      it('should load the status again, as marking can change it', async () => {
+        await waitFor(() => expect(status()).toHaveDisplayValue('Completed'));
+      });
+    });
+
+    describe('when an episode is unchecked', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['DELETE /v1/me/progress/bb'] = [204];
+        answers['GET /v1/me/progress/bb'] = [json(progress())];
+        await user.click(check(1));
+        await until(() => !(check(1) as HTMLInputElement).checked);
+      });
+
+      it('should unmark exactly that one, never everything', () => {
+        expect(sent('DELETE', '/v1/me/progress/bb')).toEqual([
+          { episodes: [{ season: 1, episode: 1 }] },
+        ]);
+      });
+    });
+
+    describe('when the season is marked', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['PUT /v1/me/progress/bb'] = [204];
+        answers['GET /v1/me/progress/bb'] = [json(progress([1, 1], [1, 2]))];
+        await user.click(
+          screen.getByRole('button', { name: 'Mark Season 1 as watched', hidden: true }),
+        );
+        await until(() => (check(2) as HTMLInputElement).checked);
+      });
+
+      it('should mark that season as a range', () => {
+        expect(sent('PUT', '/v1/me/progress/bb')).toEqual([
+          { range: { first: { season: 1 }, last: { season: 1 } } },
+        ]);
+      });
+    });
+
+    describe('when a change is saving', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        await user.click(check(2));
+      });
+
+      it('should say so, and nothing can be changed', () => {
+        expect(check(1)).toBeDisabled();
+        expect(screen.getAllByRole('status').some((node) => node.textContent === 'Saving…')).toBe(
+          true,
+        );
+      });
+    });
+
+    describe('when a change fails', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['PUT /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
+        await user.click(check(2));
+        await screen.findByText('Your progress couldn’t be saved. Try again.');
+      });
+
+      it('should show what is saved, and can be changed again', () => {
+        expect(check(2)).not.toBeChecked();
+        expect(check(2)).toBeEnabled();
+      });
+    });
+
+    describe('when a mark is saved but loading the progress again fails', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['PUT /v1/me/progress/bb'] = [204];
+        answers['GET /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
+        await user.click(check(2));
+        await screen.findByText('Your progress couldn’t be saved. Try again.');
+      });
+
+      it('should still load the status again, as it may have changed', async () => {
+        await waitFor(() => expect(status()).toHaveDisplayValue('In progress'));
+      });
+    });
+
+    describe('when the status was changed here, and then an episode is marked', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['PUT /v1/me/entries/bb'] = [json(entry('paused'))];
+        await user.selectOptions(status(), 'Paused');
+        await until(
+          () =>
+            (status() as HTMLSelectElement).value === 'paused' &&
+            !status().hasAttribute('disabled'),
+        );
+        answers['PUT /v1/me/progress/bb'] = [204];
+        answers['GET /v1/me/progress/bb'] = [json(progress([1, 1], [1, 2]))];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
+        await user.click(check(2));
+      });
+
+      it('should show the status the mark gave it', async () => {
+        await waitFor(() => expect(status()).toHaveDisplayValue('In progress'));
+      });
+    });
+
+    describe('when the last episode of the season has not aired', () => {
+      beforeEach(async () => {
+        const season = series.seasons[0]!;
+        answers['GET /v1/me/progress/bb'] = [json(progress([1, 1], [1, 2]))];
+        await open({
+          ...series,
+          seasons: [
+            {
+              ...season,
+              episodeCount: 3,
+              episodes: [
+                ...season.episodes!,
+                { number: 3, name: 'Later', runtimeMinutes: null, airDate: '2026-12-06' },
+              ],
+            },
+          ],
+        });
+        await screen.findAllByRole('checkbox', { hidden: true });
+      });
+
+      it('should count only what aired: all of it is watched', () => {
+        expect(screen.getByRole('button', { name: 'Unmark Season 1', hidden: true })).toBeVisible();
+      });
+    });
+
+    describe('when the title is an anime', () => {
+      beforeEach(async () => {
+        await open({ ...series, mediaType: 'anime' });
+      });
+
+      it('should count as a series', async () => {
+        expect(await screen.findAllByRole('checkbox', { hidden: true })).toHaveLength(2);
+      });
+    });
+
+    describe('when the title is a film', () => {
+      beforeEach(async () => {
+        await open({ ...series, mediaType: 'movie', seasons: [] });
+        await screen.findByRole('combobox', { name: 'On my list' });
+      });
+
+      it('should not ask for progress', () => {
+        expect(sent('GET', '/v1/me/progress/bb')).toEqual([]);
+      });
+    });
+
+    describe('when nobody is signed in', () => {
+      beforeEach(async () => {
+        await open(series, false);
+      });
+
+      it('should have nothing to check, and ask nothing', () => {
+        expect(screen.queryByRole('checkbox', { hidden: true })).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when the progress fails to load', () => {
+      beforeEach(async () => {
+        answers['GET /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
+        await open();
+        await screen.findByRole('combobox', { name: 'On my list' });
+      });
+
+      it('should show the seasons, with nothing to check', () => {
+        expect(screen.getByRole('heading', { name: 'Season 1' })).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { hidden: true })).toBeNull();
+      });
+    });
+  });
+});

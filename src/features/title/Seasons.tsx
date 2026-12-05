@@ -4,19 +4,45 @@ import panel from '../../ui/panel.module.css';
 import { Section } from '../../ui/Section';
 import styles from './Seasons.module.css';
 
-export function Seasons({ seasons }: { seasons: readonly Season[] }) {
+/** What the signed-in user has watched, and how to change it. */
+export interface SeasonsProgress {
+  /** Watched episodes, as '1x3'. */
+  watched: ReadonlySet<string>;
+  /** 'YYYY-MM-DD' in UTC: episodes that air later can't be part of "Mark season". */
+  today: string;
+  /** A change is being saved: nothing can be changed until it is. */
+  saving: boolean;
+  /** Why the last change failed. */
+  error: string | null;
+  onEpisode: (season: number, episode: number, watched: boolean) => void;
+  onSeason: (season: number, watched: boolean) => void;
+}
+
+interface Props {
+  seasons: readonly Season[];
+  /** Without it, there is nothing to check or change. */
+  progress?: SeasonsProgress;
+}
+
+export function Seasons({ seasons, progress }: Props) {
   if (seasons.length === 0) return null;
   return (
     <Section title="Seasons">
+      {progress && (
+        <p role="status" className={styles.message}>
+          {progress.saving ? 'Saving…' : progress.error}
+        </p>
+      )}
       <ul className={styles.seasons}>
         {seasons.map((season) => (
           <li key={season.number}>
             <details className={`${panel.panel} ${styles.season}`}>
               <summary className={styles.summary}>
                 <h3 className={styles.name}>{nameOf(season)}</h3>
-                <span className={styles.facts}>{factsOf(season)}</span>
+                <span className={styles.facts}>{factsOf(season, progress)}</span>
               </summary>
-              <Episodes episodes={season.episodes} />
+              {progress && <SeasonButton season={season} progress={progress} />}
+              <Episodes season={season} progress={progress} />
             </details>
           </li>
         ))}
@@ -25,7 +51,29 @@ export function Seasons({ seasons }: { seasons: readonly Season[] }) {
   );
 }
 
-function Episodes({ episodes }: { episodes: Season['episodes'] }) {
+function SeasonButton({ season, progress }: { season: Season; progress: SeasonsProgress }) {
+  const aired = (season.episodes ?? []).filter(({ airDate }) => hasAired(airDate, progress.today));
+  if (aired.length === 0) return null;
+  const allWatched = aired.every(({ number }) =>
+    progress.watched.has(`${season.number}x${number}`),
+  );
+  const name = nameOf(season);
+  return (
+    <div className={styles.seasonActions}>
+      <button
+        type="button"
+        className={styles.seasonButton}
+        disabled={progress.saving}
+        onClick={() => progress.onSeason(season.number, !allWatched)}
+      >
+        {allWatched ? `Unmark ${name}` : `Mark ${name} as watched`}
+      </button>
+    </div>
+  );
+}
+
+function Episodes({ season, progress }: { season: Season; progress?: SeasonsProgress }) {
+  const { episodes } = season;
   if (episodes === null) {
     return <p className={styles.note}>The episodes of this season are not available yet.</p>;
   }
@@ -34,27 +82,63 @@ function Episodes({ episodes }: { episodes: Season['episodes'] }) {
   }
   return (
     <ol className={styles.episodes}>
-      {episodes.map((episode) => (
-        <li key={episode.number} className={styles.episode}>
-          <span className={styles.episodeName}>
-            {episode.name === null
-              ? `Episode ${episode.number}`
-              : `${episode.number}. ${episode.name}`}
-          </span>{' '}
-          <span className={styles.facts}>{episodeFactsOf(episode)}</span>
-        </li>
-      ))}
+      {episodes.map((episode) => {
+        const key = `${season.number}x${episode.number}`;
+        return (
+          <li
+            key={episode.number}
+            className={styles.episode}
+            data-checkable={progress ? '' : undefined}
+          >
+            {progress && (
+              // A 44 px target around a box of the usual size.
+              <label className={styles.checkTarget}>
+                <input
+                  type="checkbox"
+                  className={styles.check}
+                  aria-label={`Watched: ${nameOf(season)}, episode ${episode.number}`}
+                  checked={progress.watched.has(key)}
+                  disabled={progress.saving}
+                  onChange={(event) =>
+                    progress.onEpisode(season.number, episode.number, event.target.checked)
+                  }
+                />
+              </label>
+            )}
+            <span className={styles.episodeName}>
+              {episode.name === null
+                ? `Episode ${episode.number}`
+                : `${episode.number}. ${episode.name}`}
+            </span>{' '}
+            <span className={styles.facts}>{episodeFactsOf(episode)}</span>
+          </li>
+        );
+      })}
     </ol>
   );
+}
+
+function hasAired(airDate: string | null, today: string): boolean {
+  return airDate !== null && airDate <= today;
 }
 
 function nameOf({ name, number }: Season): string {
   return name ?? (number === 0 ? 'Specials' : `Season ${number}`);
 }
 
-function factsOf({ episodeCount, airDate }: Season): string {
-  const episodes = `${episodeCount} ${episodeCount === 1 ? 'episode' : 'episodes'}`;
-  return airDate === null ? episodes : `${episodes} · ${airDate.slice(0, 4)}`;
+function factsOf(
+  { number, episodeCount, airDate, episodes }: Season,
+  progress?: SeasonsProgress,
+): string {
+  const facts = [`${episodeCount} ${episodeCount === 1 ? 'episode' : 'episodes'}`];
+  if (airDate !== null) facts.push(airDate.slice(0, 4));
+  if (progress && episodes) {
+    const watched = episodes.filter((episode) =>
+      progress.watched.has(`${number}x${episode.number}`),
+    );
+    if (watched.length > 0) facts.push(`${watched.length} watched`);
+  }
+  return facts.join(' · ');
 }
 
 function episodeFactsOf({ airDate, runtimeMinutes }: Episode): string {

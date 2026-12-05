@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Episode, Season } from '../../api/types';
-import { Seasons } from './Seasons';
+import { Seasons, type SeasonsProgress } from './Seasons';
 
 describe('Seasons', () => {
   let container: HTMLElement;
@@ -131,6 +131,164 @@ describe('Seasons', () => {
         expect(open.map((season) => within(season).getByRole('heading').textContent)).toEqual([
           'Season 2',
         ]);
+      });
+    });
+  });
+
+  describe('render with progress', () => {
+    const episode = (number: number, airDate: string | null): Episode => ({
+      number,
+      name: `Episode name ${number}`,
+      runtimeMinutes: null,
+      airDate,
+    });
+    // Episode 3 airs tomorrow; episode 4 has no date.
+    const season: Season = {
+      ...first,
+      episodeCount: 4,
+      episodes: [
+        episode(1, '2026-12-01'),
+        episode(2, '2026-12-05'),
+        episode(3, '2026-12-06'),
+        episode(4, null),
+      ],
+    };
+    let progress: SeasonsProgress;
+    let user: ReturnType<typeof userEvent.setup>;
+
+    const withProgress = (changes: Partial<SeasonsProgress> = {}, seasons = [season]) => {
+      progress = {
+        watched: new Set(),
+        today: '2026-12-05',
+        saving: false,
+        error: null,
+        onEpisode: vi.fn(),
+        onSeason: vi.fn(),
+        ...changes,
+      };
+      ({ container } = render(<Seasons seasons={seasons} progress={progress} />));
+    };
+    const check = (number: number) =>
+      screen.getByRole('checkbox', { name: `Watched: Season 1, episode ${number}`, hidden: true });
+
+    beforeEach(() => {
+      user = userEvent.setup();
+    });
+
+    describe('when some episodes are watched', () => {
+      beforeEach(() => {
+        withProgress({ watched: new Set(['1x1', '1x3']) });
+      });
+
+      it('should check those, every episode having a check', () => {
+        expect([1, 2, 3, 4].map((number) => (check(number) as HTMLInputElement).checked)).toEqual([
+          true,
+          false,
+          true,
+          false,
+        ]);
+      });
+
+      it('should say in the summary how many', () => {
+        expect(summaries()).toEqual(['Season 14 episodes · 2008 · 2 watched']);
+      });
+
+      it('should offer to mark the season', () => {
+        expect(
+          screen.getByRole('button', { name: 'Mark Season 1 as watched', hidden: true }),
+        ).toBeEnabled();
+      });
+    });
+
+    describe('when an episode is checked', () => {
+      beforeEach(async () => {
+        withProgress();
+        container.querySelector('details')!.open = true;
+        await user.click(check(2));
+      });
+
+      it('should ask to mark it', () => {
+        expect(progress.onEpisode).toHaveBeenCalledWith(1, 2, true);
+      });
+    });
+
+    describe('when an episode is unchecked', () => {
+      beforeEach(async () => {
+        withProgress({ watched: new Set(['1x2']) });
+        container.querySelector('details')!.open = true;
+        await user.click(check(2));
+      });
+
+      it('should ask to unmark it', () => {
+        expect(progress.onEpisode).toHaveBeenCalledWith(1, 2, false);
+      });
+    });
+
+    describe('when every aired episode is watched, but not the others', () => {
+      beforeEach(async () => {
+        withProgress({ watched: new Set(['1x1', '1x2']) });
+        container.querySelector('details')!.open = true;
+        await user.click(screen.getByRole('button', { name: 'Unmark Season 1' }));
+      });
+
+      it('should offer to unmark the season, and ask for it', () => {
+        expect(progress.onSeason).toHaveBeenCalledWith(1, false);
+      });
+    });
+
+    describe('when the season is marked', () => {
+      beforeEach(async () => {
+        withProgress({ watched: new Set(['1x1']) });
+        container.querySelector('details')!.open = true;
+        await user.click(screen.getByRole('button', { name: 'Mark Season 1 as watched' }));
+      });
+
+      it('should ask for it', () => {
+        expect(progress.onSeason).toHaveBeenCalledWith(1, true);
+      });
+    });
+
+    describe('when nothing in the season has aired', () => {
+      beforeEach(() => {
+        withProgress({ today: '2026-11-30' });
+      });
+
+      it('should not offer to mark the season, but still each episode', () => {
+        expect(screen.queryByRole('button', { hidden: true })).toBeNull();
+        expect(check(1)).toBeEnabled();
+      });
+    });
+
+    describe("when the season's episodes are not loaded", () => {
+      beforeEach(() => {
+        withProgress({}, [{ ...season, episodes: null }]);
+      });
+
+      it('should have nothing to check or change', () => {
+        expect(screen.queryByRole('checkbox', { hidden: true })).toBeNull();
+        expect(screen.queryByRole('button', { hidden: true })).toBeNull();
+      });
+    });
+
+    describe('when a change is saving', () => {
+      beforeEach(() => {
+        withProgress({ saving: true, watched: new Set(['1x1']) });
+      });
+
+      it('should say so, and nothing can be changed', () => {
+        expect(screen.getByRole('status')).toHaveTextContent('Saving…');
+        expect(check(1)).toBeDisabled();
+        expect(screen.getByRole('button', { hidden: true })).toBeDisabled();
+      });
+    });
+
+    describe('when a change failed', () => {
+      beforeEach(() => {
+        withProgress({ error: 'It couldn’t be saved.' });
+      });
+
+      it('should say why', () => {
+        expect(screen.getByRole('status')).toHaveTextContent('It couldn’t be saved.');
       });
     });
   });

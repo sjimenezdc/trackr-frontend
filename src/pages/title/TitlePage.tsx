@@ -15,12 +15,17 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
+import { useYourSeasons } from './useYourSeasons';
 import { YourEntry } from './YourEntry';
 
 export function TitlePage() {
   const { titleId = '' } = useParams();
   const title = useAsync(titleId, (signal) => getTitle(titleId, signal));
   const content = useRef<HTMLDivElement>(null);
+  const isSeries =
+    title.status === 'success' &&
+    (title.data.mediaType === 'tv' || title.data.mediaType === 'anime');
+  const yours = useYourSeasons(titleId, isSeries);
   const preview = previewFrom(useLocation().state, titleId);
   // What the link knew, while the rest loads.
   const shown =
@@ -44,10 +49,10 @@ export function TitlePage() {
           <TitleLayout title={shown}>
             {title.status === 'success' ? (
               <>
-                <YourEntry titleId={title.data.id} />
+                <YourEntry titleId={title.data.id} version={yours.version} />
                 <Synopsis text={title.data.synopsis} />
                 <Credits credits={title.data.credits} />
-                <Seasons seasons={title.data.seasons} />
+                <Seasons seasons={title.data.seasons} progress={yours.progress} />
               </>
             ) : (
               <BodySkeleton />

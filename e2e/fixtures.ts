@@ -122,6 +122,8 @@ export interface Api {
   continue: ContinueItem[];
   /** The list that GET /v1/me/entries answers from, in pages. */
   entries: LibraryItem[];
+  /** Watched episodes of DETAIL, as '1x2'. */
+  watched: Set<string>;
 }
 
 async function fakeApi(page: Page): Promise<Api> {
@@ -132,6 +134,7 @@ async function fakeApi(page: Page): Promise<Api> {
     requests: [],
     continue: CONTINUE,
     entries: ENTRIES,
+    watched: new Set(),
   };
 
   // First the widest: what no route below takes must not reach the network.
@@ -152,6 +155,32 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ status: api.failWith, json: problem });
     } else if (pathname === '/v1/me') {
       await route.fulfill({ json: { id: '00000000-0000-4000-8000-0000000000a1' } });
+    } else if (pathname.startsWith('/v1/me/progress/')) {
+      const method = route.request().method();
+      if (method === 'GET') {
+        const watched = [...api.watched].sort().map((position) => {
+          const [season, episode] = position.split('x').map(Number);
+          return { season: season!, episode: episode!, watchedAt: '2026-12-01T00:00:00.000Z' };
+        });
+        await route.fulfill({
+          json: { watched, watchedCount: watched.length, airedCount: 1, next: null },
+        });
+      } else {
+        // As the API: named episodes, or the aired ones of a season.
+        const body = route.request().postDataJSON() as {
+          episodes?: { season: number; episode: number }[];
+          range?: { first: { season: number } };
+        };
+        const positions =
+          body.episodes?.map(({ season, episode }) => `${season}x${episode}`) ??
+          (DETAIL.seasons.find(({ number }) => number === body.range?.first.season)?.episodes ?? [])
+            .filter(({ airDate }) => airDate !== null)
+            .map(({ number }) => `${body.range!.first.season}x${number}`);
+        positions.forEach((position) =>
+          method === 'PUT' ? api.watched.add(position) : api.watched.delete(position),
+        );
+        await route.fulfill({ status: 204 });
+      }
     } else if (pathname.startsWith('/v1/me/entries/')) {
       const titleId = pathname.split('/').pop();
       const method = route.request().method();

@@ -245,3 +245,36 @@ test.describe('Title page', () => {
     });
   });
 });
+
+test.describe('Episodes', () => {
+  test.describe('when a signed-in user checks an episode', () => {
+    test.beforeEach(async ({ page }) => {
+      await fakeGoogle(page);
+      await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByText('Season 1', { exact: true }).click();
+      // It changes when the server has saved it, not before: click, then wait.
+      await page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }).click();
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).toBeChecked();
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).toBeEnabled();
+    });
+
+    test('should keep it after a reload', async ({ page }) => {
+      await page.reload();
+      await page.getByText('Season 1', { exact: true }).click();
+
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).toBeChecked();
+    });
+
+    test('should say it in the summary', async ({ page }) => {
+      await expect(page.getByText('2 episodes · 2008 · 1 watched')).toBeVisible();
+    });
+  });
+});

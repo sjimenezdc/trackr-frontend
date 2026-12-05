@@ -24,3 +24,8 @@ const day = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC'
 export function formatDate(date: string): string {
   return day.format(new Date(`${date}T00:00:00Z`));
 }
+
+/** The day it is in UTC, as the API counts what has aired: 'YYYY-MM-DD'. */
+export function utcDay(time: Date = new Date()): string {
+  return time.toISOString().slice(0, 10);
+}
