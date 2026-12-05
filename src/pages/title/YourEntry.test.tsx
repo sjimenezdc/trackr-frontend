@@ -1,0 +1,297 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { LibraryEntry } from '../../api/types';
+import { createSessionStore, type SessionStore } from '../../lib/session';
+import { SessionContext } from '../../lib/sessionContext';
+import { YourEntry } from './YourEntry';
+
+describe('YourEntry', () => {
+  const NOW = Date.parse('2026-12-05T12:00:00Z');
+  let user: ReturnType<typeof userEvent.setup>;
+  let session: SessionStore;
+  let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
+  /** What the API answers to each method, in turn. */
+  let answers: Record<string, (Response | Promise<Response>)[]>;
+
+  const saved: LibraryEntry = {
+    titleId: 'bb',
+    status: 'paused',
+    startedOn: '2026-01-02',
+    finishedOn: '2026-02-03',
+    notes: 'Great',
+    createdAt: '2026-01-02T00:00:00.000Z',
+    updatedAt: '2026-01-02T00:00:00.000Z',
+  };
+  /** Valid for `seconds`, of which the last minute already counts as expired. */
+  const token = (sub = '1', seconds = 3600) => {
+    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+    return `${part({})}.${part({ sub, exp: NOW / 1000 + seconds })}.sig`;
+  };
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
+    });
+  const select = () => screen.getByRole('combobox', { name: 'On my list' });
+  const calls = (method: string) =>
+    fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
+  const show = (signedIn = true, seconds = 3600) => {
+    if (signedIn) session.signIn(token('1', seconds));
+    render(
+      <SessionContext value={{ store: session, signInOffered: true }}>
+        <YourEntry titleId="bb" />
+      </SessionContext>,
+    );
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    user = userEvent.setup();
+    session = createSessionStore();
+    answers = { GET: [json({ entry: saved })] };
+    fetch = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
+      const next = answers[init?.method ?? 'GET']?.shift();
+      return next ?? new Promise<Response>(() => {});
+    });
+    vi.stubGlobal('fetch', fetch);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('YourEntry', () => {
+    describe('when nobody is signed in', () => {
+      beforeEach(() => {
+        show(false);
+      });
+
+      it('should show nothing, and ask nothing', () => {
+        expect(screen.queryByRole('combobox')).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when the title is on the list', () => {
+      beforeEach(async () => {
+        show();
+        await screen.findByRole('combobox');
+      });
+
+      it('should ask for the entry, with the token', () => {
+        expect(fetch).toHaveBeenCalledWith('/v1/me/entries/bb', {
+          headers: { accept: 'application/json', authorization: `Bearer ${token()}` },
+          signal: expect.any(AbortSignal),
+        });
+      });
+
+      it('should show its status', () => {
+        expect(select()).toHaveDisplayValue('Paused');
+      });
+    });
+
+    describe('when the title is not on the list', () => {
+      beforeEach(async () => {
+        answers.GET = [json({})];
+        show();
+        await screen.findByRole('combobox');
+      });
+
+      it('should say so', () => {
+        expect(select()).toHaveDisplayValue('Not on my list');
+      });
+    });
+
+    describe('when the entry is loading', () => {
+      beforeEach(() => {
+        answers.GET = [];
+        show();
+      });
+
+      it('should have nothing to change yet', () => {
+        expect(screen.queryByRole('combobox')).toBeNull();
+      });
+    });
+
+    describe('when the entry fails to load', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ title: 'Error', status: 500 }, 500), json({ entry: saved })];
+        show();
+        await screen.findByRole('alert');
+      });
+
+      it('should say so', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Where it is on your list couldn’t be loaded.',
+        );
+      });
+
+      describe('when Try again is pressed', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'Try again' }));
+          await screen.findByRole('combobox');
+        });
+
+        it('should show the status', () => {
+          expect(select()).toHaveDisplayValue('Paused');
+        });
+      });
+    });
+
+    describe('when another status is chosen', () => {
+      beforeEach(async () => {
+        answers.PUT = [json({ ...saved, status: 'completed' })];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Completed');
+      });
+
+      it('should save it, keeping the dates and notes', () => {
+        const [url, init] = calls('PUT')[0]!;
+
+        expect([url, JSON.parse(String(init?.body))]).toEqual([
+          '/v1/me/entries/bb',
+          {
+            status: 'completed',
+            startedOn: '2026-01-02',
+            finishedOn: '2026-02-03',
+            notes: 'Great',
+          },
+        ]);
+      });
+
+      it('should show what was saved, without loading it again', () => {
+        expect(select()).toHaveDisplayValue('Completed');
+        expect(calls('GET')).toHaveLength(1);
+      });
+    });
+
+    describe('when a title that is not on the list is added', () => {
+      beforeEach(async () => {
+        answers.GET = [json({})];
+        answers.PUT = [json({ ...saved, status: 'planned', startedOn: null, notes: null })];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Planned');
+      });
+
+      it('should send no dates or notes', () => {
+        expect(JSON.parse(String(calls('PUT')[0]![1]?.body))).toEqual({
+          status: 'planned',
+          startedOn: null,
+          finishedOn: null,
+          notes: null,
+        });
+      });
+    });
+
+    describe('when Not on my list is chosen', () => {
+      beforeEach(async () => {
+        answers.DELETE = [new Response(null, { status: 204 })];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Not on my list');
+      });
+
+      it('should remove it, and say so', () => {
+        expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
+        expect(select()).toHaveDisplayValue('Not on my list');
+      });
+
+      it('should send no body', () => {
+        expect(calls('DELETE')[0]![1]?.body).toBeUndefined();
+      });
+    });
+
+    describe('when it is saving', () => {
+      beforeEach(async () => {
+        answers.PUT = [];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Completed');
+      });
+
+      it("should say so, and can't be changed again", () => {
+        expect(select()).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('Saving…');
+      });
+    });
+
+    describe('when saving fails', () => {
+      beforeEach(async () => {
+        answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Completed');
+        await screen.findByText(/couldn’t be changed/);
+      });
+
+      it('should show the saved status, and say why', () => {
+        expect(select()).toHaveDisplayValue('Paused');
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Your list couldn’t be changed. Try again.',
+        );
+      });
+
+      describe('when it is changed again and works', () => {
+        beforeEach(async () => {
+          answers.PUT = [json({ ...saved, status: 'dropped' })];
+          await user.selectOptions(select(), 'Dropped');
+        });
+
+        it('should save it, and the message should go', () => {
+          expect(select()).toHaveDisplayValue('Dropped');
+          expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        });
+      });
+    });
+
+    describe('when the session expires while it is shown', () => {
+      beforeEach(async () => {
+        // Expires one real second from now: the clock that is faked here is only the date.
+        show(true, 61);
+        await screen.findByRole('combobox');
+        await waitFor(
+          () => {
+            if (screen.queryByRole('combobox')) throw new Error('still shown');
+          },
+          { timeout: 3000 },
+        );
+      });
+
+      it('should show nothing, and ask nothing more', () => {
+        expect(calls('GET')).toHaveLength(1);
+      });
+    });
+
+    describe('when another user signs in', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: saved }), json({})];
+        show();
+        await screen.findByRole('combobox');
+        act(() => {
+          session.signOut();
+          session.signIn(token('2'));
+        });
+        await screen.findByDisplayValue('Not on my list');
+      });
+
+      it('should load theirs, not show the first one', () => {
+        expect(calls('GET')).toHaveLength(2);
+        expect(select()).toHaveDisplayValue('Not on my list');
+      });
+    });
+
+    describe('when the user signs out', () => {
+      beforeEach(async () => {
+        show();
+        await screen.findByRole('combobox');
+        act(() => session.signOut());
+      });
+
+      it('should remove it at once', () => {
+        expect(screen.queryByRole('combobox')).toBeNull();
+      });
+    });
+  });
+});

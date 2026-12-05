@@ -12,6 +12,8 @@ export type ContinueItem = components['schemas']['ContinueItem'];
 export type EntryStatus = components['schemas']['EntryStatus'];
 export type LibraryItem = components['schemas']['LibraryItem'];
 export type LibraryPage = components['schemas']['LibraryPage'];
+export type LibraryEntry = components['schemas']['LibraryEntry'];
+export type LibraryEntryInput = components['schemas']['LibraryEntryInput'];
 
 /** What a link to a title already knows, to show while the rest loads. Not from the API. */
 export type TitlePreview = Pick<Title, 'id' | 'mediaType' | 'name' | 'year' | 'coverUrl'>;

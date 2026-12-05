@@ -4,6 +4,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import type { TitleDetail } from '../../api/types';
+import { createSessionStore } from '../../lib/session';
+import { SessionContext } from '../../lib/sessionContext';
 import { TitlePage } from './TitlePage';
 
 vi.mock('../../api/catalog');
@@ -303,6 +305,37 @@ describe('TitlePage', () => {
 
         expect(document.activeElement).toContainElement(heading());
         expect(document.body).not.toHaveFocus();
+      });
+    });
+  });
+
+  describe('your entry', () => {
+    describe('when someone is signed in', () => {
+      beforeEach(async () => {
+        const session = createSessionStore();
+        const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+        session.signIn(`${part({})}.${part({ sub: '1', exp: Date.now() / 1000 + 3600 })}.sig`);
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(
+            async () => new Response('{}', { headers: { 'content-type': 'application/json' } }),
+          ),
+        );
+        router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
+          initialEntries: ['/title/bb'],
+        });
+        render(
+          <SessionContext value={{ store: session, signInOffered: true }}>
+            <RouterProvider router={router} />
+          </SessionContext>,
+        );
+        await screen.findByRole('combobox', { name: 'On my list' });
+      });
+
+      it('should show where it is on their list', () => {
+        expect(screen.getByRole('combobox', { name: 'On my list' })).toHaveDisplayValue(
+          'Not on my list',
+        );
       });
     });
   });

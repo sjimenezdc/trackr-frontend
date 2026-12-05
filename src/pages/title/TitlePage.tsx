@@ -15,6 +15,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
+import { YourEntry } from './YourEntry';
 
 export function TitlePage() {
   const { titleId = '' } = useParams();
@@ -43,6 +44,7 @@ export function TitlePage() {
           <TitleLayout title={shown}>
             {title.status === 'success' ? (
               <>
+                <YourEntry titleId={title.data.id} />
                 <Synopsis text={title.data.synopsis} />
                 <Credits credits={title.data.credits} />
                 <Seasons seasons={title.data.seasons} />

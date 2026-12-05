@@ -1,0 +1,64 @@
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+/* Tapping it focuses the list, so it is a target too: as tall as the list. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.select {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.select:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.message {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.message:empty {
+  display: none;
+}
+
+.retry {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.skeleton {
+  display: block;
+  width: 14rem;
+  height: var(--target);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-full);
+}

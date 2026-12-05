@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeGoogle, test } from './fixtures';
+import { DETAIL, expect, fakeGoogle, test } from './fixtures';
 
 test.describe('Sign in', () => {
   let errors: string[];
@@ -210,6 +210,37 @@ test.describe('Library', () => {
       test('should show only those, and say it in the address', async ({ page }) => {
         await expect(page).toHaveURL('/library?status=paused');
         await expect(page.locator('main li')).toHaveCount(3);
+      });
+    });
+  });
+});
+
+test.describe('Title page', () => {
+  test.describe('when a signed-in user changes the status of a title', () => {
+    test.beforeEach(async ({ page }) => {
+      await fakeGoogle(page);
+      await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+    });
+
+    test('should keep it after a reload', async ({ page }) => {
+      await page.reload();
+
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('completed');
+    });
+
+    test.describe('when they remove it from their list', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('combobox', { name: 'On my list' }).selectOption('Not on my list');
+        await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+        await page.reload();
+      });
+
+      test('should say it is not on the list', async ({ page }) => {
+        await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('');
       });
     });
   });

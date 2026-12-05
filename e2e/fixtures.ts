@@ -152,6 +152,28 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ status: api.failWith, json: problem });
     } else if (pathname === '/v1/me') {
       await route.fulfill({ json: { id: '00000000-0000-4000-8000-0000000000a1' } });
+    } else if (pathname.startsWith('/v1/me/entries/')) {
+      const titleId = pathname.split('/').pop();
+      const method = route.request().method();
+      const found = api.entries.find(({ title }) => title.id === titleId);
+      if (method === 'PUT') {
+        const input = route.request().postDataJSON() as Pick<LibraryItem['entry'], 'status'>;
+        const entry = {
+          ...(found?.entry ?? ENTRIES[0]!.entry),
+          ...input,
+          titleId: titleId!,
+        };
+        api.entries = [
+          { entry, title: found?.title ?? { ...DETAIL, id: titleId! } },
+          ...api.entries.filter(({ title }) => title.id !== titleId),
+        ];
+        await route.fulfill({ json: entry });
+      } else if (method === 'DELETE') {
+        api.entries = api.entries.filter(({ title }) => title.id !== titleId);
+        await route.fulfill({ status: 204 });
+      } else {
+        await route.fulfill({ json: found ? { entry: found.entry } : {} });
+      }
     } else if (pathname === '/v1/me/entries') {
       const query = new URL(route.request().url()).searchParams;
       const status = query.get('status');
@@ -250,6 +272,7 @@ export const SCREENS: {
   { name: 'Search without results', path: '/search?q=title', api: { titles: [] } },
   { name: 'Search with an error', path: '/search?q=title', api: { failWith: 429 } },
   { name: 'Title', path: `/title/${DETAIL.id}` },
+  { name: 'Title, signed in', path: `/title/${DETAIL.id}`, signedIn: true },
   { name: 'Title not found', path: `/title/${DETAIL.id}`, api: { failWith: 404 } },
   { name: 'Title with an error', path: `/title/${DETAIL.id}`, api: { failWith: 500 } },
   { name: 'Feed', path: '/feed' },
