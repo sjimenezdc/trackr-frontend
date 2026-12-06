@@ -70,7 +70,21 @@ describe('preview', () => {
 
     describe.each([
       ['tv', { seasons: [] }],
-      ['book', { pageCount: null, series: null }],
+      [
+        'book',
+        {
+          pageCount: null,
+          series: null,
+          otherNames: [],
+          originalLanguage: null,
+          editionCount: null,
+          readers: null,
+          characters: [],
+          places: [],
+          wikipedia: null,
+          authors: [],
+        },
+      ],
       ['anime', { format: null, runtimeMinutes: null, seasons: [] }],
       ['manga', {}],
     ] as const)('when given a preview of a %s', (mediaType, own) => {

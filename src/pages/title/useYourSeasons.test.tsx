@@ -45,6 +45,7 @@ describe('useYourSeasons', () => {
     ],
   };
   const progress = (...watched: [number, number][]): SeriesProgress => ({
+    kind: 'episodes',
     watched: watched.map(([season, episode]) => ({
       season,
       episode,

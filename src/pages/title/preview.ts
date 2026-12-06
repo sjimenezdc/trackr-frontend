@@ -41,7 +41,20 @@ export function asTitle({ mediaType, ...preview }: TitlePreview): TitleDetail {
     case 'tv':
       return { ...common, mediaType, seasons: [] };
     case 'book':
-      return { ...common, mediaType, pageCount: null, series: null };
+      return {
+        ...common,
+        mediaType,
+        pageCount: null,
+        series: null,
+        otherNames: [],
+        originalLanguage: null,
+        editionCount: null,
+        readers: null,
+        characters: [],
+        places: [],
+        wikipedia: null,
+        authors: [],
+      };
     case 'anime':
       return { ...common, mediaType, format: null, runtimeMinutes: null, seasons: [] };
     case 'manga':

@@ -227,7 +227,13 @@ async function fakeApi(page: Page): Promise<Api> {
           return { season: season!, episode: episode!, watchedAt: '2026-12-01T00:00:00.000Z' };
         });
         await route.fulfill({
-          json: { watched, watchedCount: watched.length, airedCount: 1, next: null },
+          json: {
+            kind: 'episodes',
+            watched,
+            watchedCount: watched.length,
+            airedCount: 1,
+            next: null,
+          },
         });
       } else {
         // As the API: named episodes, or the aired ones of a season.
