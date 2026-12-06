@@ -1,8 +1,10 @@
 # Trackr: Frontend Architecture
 
-**Status:** Draft v1 · 2026-11-30, updated 2026-12-04 for design v3
-**Scope:** the signed-out Trackr website: home, search, title detail and empty tabs.
-**Related:** plans: [home page](.context/home-page.md), [v3's look](.context/v3-look.md) · [design model](design/trackr-home-v3.html) ·
+**Status:** Draft v1 · 2026-11-30, updated 2026-12-04 for design v3 and 2026-12-06 for sign-in
+**Scope:** the Trackr website: home, search, title detail and library, signed in with Google or not, and
+empty tabs.
+**Related:** plans: [home page](.context/home-page.md), [v3's look](.context/v3-look.md),
+[sign-in](.context/sign-in.md), [sessions](../backend/.context/sessions.md) · [design model](design/trackr-home-v3.html) ·
 `../trackr_backend_architecture.md` · `../trackr_testing_conventions.md`
 
 ## 1. Principles
@@ -23,8 +25,9 @@
 | Build and dev server | Vite | Includes the dev proxy to the API |
 | Routing | `react-router` | The only runtime package besides React. Matching, links, history and scroll restoration are easy to get wrong by hand |
 | Styling | CSS Modules and CSS custom properties | Both work without a runtime; the mock's tokens carry over |
-| Data | `fetch`, `AbortController` and one `useAsync` hook | Only reads so far, on three screens |
-| State | `useState`, URL, one theme context | Nothing else is shared |
+| Data | `fetch`, `AbortController` and one `useAsync` hook | Mostly reads; the few writes (your list, episodes) wait for the API |
+| State | `useState`, URL, a session store and a theme store | Who is signed in and the theme are all that is shared |
+| Sign-in | Google's sign-in script, loaded only when the sign-in panel opens | Its button gives an ID token, which the API turns into a session cookie |
 | Icons | Inline SVG components | Copied from the mock |
 | API types | `openapi-typescript` (dev only) | Same tool the backend uses |
 | Unit and component tests | Vitest and Testing Library | Follows the backend's `describe` / `when` / `should` structure |
@@ -53,12 +56,12 @@
    │
   pages      one per route; reads the URL, loads data, picks a state to show
    │
-  features   search · title · continue · feed
+  features   search · title · continue · feed · library
    │
   ui         Poster, Badge, Chip, EmptyState, icons   no API or routing knowledge
    
   api        fetch client, endpoint functions, generated types
-  lib        useAsync, useDebounced, cache, theme, formatting
+  lib        useAsync, useDebounced, cache, theme, session, Google sign-in, formatting
 ```
 
 | From ↓ may import → | app | pages | features | ui | api | lib |
@@ -79,38 +82,43 @@ Feature components receive it as props, which keeps them testable without networ
 
 ```
 frontend/
-├─ .context/                        plans: home-page.md, v3-look.md (git-ignored)
+├─ .context/                        plans: home-page.md, v3-look.md, sign-in.md (git-ignored)
 ├─ design/trackr-home-v3.html        reference only, never imported
 ├─ index.html
 ├─ vite.config.ts
 ├─ deploy/                           security headers, example of a production server
 ├─ e2e/                              Playwright
 └─ src/
-   ├─ app/        main.tsx, App.tsx (routes), shell/ (AppShell, TopBar, TabNav, Footer)
+   ├─ app/        main.tsx, App.tsx, routes, CrashScreen, sessionStore, signIn and signInFlow,
+   │              themeStore, shell/ (AppShell, TopBar, Account, TabNav, Footer)
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, SearchLink, TypeFilter, SearchResults, RecentSearches
-   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Credits, Seasons
+   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Credits, Seasons, ListStatus
    │  ├─ continue/  ContinueSection, ContinueCard
+   │  ├─ library/   LibraryList, StatusFilter
    │  └─ feed/      FeedPreview, feed.mock.ts
    ├─ ui/         PageTitle, Poster, Badge, Section, EmptyState, ErrorState, Skeleton, icons/; button, panel, row (CSS)
-   ├─ api/        client.ts, catalog.ts, errorMessage.ts, generated/ (git-ignored)
-   ├─ lib/        useAsync, useDebounced, useTabTitle, cache, theme, recentSearches, highlight, mediaType, format
+   ├─ api/        client, catalog, entries, progress, session, errorMessage, types, generated/ (git-ignored)
+   ├─ lib/        useAsync, useDebounced, useTabTitle, cache, theme, session, sessionContext, google,
+   │              recentSearches, highlight, mediaType, entryStatus, format
    └─ styles/     tokens.css, base.css
 ```
 
 A component's `.module.css` and `.test.tsx` sit beside it. A page's own state lives in its folder:
-`pages/search/resultsCache.ts` and `recentSearches.ts`, `pages/title/preview.ts`.
+`pages/search/resultsCache.ts` and `recentSearches.ts`, `pages/title/preview.ts`, `YourEntry` and
+`useYourSeasons`. Pages can't import `app`, so they read who is signed in from `lib/sessionContext`, which
+the app fills with its store.
 
 ## 5. Routes
 
 | Path | Page | Tab | Data |
 | :--- | :--- | :--- | :--- |
-| `/` | Home: a link to search, Continue, Feed preview | Home | none |
+| `/` | Home: a link to search, Continue, Feed preview | Home | Signed in: `GET /v1/me/continue` |
 | `/search?q=&type=` | Search: box, type, results or recent searches. Back button | Home | `GET /v1/search` |
-| `/title/:titleId` | Title detail. Back button | none | `GET /v1/titles/{titleId}` |
+| `/title/:titleId` | Title detail. Back button. Signed in: where it is on your list, and episode checks | none | `GET /v1/titles/{titleId}`; signed in: `/v1/me/entries/{titleId}`, `/v1/me/progress/{titleId}` |
 | `/feed` | Empty state | Feed | none |
-| `/library` | Empty state | Library | none |
+| `/library?status=` | Your list, by status, with "Load more". Signed out: an invitation to sign in | Library | Signed in: `GET /v1/me/entries` |
 | `/discover` | Empty state | Discover | none |
 | `*` | Not found | none | none |
 
@@ -147,8 +155,36 @@ SearchResults (props only)
   history state. The title page checks it, shows it at once, and replaces it with the loaded title.
   Opened directly, it shows a skeleton in the banner's shape.
 - **Text from the API** is rendered as text. `dangerouslySetInnerHTML` is not used.
+- **Writes** (status on the list, episodes) disable their control until the API answers, then show what it
+  answered, loading again what the change can affect elsewhere. Nothing changes before the API agrees.
 
-When writes or shared cached data arrive (sign-in and lists), reconsider a data library.
+If much more shared or cached data arrives, reconsider a data library.
+
+### Sign-in and the session
+
+```
+Sign in ─► Google's button ─► ID token ─► POST /v1/sessions ─► cookie __Host-trackr_session
+                                                                 (HttpOnly: scripts can't read it)
+load ─► GET /v1/me ─► 200: signed in as { id, name, picture }    every request: the browser sends
+                      401: signed out                            the cookie; no Authorization header
+any 401 ─► GET /v1/me again ─► 401: signed out, same page
+Sign out ─► DELETE /v1/sessions/current ─► signed out
+```
+
+- **The session is a cookie** the API sets: `HttpOnly`, `Secure`, `SameSite=Lax`, for this origin only. It
+  ends 30 days after it was last used, and 180 days after signing in at most. The website never holds a
+  token: Google's ID token goes to the API once and is dropped.
+- **The session store** (`lib/session.ts`, one instance in `app/sessionStore.ts`) says what the API
+  answered: `unknown` until `GET /v1/me` answers on load, then `signedOut` or `signedIn` with the user. While
+  it is unknown, the account button shows nothing and the pages their skeletons, so "Sign in" never flashes.
+- **The sign-in flow** (`app/signInFlow.ts`) loads Google only when the sign-in panel opens, starts the
+  session, checks it on load, and signs out. An older answer can never overwrite a newer one.
+- **A 401** from any request may mean the session ended. The flow asks `GET /v1/me` again (once, however many
+  401s came) and signs out only if it agrees: the page stays where it was, in its signed-out state.
+- **Signing out** waits for the API. If it fails, you stay signed in, as the cookie still is, and the menu
+  says so. Google is told not to sign in again without asking.
+- **What is loaded** for a user is keyed by their id: after signing out, or as someone else, nothing of it
+  is shown again.
 
 ### States
 
@@ -157,26 +193,31 @@ When writes or shared cached data arrive (sign-in and lists), reconsider a data 
 | Loading | Skeletons with the final size, so the page doesn't jump. A title from the results shows what the result knew |
 | Empty | A sentence and, if useful, a link. Search with an empty box: recent searches |
 | 400 (bad id) and 404 | Not found, with a link home |
+| 401 | The session is checked again; if it ended, the signed-out state of the same page |
 | 429 | "Too many searches, wait a moment", with retry |
 | Other errors | Message and retry |
 | Render crash | Error boundary around the page; navigation stays usable |
 
-## 7. Signed-out rules
+## 7. Signed-in and signed-out rules
 
-There is no user, session or token in this version.
+Signed out, the website works for everything public. Signing in adds what is yours.
 
-| In the mock | Signed-out version |
-| :--- | :--- |
-| Continue | Section with an empty state. `ContinueCard` exists and is fed `[]` |
-| Feed preview | Fixed mock, labelled "Preview", with no working actions |
-| Feed, Library, Discover tabs | Empty states |
-| Notifications, avatar, profile sheet | Not rendered |
-| Progress slider, episode checks, notes, my rating, Track, Resume, wishlist | Not rendered |
-| "Search titles, authors, directors…" | "Search titles…": the backend searches names only |
-| Light and dark theme | Kept |
+| In the mock | Signed out | Signed in |
+| :--- | :--- | :--- |
+| Continue | Empty state with Sign in | The series you are watching that have an episode next |
+| Feed preview | Fixed mock, labelled "Preview", with no working actions | Same |
+| Library tab | Empty state with Sign in | Your list, by status |
+| Feed, Discover tabs | Empty states | Same |
+| Avatar | Sign in button, opening a panel with Google's button | Your picture or initial, opening a menu with your name and Sign out |
+| Notifications, profile sheet | Not rendered | Not rendered |
+| Track, wishlist | Not rendered | "On my list": a status, or not on the list |
+| Episode checks | Not rendered | A check per aired episode, and per season |
+| Progress slider, notes, my rating, Resume | Not rendered | Not rendered |
+| "Search titles, authors, directors…" | "Search titles…": the backend searches names only | Same |
+| Light and dark theme | Kept | Kept |
 
-The mock also shows public data the backend doesn't store yet: genres, score, runtime, cast and
-crew, and seasons. Each block appears only when its data does. Backend plan `title-details.md` (B2 to B8) adds them.
+Without a Google client id (`VITE_GOOGLE_CLIENT_ID`) sign-in is not offered at all, and the signed-out
+states say what will show up instead of inviting to sign in.
 
 ## 8. Styling and theme
 
@@ -237,22 +278,25 @@ small text and are adjusted.
 | Unit | client, hooks, formatting | `fetch` stub, fake timers |
 | Component | features and ui, by role and name | props |
 | Page | URL to screen, all states | `api/catalog` module |
-| Browser | critical path, widths, axe | API replies stubbed, so no database or TMDB |
+| Browser | critical path, sign-in, widths, axe | A fake API, with sessions in a real cookie, and a fake Google script: no database, TMDB or Google |
 
 Tests follow `../trackr_testing_conventions.md`, with `vi` in place of `jest`.
 
 ## 12. Security and licensing
 
-- No secrets in the frontend; every `VITE_*` value is public.
-- Production sends a Content Security Policy. Images: self and `https://image.tmdb.org`. The inline
-  theme script needs a hash.
+- No secrets in the frontend; every `VITE_*` value is public, the Google client id too.
+- Production sends a Content Security Policy ([deploy/headers.ts](deploy/headers.ts)). Images: self,
+  `https://image.tmdb.org` and Google's profile pictures. Google's sign-in script, styles and frame, and
+  nothing else of Google's. The inline theme script needs a hash.
+- The session is a cookie that scripts can't read, so script on the page can't take it. The API refuses
+  changes sent with it from other sites (`Sec-Fetch-Site`, `Origin`), on top of `SameSite=Lax`.
 - The shell shows the TMDB notice and logo, as `../trackr_data_architecture.md` §11 requires. The logo
   is still missing: it must be downloaded from TMDB.
 - The browser stores only the theme and the last 8 searches, in `localStorage`. Nothing of it is sent
-  anywhere, and the page works when storage is blocked.
+  anywhere, and the page works when storage is blocked. Nothing about who is signed in is stored there.
 
 ## 13. Later
 
-Sign-in and lists, then: real Continue data, feed, library, discover, profile. Server rendering only
+Feed, discover, profile, ratings and notes, progress of books and manga. Server rendering only
 if public title pages must be indexed. If a phone app follows, move the generated API client to a
 shared package; components will not be shared.

@@ -17,6 +17,22 @@ The dev server passes `/v1` requests on to the API at http://localhost:3000, so 
 (`npm run dev` in `../backend`). The API's types are generated from `../backend/openapi/` by
 `npm run openapi:types`, which `typecheck` and `build` run by themselves.
 
+### Sign-in
+
+Sign-in uses Google. Put the same web client id as the API's `GOOGLE_CLIENT_IDS` in `.env.local`
+(git-ignored), then restart `npm run dev`:
+
+```bash
+VITE_GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
+```
+
+Google's console must list `http://localhost:5173` among the client's authorised JavaScript origins.
+Without a client id the website works signed out, and doesn't offer to sign in.
+
+Signing in starts a session on the API, kept in a cookie that scripts can't read: you stay signed in
+across reloads and tabs until you sign out, or don't use Trackr for 30 days. The API needs its
+migrations run (`npm run db:migrate` in `../backend`).
+
 ## Checks
 
 ```bash
