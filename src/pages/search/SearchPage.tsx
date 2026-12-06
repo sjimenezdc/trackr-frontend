@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createSearchParams, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { searchTitles } from '../../api/catalog';
 import { errorMessage } from '../../api/errorMessage';
-import type { Title } from '../../api/types';
+import type { SearchItem } from '../../api/types';
 import { normalizeQuery } from '../../features/search/query';
 import { RecentSearches } from '../../features/search/RecentSearches';
 import { SearchForm } from '../../features/search/SearchForm';
@@ -157,7 +157,7 @@ function useTextOfAddress(query: string) {
 }
 
 /** Read out by screen readers as it changes. Errors have an alert of their own. */
-function statusOf(results: AsyncState<Title[]>): string {
+function statusOf(results: AsyncState<SearchItem[]>): string {
   switch (results.status) {
     case 'loading':
       return 'Searching…';

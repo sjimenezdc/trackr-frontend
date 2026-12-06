@@ -4,21 +4,36 @@ import type { ContinueItem, LibraryItem, Title, TitleDetail } from '../src/api/t
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 
-const aTitle = (index: number): Title => ({
-  id: `00000000-0000-4000-8000-0000000000${10 + index}`,
-  mediaType: (['movie', 'tv', 'book', 'anime', 'manga'] as const)[index % 5] ?? 'movie',
-  name: `Title ${index}`,
-  originalName: null,
-  year: 2000 + index,
-  status: 'released',
-  synopsis: null,
-  coverUrl: index % 2 === 0 ? COVER : null,
-  genres: [],
-  runtimeMinutes: null,
-  score: null,
-  completeness: 'basic',
-  externalIds: {},
-});
+/** Title `index`, as the given media type: each has its own fields. */
+function aTitleOf(index: number, mediaType: Title['mediaType']): Title {
+  const common = {
+    id: `00000000-0000-4000-8000-0000000000${10 + index}`,
+    name: `Title ${index}`,
+    originalName: null,
+    year: 2000 + index,
+    status: 'released' as const,
+    synopsis: null,
+    coverUrl: index % 2 === 0 ? COVER : null,
+    genres: [],
+    score: null,
+    completeness: 'basic' as const,
+    externalIds: {},
+  };
+  switch (mediaType) {
+    case 'movie':
+      return { ...common, mediaType, runtimeMinutes: null };
+    case 'book':
+      return { ...common, mediaType, pageCount: null, series: null };
+    case 'anime':
+      return { ...common, mediaType, format: 'series', runtimeMinutes: null };
+    case 'tv':
+    case 'manga':
+      return { ...common, mediaType };
+  }
+}
+
+const aTitle = (index: number): Title =>
+  aTitleOf(index, (['movie', 'tv', 'book', 'anime', 'manga'] as const)[index % 5] ?? 'movie');
 
 export const TITLES: Title[] = [
   ...Array.from({ length: 18 }, (_, index) => aTitle(index)),
@@ -30,15 +45,14 @@ export const TITLES: Title[] = [
 ];
 
 /** A title with everything, and with names that are hard to fit. */
-export const DETAIL: TitleDetail = {
+export const DETAIL: Extract<TitleDetail, { mediaType: 'tv' }> = {
   // Title 0 of the results, with a cover. A series, as both are wide.
-  ...aTitle(0),
+  ...aTitleOf(0, 'tv'),
   mediaType: 'tv',
   name: 'Breaking Bad',
   originalName: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerk',
   synopsis: 'A chemistry teacher turns to crime. '.repeat(20),
   genres: ['Drama', 'Crime', 'Science Fiction & Fantasy', 'Documentary'],
-  runtimeMinutes: 166,
   score: { value: 8.6, votes: 340_000 },
   credits: {
     creators: [{ name: 'Vince Gilligan' }],
@@ -50,7 +64,6 @@ export const DETAIL: TitleDetail = {
       },
     ],
   },
-  book: null,
   seasons: [
     {
       number: 1,
@@ -69,13 +82,13 @@ export const DETAIL: TitleDetail = {
 /** Series to continue, with names that are hard to fit. */
 export const CONTINUE: ContinueItem[] = [
   {
-    title: { ...aTitle(0), mediaType: 'tv', name: 'Breaking Bad' },
+    title: { ...aTitleOf(0, 'tv'), name: 'Breaking Bad' },
     watchedCount: 3,
     airedCount: 62,
     next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
   },
   {
-    title: { ...aTitle(1), mediaType: 'anime', name: 'A name that goes on and on, '.repeat(4) },
+    title: { ...aTitleOf(1, 'anime'), name: 'A name that goes on and on, '.repeat(4) },
     watchedCount: 120,
     airedCount: 121,
     next: {
@@ -86,7 +99,7 @@ export const CONTINUE: ContinueItem[] = [
     },
   },
   {
-    title: { ...aTitle(3), mediaType: 'tv', name: 'Severance' },
+    title: { ...aTitleOf(3, 'tv'), name: 'Severance' },
     watchedCount: 0,
     airedCount: 19,
     next: { season: 1, episode: 1, name: null, airDate: '2022-02-18' },

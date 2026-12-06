@@ -23,19 +23,28 @@ export function previewFrom(state: unknown, titleId: string): TitlePreview | nul
 }
 
 /** A title with only what the preview knows: the rest is empty, never made up. */
-export function asTitle(preview: TitlePreview): TitleDetail {
-  return {
+export function asTitle({ mediaType, ...preview }: TitlePreview): TitleDetail {
+  const common = {
     ...preview,
     originalName: null,
     status: null,
     synopsis: null,
     genres: [],
-    runtimeMinutes: null,
     score: null,
-    completeness: 'stub',
+    completeness: 'stub' as const,
     externalIds: {},
     credits: null,
-    book: null,
-    seasons: [],
   };
+  switch (mediaType) {
+    case 'movie':
+      return { ...common, mediaType, runtimeMinutes: null };
+    case 'tv':
+      return { ...common, mediaType, seasons: [] };
+    case 'book':
+      return { ...common, mediaType, pageCount: null, series: null };
+    case 'anime':
+      return { ...common, mediaType, format: null, runtimeMinutes: null, seasons: [] };
+    case 'manga':
+      return { ...common, mediaType };
+  }
 }

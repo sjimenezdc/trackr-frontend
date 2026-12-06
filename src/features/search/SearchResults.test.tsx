@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { Title } from '../../api/types';
+import type { Title, TitlePreview } from '../../api/types';
 import { SearchResults, SearchResultsSkeleton } from './SearchResults';
 
 describe('SearchResults', () => {
@@ -19,7 +19,7 @@ describe('SearchResults', () => {
     completeness: 'stub',
     externalIds: {},
   };
-  const show = (query: string, ...titles: Title[]) =>
+  const show = (query: string, ...titles: TitlePreview[]) =>
     render(
       <MemoryRouter>
         <SearchResults titles={titles} query={query} />

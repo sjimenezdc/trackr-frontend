@@ -27,12 +27,10 @@ describe('useYourSeasons', () => {
     synopsis: null,
     coverUrl: null,
     genres: [],
-    runtimeMinutes: null,
     score: null,
     completeness: 'full',
     externalIds: {},
     credits: null,
-    book: null,
     seasons: [
       {
         number: 1,
@@ -291,7 +289,7 @@ describe('useYourSeasons', () => {
 
     describe('when the title is an anime', () => {
       beforeEach(async () => {
-        await open({ ...series, mediaType: 'anime' });
+        await open({ ...series, mediaType: 'anime', format: 'series', runtimeMinutes: null });
       });
 
       it('should count as a series', async () => {
@@ -301,7 +299,10 @@ describe('useYourSeasons', () => {
 
     describe('when the title is a film', () => {
       beforeEach(async () => {
-        await open({ ...series, mediaType: 'movie', seasons: [] });
+        // A film has no seasons at all, as the API sends it.
+        const film = { ...series, mediaType: 'movie' as const, runtimeMinutes: null };
+        Reflect.deleteProperty(film, 'seasons');
+        await open(film);
         await screen.findByRole('combobox', { name: 'On my list' });
       });
 

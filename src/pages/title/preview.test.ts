@@ -53,15 +53,32 @@ describe('preview', () => {
   describe('asTitle', () => {
     describe('when given a preview', () => {
       it('should keep what it knows and leave the rest empty', () => {
-        expect(asTitle(dune)).toMatchObject({
+        expect(asTitle(dune)).toEqual({
           ...dune,
           originalName: null,
           status: null,
           synopsis: null,
           genres: [],
           score: null,
+          completeness: 'stub',
+          externalIds: {},
           credits: null,
-          seasons: [],
+          runtimeMinutes: null,
+        });
+      });
+    });
+
+    describe.each([
+      ['tv', { seasons: [] }],
+      ['book', { pageCount: null, series: null }],
+      ['anime', { format: null, runtimeMinutes: null, seasons: [] }],
+      ['manga', {}],
+    ] as const)('when given a preview of a %s', (mediaType, own) => {
+      it(`should add the empty fields of a ${mediaType}`, () => {
+        expect(asTitle({ ...dune, mediaType })).toEqual({
+          ...asTitle({ ...dune, mediaType: 'manga' }),
+          mediaType,
+          ...own,
         });
       });
     });

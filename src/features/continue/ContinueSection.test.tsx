@@ -17,7 +17,6 @@ describe('ContinueSection', () => {
       synopsis: null,
       coverUrl: null,
       genres: [],
-      runtimeMinutes: null,
       score: null,
       completeness: 'full',
       externalIds: {},
@@ -194,7 +193,12 @@ describe('ContinueSection', () => {
         const anime = item('a', 'Frieren');
         show({
           status: 'ready',
-          items: [{ ...anime, title: { ...anime.title, mediaType: 'anime' } }],
+          items: [
+            {
+              ...anime,
+              title: { ...anime.title, mediaType: 'anime', format: 'series', runtimeMinutes: null },
+            },
+          ],
         });
       });
 

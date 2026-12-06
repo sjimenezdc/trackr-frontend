@@ -24,7 +24,6 @@ describe('TitlePage', () => {
     synopsis: 'A chemistry teacher.',
     coverUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
     genres: [],
-    runtimeMinutes: null,
     score: null,
     completeness: 'full',
     externalIds: {},
@@ -32,7 +31,6 @@ describe('TitlePage', () => {
       creators: [{ name: 'Vince Gilligan' }],
       cast: [{ name: 'Bryan Cranston', character: 'Walter White' }],
     },
-    book: null,
     seasons: [{ number: 1, name: 'Season 1', episodeCount: 7, airDate: null, episodes: null }],
   };
   const stub: TitleDetail = {

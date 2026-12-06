@@ -3,6 +3,7 @@ import type { components } from './generated/openapi';
 // Names for the generated types, so nothing else depends on how they are generated.
 export type Title = components['schemas']['Title'];
 export type TitleDetail = components['schemas']['TitleDetail'];
+export type SearchItem = components['schemas']['SearchItem'];
 export type MediaType = components['schemas']['MediaType'];
 export type Credits = NonNullable<components['schemas']['Credits']>;
 export type Season = components['schemas']['Season'];
@@ -17,6 +18,9 @@ export type LibraryEntry = components['schemas']['LibraryEntry'];
 export type LibraryEntryInput = components['schemas']['LibraryEntryInput'];
 export type SeriesProgress = components['schemas']['SeriesProgress'];
 export type EpisodeSelection = components['schemas']['EpisodeSelection'];
+
+/** Omit for a union: each media type keeps its own fields, instead of only the common ones. */
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** What a link to a title already knows, to show while the rest loads. Not from the API. */
 export type TitlePreview = Pick<Title, 'id' | 'mediaType' | 'name' | 'year' | 'coverUrl'>;

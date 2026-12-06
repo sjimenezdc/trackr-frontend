@@ -1,4 +1,4 @@
-import type { TitleDetail } from '../../api/types';
+import type { DistributiveOmit, TitleDetail } from '../../api/types';
 import { formatRuntime } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
@@ -10,13 +10,15 @@ import styles from './TitleHeader.module.css';
 /** More would not fit in the line. */
 const MAX_CREATORS = 2;
 
-type Shown = Omit<
+type Shown = DistributiveOmit<
   TitleDetail,
   'id' | 'synopsis' | 'coverUrl' | 'completeness' | 'externalIds' | 'seasons'
 >;
 
 export function TitleHeader({ title }: { title: Shown }) {
-  const { mediaType, name, originalName, runtimeMinutes, score, genres, credits } = title;
+  const { mediaType, name, originalName, score, genres, credits } = title;
+  // Only movies and anime films have a length.
+  const runtimeMinutes = 'runtimeMinutes' in title ? title.runtimeMinutes : null;
   const facts = [
     whenOf(title),
     runtimeMinutes && formatRuntime(runtimeMinutes),

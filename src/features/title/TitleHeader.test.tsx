@@ -9,17 +9,16 @@ describe('TitleHeader', () => {
     originalName: '将軍',
     year: 2024,
     status: 'ongoing',
-    runtimeMinutes: null,
     score: null,
     genres: [],
     credits: null,
-    book: null,
   };
   const people = (...names: string[]) => ({ creators: names.map((name) => ({ name })), cast: [] });
 
   let container: HTMLElement;
-  const show = (changes: Partial<Shown> = {}) => {
-    ({ container } = render(<TitleHeader title={{ ...shogun, ...changes }} />));
+  // Changes may mix fields of several media types: the header shows whatever is there.
+  const show = (changes: Record<string, unknown> = {}) => {
+    ({ container } = render(<TitleHeader title={{ ...shogun, ...changes } as Shown} />));
   };
   const facts = () => container.querySelector('p:last-of-type')?.textContent;
 

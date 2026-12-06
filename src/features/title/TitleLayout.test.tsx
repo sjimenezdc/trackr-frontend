@@ -18,8 +18,6 @@ describe('TitleLayout', () => {
     completeness: 'full',
     externalIds: {},
     credits: null,
-    book: null,
-    seasons: [],
   };
   const layout = () => screen.getByRole('article');
 
@@ -33,7 +31,7 @@ describe('TitleLayout', () => {
     ] as [MediaType, boolean][])('when it is a %s', (mediaType, wide) => {
       beforeEach(() => {
         render(
-          <TitleLayout title={{ ...dune, mediaType }}>
+          <TitleLayout title={{ ...dune, mediaType } as TitleDetail}>
             <p>Body</p>
           </TitleLayout>,
         );

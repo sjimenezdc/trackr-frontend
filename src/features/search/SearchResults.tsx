@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { Title, TitlePreview } from '../../api/types';
+import type { TitlePreview } from '../../api/types';
 import { highlight } from '../../lib/highlight';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import panel from '../../ui/panel.module.css';
@@ -10,7 +10,8 @@ import styles from './SearchResults.module.css';
 const PLACEHOLDERS = [1, 2, 3, 4, 5, 6];
 
 interface Props {
-  titles: readonly Title[];
+  /** Search items: only what a link to a title passes on is shown. */
+  titles: readonly TitlePreview[];
   /** What was searched for, to mark it in the names. */
   query: string;
   /** A title is about to be opened. */
@@ -71,6 +72,6 @@ export function SearchResultsSkeleton() {
   );
 }
 
-function previewOf({ id, mediaType, name, year, coverUrl }: Title): TitlePreview {
+function previewOf({ id, mediaType, name, year, coverUrl }: TitlePreview): TitlePreview {
   return { id, mediaType, name, year, coverUrl };
 }

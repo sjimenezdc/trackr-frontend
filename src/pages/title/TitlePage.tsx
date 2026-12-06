@@ -52,7 +52,10 @@ export function TitlePage() {
                 <YourEntry titleId={title.data.id} version={yours.version} />
                 <Synopsis text={title.data.synopsis} />
                 <Credits credits={title.data.credits} />
-                <Seasons seasons={title.data.seasons} progress={yours.progress} />
+                <Seasons
+                  seasons={'seasons' in title.data ? title.data.seasons : []}
+                  progress={yours.progress}
+                />
               </>
             ) : (
               <BodySkeleton />
