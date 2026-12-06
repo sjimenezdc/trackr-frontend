@@ -324,3 +324,52 @@ test.describe('Episodes', () => {
     });
   });
 });
+
+test.describe('Session ends', () => {
+  test.beforeEach(async ({ page, api }) => {
+    await fakeGoogle(page);
+    await haveSession(page, api);
+  });
+
+  test.describe('when it ends while the list is open, and a status is chosen', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await page.goto('/library');
+      await page.locator('main li').first().waitFor();
+      api.sessions.clear();
+      await page.getByText('Paused', { exact: true }).click();
+    });
+
+    test('should offer to sign in again, on the same page', async ({ page }) => {
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
+      await expect(page.getByText('Sign in to see your list', { exact: false })).toBeVisible();
+      await expect(page).toHaveURL('/library?status=paused');
+    });
+  });
+
+  test.describe('when it ends on a title, and its status is changed', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('combobox', { name: 'On my list' }).waitFor();
+      api.sessions.clear();
+      await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
+    });
+
+    test('should offer to sign in again, and keep the title', async ({ page }) => {
+      await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(DETAIL.name);
+    });
+
+    test.describe('when they sign in again', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click();
+        await page.getByRole('button', { name: 'Continue as Ana' }).click();
+      });
+
+      test('should show their status again, still on the title', async ({ page }) => {
+        await expect(page.getByRole('combobox', { name: 'On my list' })).toBeVisible();
+        await expect(page).toHaveURL(`/title/${DETAIL.id}`);
+      });
+    });
+  });
+});

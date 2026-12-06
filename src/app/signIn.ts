@@ -1,3 +1,4 @@
+import { onUnauthorized } from '../api/client';
 import { endSession, getMe, startSession } from '../api/session';
 import { createGoogleSignIn } from '../lib/google';
 import { sessionStore } from './sessionStore';
@@ -18,6 +19,9 @@ flow = createSignInFlow({
   session: sessionStore,
   api: { start: startSession, current: () => getMe(), end: endSession },
 });
+
+// Any 401 may mean the session has ended: the flow checks, and signs out if it has.
+onUnauthorized(() => void flow.sessionEnded());
 
 /** Signing in to the app with Google, to a session of Trackr's. See `.context/sign-in.md`. */
 export const signInFlow = flow;

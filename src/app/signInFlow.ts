@@ -31,6 +31,11 @@ export interface SignInFlow {
   start(): Promise<void>;
   /** Ends the session with Trackr, and only then is the user signed out. */
   signOut(): Promise<void>;
+  /**
+   * An answer said there is no session. Trackr is asked again, as the answer may be older than a
+   * new sign-in: only if it agrees is the user signed out. Several at once ask once.
+   */
+  sessionEnded(): Promise<void>;
 }
 
 export interface SignInFlowOptions {
@@ -47,12 +52,24 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
   let status: SignInStatus = IDLE;
   // Each start, token and sign-out is a new attempt: an older answer can't overwrite it.
   let attempt = 0;
+  let checking: Promise<void> | null = null;
 
   const set = (next: SignInStatus): void => {
     status = next;
     listeners.forEach((listener) => listener());
   };
   const fail = (message: string): void => set({ state: 'error', message });
+
+  const start = async (): Promise<void> => {
+    const mine = ++attempt;
+    try {
+      const user = await api.current();
+      if (mine === attempt) session.signIn(user);
+    } catch {
+      // No session, or Trackr can't say: signed out, and "Sign in" is there to try.
+      if (mine === attempt) session.signOut();
+    }
+  };
 
   return {
     offered: google !== null,
@@ -100,15 +117,14 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
       set(IDLE);
     },
 
-    async start() {
-      const mine = ++attempt;
-      try {
-        const user = await api.current();
-        if (mine === attempt) session.signIn(user);
-      } catch {
-        // No session, or Trackr can't say: signed out, and "Sign in" is there to try.
-        if (mine === attempt) session.signOut();
-      }
+    start,
+
+    sessionEnded() {
+      if (session.get().status !== 'signedIn') return Promise.resolve();
+      checking ??= start().finally(() => {
+        checking = null;
+      });
+      return checking;
     },
 
     async signOut() {

@@ -355,4 +355,81 @@ describe('signInFlow', () => {
       });
     });
   });
+
+  describe('sessionEnded', () => {
+    describe('when someone is signed in', () => {
+      beforeEach(async () => {
+        await flow.start();
+        api.current.mockClear();
+      });
+
+      describe('when Trackr says the session has ended', () => {
+        beforeEach(async () => {
+          api.current.mockRejectedValue(new ApiError(401));
+          await flow.sessionEnded();
+        });
+
+        it('should check, and be signed out', () => {
+          expect(api.current).toHaveBeenCalledTimes(1);
+          expect(session.get()).toEqual({ status: 'signedOut' });
+        });
+
+        it('should not end it again with Trackr', () => {
+          expect(api.end).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('when Trackr says it still runs, as for a 401 older than a new sign-in', () => {
+        let seen: string[];
+
+        beforeEach(async () => {
+          seen = [];
+          session.subscribe(() => seen.push(session.get().status));
+          await flow.sessionEnded();
+        });
+
+        it('should stay signed in, never signed out on the way', () => {
+          expect(session.get()).toEqual({ status: 'signedIn', user: ana });
+          expect(seen).not.toContain('signedOut');
+        });
+      });
+
+      describe('when several answers are 401 at once', () => {
+        beforeEach(async () => {
+          api.current.mockRejectedValue(new ApiError(401));
+          await Promise.all([flow.sessionEnded(), flow.sessionEnded(), flow.sessionEnded()]);
+        });
+
+        it('should check once', () => {
+          expect(api.current).toHaveBeenCalledTimes(1);
+          expect(session.get().status).toBe('signedOut');
+        });
+      });
+
+      describe('when they sign in again after it was checked', () => {
+        beforeEach(async () => {
+          api.current.mockRejectedValue(new ApiError(401));
+          await flow.sessionEnded();
+          api.current.mockResolvedValue(bea);
+          await flow.receive('google-token');
+          await flow.sessionEnded();
+        });
+
+        it('should check again', () => {
+          expect(api.current).toHaveBeenCalledTimes(2);
+        });
+      });
+    });
+
+    describe('when nobody is signed in', () => {
+      beforeEach(async () => {
+        session.signOut();
+        await flow.sessionEnded();
+      });
+
+      it('should ask nothing', () => {
+        expect(api.current).not.toHaveBeenCalled();
+      });
+    });
+  });
 });

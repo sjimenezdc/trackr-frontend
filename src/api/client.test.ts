@@ -1,4 +1,4 @@
-import { ApiError, deleteJson, getJson, postJson, putJson } from './client';
+import { ApiError, deleteJson, getJson, onUnauthorized, postJson, putJson } from './client';
 
 describe('client', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
@@ -320,6 +320,65 @@ describe('client', () => {
           name: 'ApiError',
           status: 400,
         });
+      });
+    });
+  });
+
+  describe('onUnauthorized', () => {
+    let listener: ReturnType<typeof vi.fn<(path: string) => void>>;
+    let unsubscribe: () => void;
+
+    beforeEach(() => {
+      listener = vi.fn<(path: string) => void>();
+      unsubscribe = onUnauthorized(listener);
+    });
+
+    afterEach(() => {
+      unsubscribe();
+    });
+
+    describe('when an answer is 401', () => {
+      beforeEach(async () => {
+        reply(401, '{"title":"Unauthorized","status":401}', 'application/problem+json');
+        await getJson('/v1/me/entries', { status: 'paused' }).catch(() => {});
+      });
+
+      it('should tell the listeners which path, without the query', () => {
+        expect(listener).toHaveBeenCalledExactlyOnceWith('/v1/me/entries');
+      });
+    });
+
+    describe('when a 401 is not JSON', () => {
+      beforeEach(async () => {
+        reply(401, '<html>', 'text/html');
+        await putJson('/v1/me/progress/1', {}).catch(() => {});
+      });
+
+      it('should still tell them', () => {
+        expect(listener).toHaveBeenCalledExactlyOnceWith('/v1/me/progress/1');
+      });
+    });
+
+    describe.each([403, 404, 500])('when an answer is %i', (status) => {
+      beforeEach(async () => {
+        reply(status, `{"title":"Problem","status":${status}}`, 'application/problem+json');
+        await getJson('/v1/me', {}).catch(() => {});
+      });
+
+      it('should tell nobody', () => {
+        expect(listener).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when a listener has unsubscribed', () => {
+      beforeEach(async () => {
+        unsubscribe();
+        reply(401, '{"title":"Unauthorized","status":401}', 'application/problem+json');
+        await getJson('/v1/me', {}).catch(() => {});
+      });
+
+      it('should not tell it', () => {
+        expect(listener).not.toHaveBeenCalled();
       });
     });
   });

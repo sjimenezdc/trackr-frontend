@@ -21,6 +21,17 @@ export class ApiError extends Error {
 
 export type Query = Record<string, string | number | undefined>;
 
+const unauthorized = new Set<(path: string) => void>();
+
+/**
+ * Calls `listener` with the path of each request the API answers 401: no session, or it has
+ * ended. Returns a function that stops it.
+ */
+export function onUnauthorized(listener: (path: string) => void): () => void {
+  unauthorized.add(listener);
+  return () => unauthorized.delete(listener);
+}
+
 /**
  * Who is signed in goes with every request as the session cookie, which the browser sends to its
  * own origin: nothing here adds it.
@@ -95,6 +106,10 @@ async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Pr
   } catch (error) {
     signal?.throwIfAborted();
     throw new ApiError(null, null, { cause: error });
+  }
+  if (response.status === 401) {
+    const path = url.split('?')[0] ?? url;
+    unauthorized.forEach((listener) => listener(path));
   }
   if (response.status === 204) {
     return undefined as T;

@@ -53,6 +53,7 @@ describe('Account', () => {
       renderButton: vi.fn((parent: HTMLElement) => parent.append(document.createElement('iframe'))),
       receive: vi.fn(),
       start: vi.fn(),
+      sessionEnded: vi.fn(),
       signOut: vi.fn(async () => session.signOut()),
     };
   });
