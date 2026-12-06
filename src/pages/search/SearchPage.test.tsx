@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { searchTitles } from '../../api/catalog';
 import { ApiError } from '../../api/client';
-import type { Title } from '../../api/types';
 import { recentSearches } from './recentSearches';
 import { resultsCache } from './resultsCache';
 import { SearchPage } from './SearchPage';
@@ -12,7 +11,7 @@ vi.mock('../../api/catalog');
 describe('SearchPage', () => {
   let router: ReturnType<typeof createMemoryRouter>;
 
-  const title = (name: string): Title => ({
+  const title = (name: string): Awaited<ReturnType<typeof searchTitles>>[number] => ({
     id: `id-${name}`,
     mediaType: 'movie',
     name,
@@ -26,6 +25,7 @@ describe('SearchPage', () => {
     score: null,
     completeness: 'stub',
     externalIds: {},
+    creators: null,
   });
   const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));

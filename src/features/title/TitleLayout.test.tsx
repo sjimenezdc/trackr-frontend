@@ -18,6 +18,7 @@ describe('TitleLayout', () => {
     completeness: 'full',
     externalIds: {},
     credits: null,
+    book: null,
     seasons: [],
   };
   const layout = () => screen.getByRole('article');

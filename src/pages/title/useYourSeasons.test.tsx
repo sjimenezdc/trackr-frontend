@@ -32,6 +32,7 @@ describe('useYourSeasons', () => {
     completeness: 'full',
     externalIds: {},
     credits: null,
+    book: null,
     seasons: [
       {
         number: 1,

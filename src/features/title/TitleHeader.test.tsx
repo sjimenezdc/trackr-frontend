@@ -13,6 +13,7 @@ describe('TitleHeader', () => {
     score: null,
     genres: [],
     credits: null,
+    book: null,
   };
   const people = (...names: string[]) => ({ creators: names.map((name) => ({ name })), cast: [] });
 

@@ -35,6 +35,7 @@ export function asTitle(preview: TitlePreview): TitleDetail {
     completeness: 'stub',
     externalIds: {},
     credits: null,
+    book: null,
     seasons: [],
   };
 }

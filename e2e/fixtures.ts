@@ -49,6 +49,7 @@ export const DETAIL: TitleDetail = {
       },
     ],
   },
+  book: null,
   seasons: [
     {
       number: 1,
