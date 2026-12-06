@@ -13,12 +13,15 @@ interface Props {
   session?: SessionStore;
 }
 
-/** Sign in, or who is signed in and sign out. Nothing if the website has no Google client. */
+/**
+ * Sign in, or who is signed in and sign out. Nothing if the website has no Google client, nor
+ * until Trackr says whether there is a session: "Sign in" would flash before the account.
+ */
 export function Account({ flow = signInFlow, session = sessionStore }: Props) {
   const current = useSession(session);
-  if (!flow.offered) return null;
+  if (!flow.offered || current.status === 'unknown') return null;
   return current.status === 'signedIn' ? (
-    <AccountMenu user={current.user} onSignOut={flow.signOut} />
+    <AccountMenu user={current.user} flow={flow} />
   ) : (
     <SignIn flow={flow} />
   );
@@ -60,8 +63,8 @@ function SignIn({ flow }: { flow: SignInFlow }) {
   );
 }
 
-function AccountMenu({ user, onSignOut }: { user: SignedInUser; onSignOut: () => void }) {
-  const who = user.name ?? user.email ?? 'you';
+function AccountMenu({ user, flow }: { user: SignedInUser; flow: SignInFlow }) {
+  const status = useSyncExternalStore(flow.subscribe, flow.status);
 
   return (
     <>
@@ -69,21 +72,25 @@ function AccountMenu({ user, onSignOut }: { user: SignedInUser; onSignOut: () =>
         type="button"
         className={styles.avatar}
         popoverTarget="account"
-        aria-label={`Account of ${who}`}
+        aria-label={user.name ? `Account of ${user.name}` : 'Your account'}
       >
         <Avatar user={user} />
       </button>
       <div id="account" popover="auto" className={styles.panel}>
         {user.name && <p className={styles.name}>{user.name}</p>}
-        {user.email && <p className={styles.email}>{user.email}</p>}
         <button
           type="button"
           className={styles.signOut}
+          disabled={status.state === 'busy'}
           // Signing out removes this menu, which closes it.
-          onClick={onSignOut}
+          onClick={() => void flow.signOut()}
         >
           Sign out
         </button>
+        <p role="status" className={styles.status}>
+          {status.state === 'busy' && 'Signing out…'}
+          {status.state === 'error' && status.message}
+        </p>
       </div>
     </>
   );
@@ -103,6 +110,6 @@ function Avatar({ user }: { user: SignedInUser }) {
       />
     );
   }
-  const initial = (user.name ?? user.email ?? '?').trim().charAt(0).toUpperCase();
+  const initial = (user.name ?? '?').trim().charAt(0).toUpperCase();
   return <span aria-hidden="true">{initial}</span>;
 }

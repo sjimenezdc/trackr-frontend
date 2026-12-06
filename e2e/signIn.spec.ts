@@ -1,22 +1,19 @@
 import type { Page } from '@playwright/test';
-import { DETAIL, expect, fakeGoogle, test } from './fixtures';
+import {
+  collectErrors,
+  DETAIL,
+  expect,
+  fakeGoogle,
+  haveSession,
+  SESSION_COOKIE,
+  test,
+} from './fixtures';
 
 test.describe('Sign in', () => {
   let errors: string[];
-  let authorizations: (string | undefined)[];
 
   test.beforeEach(async ({ page }) => {
-    errors = [];
-    authorizations = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/v1/me') {
-        authorizations.push(request.headers()['authorization']);
-      }
-    });
+    errors = collectErrors(page);
     await fakeGoogle(page);
   });
 
@@ -26,28 +23,43 @@ test.describe('Sign in', () => {
     await page.getByRole('button', { name: 'Continue as Ana' }).click();
   }
 
+  const session = async (page: Page) =>
+    (await page.context().cookies()).find(({ name }) => name === SESSION_COOKIE);
+
   test.describe('when Google gives a token that Trackr accepts', () => {
     test.beforeEach(async ({ page }) => {
       await signIn(page);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
     });
 
     test('should show who is signed in', async ({ page }) => {
-      await expect(page.getByRole('button', { name: 'Account of Ana' })).toBeVisible();
       await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toHaveCount(
         0,
       );
     });
 
-    test('should have asked Trackr with the token', async ({ page }) => {
-      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+    test('should have a session cookie that scripts cannot read', async ({ page }) => {
+      expect(await session(page)).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' });
+      expect(await page.evaluate(() => document.cookie)).not.toContain(SESSION_COOKIE);
+    });
 
-      expect(authorizations).toEqual([expect.stringMatching(/^Bearer [\w-]+\.[\w-]+\.fake$/)]);
+    test('should send the token once, to start the session, and never as a header', async ({
+      api,
+    }) => {
+      expect(api.requests.filter((request) => request === '/v1/sessions')).toHaveLength(1);
+      expect(api.authorizations).toEqual([]);
+    });
+
+    test('should keep nothing in storage', async ({ page }) => {
+      expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([
+        0, 0,
+      ]);
     });
 
     test('should show the menu, with no error in the page', async ({ page }) => {
       await page.getByRole('button', { name: 'Account of Ana' }).click();
 
-      await expect(page.getByText('ana@example.com')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
       expect(errors).toEqual([]);
     });
   });
@@ -59,8 +71,42 @@ test.describe('Sign in', () => {
       await page.reload();
     });
 
-    test('should sign in again without a click', async ({ page }) => {
+    test('should still be signed in, without asking Google', async ({ page }) => {
       await expect(page.getByRole('button', { name: 'Account of Ana' })).toBeVisible();
+      expect(await page.evaluate(() => 'fakeGoogle' in window)).toBe(false);
+    });
+
+    test.describe('when Trackr takes a while to say who it is', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.route('**/v1/me', async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          await route.fallback();
+        });
+        await page.reload();
+      });
+
+      test('should show no Sign in meanwhile, then the account', async ({ page }) => {
+        // One look, while Trackr hasn't answered: a check that retries would miss a flash.
+        await page.getByRole('heading', { level: 1 }).waitFor();
+        expect(await page.getByRole('banner').getByRole('button').allTextContents()).not.toContain(
+          'Sign in',
+        );
+        await expect(page.getByRole('button', { name: 'Account of Ana' })).toBeVisible();
+      });
+    });
+  });
+
+  test.describe('when signed in and another tab is opened', () => {
+    test.beforeEach(async ({ page }) => {
+      await signIn(page);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+    });
+
+    test('should be signed in there too', async ({ page }) => {
+      const other = await page.context().newPage();
+      await other.goto('/library');
+
+      await expect(other.getByRole('button', { name: 'Account of Ana' })).toBeVisible();
     });
   });
 
@@ -69,10 +115,12 @@ test.describe('Sign in', () => {
       await signIn(page);
       await page.getByRole('button', { name: 'Account of Ana' }).click();
       await page.getByRole('button', { name: 'Sign out' }).click();
+      await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).waitFor();
     });
 
-    test('should offer to sign in again', async ({ page }) => {
-      await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
+    test('should end the session, and clear its cookie', async ({ page, api }) => {
+      expect(api.sessions.size).toBe(0);
+      expect(await session(page)).toBeUndefined();
     });
 
     test('should stop Google from signing in again without asking', async ({ page }) => {
@@ -86,13 +134,11 @@ test.describe('Sign in', () => {
     test.describe('when the page is reloaded', () => {
       test.beforeEach(async ({ page }) => {
         await page.reload();
-        await page.getByRole('heading', { level: 1 }).waitFor();
+        await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).waitFor();
       });
 
       test('should stay signed out, without asking Google', async ({ page }) => {
-        await expect(
-          page.getByRole('banner').getByRole('button', { name: 'Sign in' }),
-        ).toBeVisible();
+        await expect(page.getByRole('button', { name: /Account of/ })).toHaveCount(0);
         expect(await page.evaluate(() => 'fakeGoogle' in window)).toBe(false);
       });
     });
@@ -132,7 +178,7 @@ test.describe('Sign in', () => {
   test.describe('when nobody ever signed in here', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/');
-      await page.getByRole('heading', { level: 1 }).waitFor();
+      await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).waitFor();
     });
 
     test('should not load Google', async ({ page }) => {
@@ -178,9 +224,9 @@ test.describe('Continue', () => {
 
 test.describe('Library', () => {
   test.describe('when a signed-in user opens it', () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);
-      await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+      await haveSession(page, api);
       await page.goto('/library');
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
     });
@@ -217,9 +263,9 @@ test.describe('Library', () => {
 
 test.describe('Title page', () => {
   test.describe('when a signed-in user changes the status of a title', () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);
-      await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+      await haveSession(page, api);
       await page.goto(`/title/${DETAIL.id}`);
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
       await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
@@ -248,9 +294,9 @@ test.describe('Title page', () => {
 
 test.describe('Episodes', () => {
   test.describe('when a signed-in user checks an episode', () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);
-      await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+      await haveSession(page, api);
       await page.goto(`/title/${DETAIL.id}`);
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
       await page.getByText('Season 1', { exact: true }).click();

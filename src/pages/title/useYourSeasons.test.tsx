@@ -61,10 +61,7 @@ describe('useYourSeasons', () => {
       status,
       headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
     });
-  const token = () => {
-    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-    return `${part({})}.${part({ sub: '1', exp: NOW / 1000 + 3600 })}.sig`;
-  };
+  const person = { id: '1', name: 'Ana', picture: null };
   const sent = (method: string, path: string) =>
     fetch.mock.calls
       .filter(([url, init]) => url === path && (init?.method ?? 'GET') === method)
@@ -80,7 +77,7 @@ describe('useYourSeasons', () => {
 
   async function open(title: TitleDetail = series, signedIn = true): Promise<void> {
     vi.mocked(getTitle).mockResolvedValue(title);
-    if (signedIn) session.signIn(token());
+    if (signedIn) session.signIn(person);
     const router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
       initialEntries: [`/title/${title.id}`],
     });

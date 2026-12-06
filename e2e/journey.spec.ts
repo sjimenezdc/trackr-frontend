@@ -1,15 +1,11 @@
 import type { Page } from '@playwright/test';
-import { DETAIL, expect, test } from './fixtures';
+import { collectErrors, DETAIL, expect, test } from './fixtures';
 
 test.describe('Journey', () => {
   let errors: string[];
 
   test.beforeEach(({ page }) => {
-    errors = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
-    page.on('pageerror', (error) => errors.push(error.message));
+    errors = collectErrors(page);
   });
 
   test.afterEach(() => {
@@ -34,7 +30,7 @@ test.describe('Journey', () => {
 
       test('should ask once', async ({ page, api }) => {
         await expect(page.getByRole('status')).toHaveText('20 titles');
-        expect(api.requests).toEqual(['/v1/search?q=title']);
+        expect(api.searches()).toEqual(['/v1/search?q=title']);
       });
 
       test('should show the covers', async ({ page }) => {
@@ -90,7 +86,7 @@ test.describe('Journey', () => {
         await page.keyboard.type('tle', { delay: 30 });
 
         await expect(page).toHaveURL('/search?q=title');
-        await expect.poll(() => api.requests).toEqual(['/v1/search?q=ti', '/v1/search?q=title']);
+        await expect.poll(() => api.searches()).toEqual(['/v1/search?q=ti', '/v1/search?q=title']);
       });
     });
 
@@ -139,7 +135,7 @@ test.describe('Journey', () => {
         await expect(page).toHaveURL('/search?q=title');
         expect(scrolled).toBeGreaterThan(200);
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
-        expect(api.requests.filter((request) => request.includes('search'))).toHaveLength(1);
+        expect(api.searches()).toHaveLength(1);
       });
 
       test('should open a season', async ({ page }) => {

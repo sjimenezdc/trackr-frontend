@@ -1,51 +1,49 @@
 import { ApiError } from '../api/client';
 import type { GoogleSignIn } from '../lib/google';
 import { GoogleUnavailableError } from '../lib/google';
-import { createSessionStore, type SessionStore } from '../lib/session';
-import { createSignInFlow, SIGNED_IN_BEFORE_KEY, type SignInFlow } from './signInFlow';
+import { createSessionStore, type SessionStore, type SignedInUser } from '../lib/session';
+import { createSignInFlow, type SessionApi, type SignInFlow } from './signInFlow';
 
 describe('signInFlow', () => {
-  const NOW = Date.parse('2026-12-05T12:00:00Z');
+  const ana: SignedInUser = { id: 'a1', name: 'Ana', picture: null };
+  const bea: SignedInUser = { id: 'b2', name: 'Bea', picture: null };
   let google: { [K in keyof GoogleSignIn]: ReturnType<typeof vi.fn> };
   let session: SessionStore;
-  let verify: ReturnType<typeof vi.fn<(token: string) => Promise<void>>>;
+  let api: { [K in keyof SessionApi]: ReturnType<typeof vi.fn> };
   let flow: SignInFlow;
-  let listener: ReturnType<typeof vi.fn<() => void>>;
-
-  /** An ID token like Google's. */
-  function token(payload: object = {}): string {
-    const part = (value: object) =>
-      btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return `${part({ alg: 'RS256' })}.${part({ sub: '1', name: 'Ana', exp: NOW / 1000 + 3600, ...payload })}.sig`;
-  }
 
   function create(withGoogle = true): SignInFlow {
     return createSignInFlow({
       google: withGoogle ? (google as unknown as GoogleSignIn) : null,
       session,
-      verify,
-      storage: localStorage,
+      api: api as unknown as SessionApi,
     });
   }
 
+  /** A call that answers when told to. */
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<T>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    return { promise, resolve, reject };
+  }
+
   beforeEach(() => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-    localStorage.clear();
     google = {
       ready: vi.fn(async () => {}),
       renderButton: vi.fn(),
-      prompt: vi.fn(),
       disableAutoSelect: vi.fn(),
     };
-    session = createSessionStore();
-    verify = vi.fn<(token: string) => Promise<void>>(async () => {});
+    session = createSessionStore({ status: 'unknown' });
+    api = {
+      start: vi.fn(async () => ana),
+      current: vi.fn(async () => ana),
+      end: vi.fn(async () => {}),
+    };
     flow = create();
-    listener = vi.fn<() => void>();
-    flow.subscribe(listener);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   describe('createSignInFlow', () => {
@@ -75,13 +73,8 @@ describe('signInFlow', () => {
         google.ready.mockRejectedValue(new GoogleUnavailableError('blocked'));
       });
 
-      it('should say it is not', async () => {
+      it('should say it is not, and explain', async () => {
         expect(await flow.open()).toBe(false);
-      });
-
-      it('should explain', async () => {
-        await flow.open();
-
         expect(flow.status()).toEqual({
           state: 'error',
           message:
@@ -127,36 +120,104 @@ describe('signInFlow', () => {
     });
   });
 
+  describe('start', () => {
+    describe('when this browser has a session', () => {
+      it('should ask Trackr who it is, and be signed in as them', async () => {
+        await flow.start();
+
+        expect(api.current).toHaveBeenCalledTimes(1);
+        expect(session.get()).toEqual({ status: 'signedIn', user: ana });
+      });
+
+      it('should not load Google: nobody asked to sign in', async () => {
+        await flow.start();
+
+        expect(google.ready).not.toHaveBeenCalled();
+      });
+    });
+
+    describe.each([
+      ['there is no session', new ApiError(401)],
+      ['Trackr fails', new ApiError(500)],
+      ['there is no connection', new ApiError(null)],
+    ])('when %s', (_label, error) => {
+      beforeEach(() => {
+        api.current.mockRejectedValue(error);
+      });
+
+      it('should be signed out, quietly', async () => {
+        await flow.start();
+
+        expect([session.get(), flow.status()]).toEqual([
+          { status: 'signedOut' },
+          { state: 'idle' },
+        ]);
+      });
+    });
+
+    describe('when someone signs in before Trackr answers', () => {
+      let current: ReturnType<typeof deferred<SignedInUser>>;
+      let started: Promise<void>;
+
+      beforeEach(async () => {
+        current = deferred<SignedInUser>();
+        api.current.mockReturnValue(current.promise);
+        api.start.mockResolvedValue(bea);
+        started = flow.start();
+        await flow.receive('google-token');
+        current.reject(new ApiError(401));
+        await started;
+      });
+
+      it('should keep them signed in', () => {
+        expect(session.get()).toEqual({ status: 'signedIn', user: bea });
+      });
+    });
+
+    describe('when someone signs in before Trackr says who the old session was', () => {
+      beforeEach(async () => {
+        const current = deferred<SignedInUser>();
+        api.current.mockReturnValue(current.promise);
+        api.start.mockResolvedValue(bea);
+        const started = flow.start();
+        await flow.receive('google-token');
+        current.resolve(ana);
+        await started;
+      });
+
+      it('should keep who signed in last', () => {
+        expect(session.get()).toEqual({ status: 'signedIn', user: bea });
+      });
+    });
+  });
+
   describe('receive', () => {
     describe('when Trackr accepts the token', () => {
-      it('should check it with Trackr, then sign in', async () => {
-        await flow.receive(token());
+      it('should start a session with it, and be signed in as who Trackr says', async () => {
+        await flow.receive('google-token');
 
-        expect(verify).toHaveBeenCalledWith(token());
-        expect(session.get()).toMatchObject({ status: 'signedIn', user: { name: 'Ana' } });
+        expect(api.start).toHaveBeenCalledWith('google-token');
+        expect([session.get(), flow.status()]).toEqual([
+          { status: 'signedIn', user: ana },
+          { state: 'idle' },
+        ]);
       });
 
-      it('should be idle again', async () => {
-        await flow.receive(token());
+      it('should keep nothing in the browser: the cookie is the session', async () => {
+        await flow.receive('google-token');
 
-        expect(flow.status()).toEqual({ state: 'idle' });
-      });
-
-      it('should remember that this browser signed in, without the token', async () => {
-        await flow.receive(token());
-
-        expect([localStorage.getItem(SIGNED_IN_BEFORE_KEY), localStorage.length]).toEqual(['1', 1]);
+        expect([localStorage.length, sessionStorage.length]).toEqual([0, 0]);
       });
     });
 
     describe('when Trackr is still checking', () => {
       beforeEach(() => {
-        verify.mockReturnValue(new Promise(() => {}));
-        void flow.receive(token());
+        api.start.mockReturnValue(new Promise(() => {}));
+        void flow.receive('google-token');
       });
 
       it('should be busy, and not signed in yet', () => {
-        expect([flow.status(), session.get().status]).toEqual([{ state: 'busy' }, 'signedOut']);
+        expect([flow.status(), session.get().status]).toEqual([{ state: 'busy' }, 'unknown']);
       });
     });
 
@@ -171,62 +232,42 @@ describe('signInFlow', () => {
       ['something else fails', new Error('bug'), "Couldn't reach Trackr. Try again."],
     ])('when %s', (_label, error, message) => {
       beforeEach(() => {
-        verify.mockRejectedValue(error);
+        session.signOut();
+        api.start.mockRejectedValue(error);
       });
 
       it('should stay signed out, and explain', async () => {
-        await flow.receive(token());
+        await flow.receive('google-token');
 
         expect([session.get().status, flow.status()]).toEqual([
           'signedOut',
           { state: 'error', message },
         ]);
       });
-
-      it('should not remember a sign-in', async () => {
-        await flow.receive(token());
-
-        expect(localStorage.getItem(SIGNED_IN_BEFORE_KEY)).toBeNull();
-      });
-    });
-
-    describe('when Trackr accepts a token the session can not use', () => {
-      it('should stay signed out, and explain', async () => {
-        await flow.receive('not-a-token');
-
-        expect([session.get().status, flow.status()]).toEqual([
-          'signedOut',
-          { state: 'error', message: "Google's answer couldn't be used. Try again." },
-        ]);
-      });
     });
 
     describe('when a newer token arrives before Trackr answers the first', () => {
-      let first: (value: void) => void;
-      let firstDone: Promise<void>;
-
       beforeEach(async () => {
-        verify.mockImplementationOnce(() => new Promise((resolve) => (first = resolve)));
-        firstDone = flow.receive(token({ name: 'Old' }));
-        await flow.receive(token({ name: 'New' }));
-        first();
+        const first = deferred<SignedInUser>();
+        api.start.mockReturnValueOnce(first.promise).mockResolvedValueOnce(bea);
+        const firstDone = flow.receive('old');
+        await flow.receive('new');
+        first.resolve(ana);
         await firstDone;
       });
 
       it('should keep the newer one', () => {
-        expect(session.get()).toMatchObject({ user: { name: 'New' } });
+        expect(session.get()).toEqual({ status: 'signedIn', user: bea });
       });
     });
 
     describe('when an older token fails after a newer one signed in', () => {
-      let reject: (error: Error) => void;
-      let olderDone: Promise<void>;
-
       beforeEach(async () => {
-        verify.mockImplementationOnce(() => new Promise((_, fail) => (reject = fail)));
-        olderDone = flow.receive(token({ name: 'Old' }));
-        await flow.receive(token({ name: 'New' }));
-        reject(new ApiError(401));
+        const first = deferred<SignedInUser>();
+        api.start.mockReturnValueOnce(first.promise).mockResolvedValueOnce(bea);
+        const olderDone = flow.receive('old');
+        await flow.receive('new');
+        first.reject(new ApiError(401));
         await olderDone;
       });
 
@@ -244,128 +285,72 @@ describe('signInFlow', () => {
       });
 
       it('should tell the listeners: busy, then idle', async () => {
-        await flow.receive(token());
+        await flow.receive('google-token');
 
         expect(seen).toEqual(['busy', 'idle']);
-      });
-    });
-
-    describe('when storage is blocked', () => {
-      beforeEach(() => {
-        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-          throw new DOMException('Blocked', 'SecurityError');
-        });
-      });
-
-      it('should still sign in', async () => {
-        await flow.receive(token());
-
-        expect(session.get().status).toBe('signedIn');
-      });
-    });
-  });
-
-  describe('resume', () => {
-    describe('when this browser signed in before', () => {
-      beforeEach(() => {
-        localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1');
-      });
-
-      it('should ask Google, which can sign in again without a click', async () => {
-        await flow.resume();
-
-        expect(google.prompt).toHaveBeenCalledTimes(1);
-      });
-    });
-
-    describe('when it never did', () => {
-      it('should not load Google, so nobody is asked', async () => {
-        await flow.resume();
-
-        expect([google.ready.mock.calls.length, google.prompt.mock.calls.length]).toEqual([0, 0]);
-      });
-    });
-
-    describe('when Google is unavailable', () => {
-      beforeEach(() => {
-        localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1');
-        google.ready.mockRejectedValue(new GoogleUnavailableError('blocked'));
-      });
-
-      it('should say nothing: nobody asked for it', async () => {
-        await flow.resume();
-
-        expect(flow.status()).toEqual({ state: 'idle' });
-      });
-    });
-
-    describe('when storage is blocked', () => {
-      beforeEach(() => {
-        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-          throw new DOMException('Blocked', 'SecurityError');
-        });
-      });
-
-      it('should not ask Google', async () => {
-        await flow.resume();
-
-        expect(google.prompt).not.toHaveBeenCalled();
-      });
-    });
-
-    describe('when there is no Google client', () => {
-      beforeEach(() => {
-        localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1');
-        flow = create(false);
-      });
-
-      it('should do nothing', async () => {
-        await flow.resume();
-
-        expect(google.ready).not.toHaveBeenCalled();
       });
     });
   });
 
   describe('signOut', () => {
-    describe('when someone is signed in', () => {
+    beforeEach(async () => {
+      await flow.receive('google-token');
+    });
+
+    describe('when Trackr ends the session', () => {
       beforeEach(async () => {
-        await flow.receive(token());
+        await flow.signOut();
       });
 
-      it('should end the session', () => {
-        flow.signOut();
-
-        expect(session.get().status).toBe('signedOut');
+      it('should end it with Trackr, and be signed out', () => {
+        expect(api.end).toHaveBeenCalledTimes(1);
+        expect([session.get(), flow.status()]).toEqual([
+          { status: 'signedOut' },
+          { state: 'idle' },
+        ]);
       });
 
       it('should stop Google from signing in again without asking', () => {
-        flow.signOut();
-
         expect(google.disableAutoSelect).toHaveBeenCalledTimes(1);
-      });
-
-      it('should forget that this browser signed in', () => {
-        flow.signOut();
-
-        expect(localStorage.getItem(SIGNED_IN_BEFORE_KEY)).toBeNull();
       });
     });
 
-    describe('when an answer from Trackr arrives after it', () => {
-      let resolve: (value: void) => void;
-      let pending: Promise<void>;
-
+    describe('when Trackr has not answered yet', () => {
       beforeEach(() => {
-        verify.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
-        pending = flow.receive(token());
-        flow.signOut();
-        resolve();
+        api.end.mockReturnValue(new Promise(() => {}));
+        void flow.signOut();
       });
 
-      it('should stay signed out', async () => {
-        await pending;
+      it('should be busy, and still signed in', () => {
+        expect([flow.status(), session.get().status]).toEqual([{ state: 'busy' }, 'signedIn']);
+      });
+    });
 
+    describe('when Trackr cannot be reached', () => {
+      beforeEach(async () => {
+        api.end.mockRejectedValue(new ApiError(null));
+        await flow.signOut();
+      });
+
+      it('should stay signed in, as the cookie still is, and explain', () => {
+        expect([session.get().status, flow.status()]).toEqual([
+          'signedIn',
+          { state: 'error', message: "Couldn't sign out. Try again." },
+        ]);
+      });
+    });
+
+    describe('when a sign-in answer from Trackr arrives after it', () => {
+      beforeEach(async () => {
+        const late = deferred<SignedInUser>();
+        api.start.mockReturnValueOnce(late.promise);
+        const pending = flow.receive('google-token');
+        await flow.signOut();
+        late.resolve(bea);
+        await pending;
+      });
+
+      it('should stay signed out', () => {
         expect([session.get().status, flow.status()]).toEqual(['signedOut', { state: 'idle' }]);
       });
     });

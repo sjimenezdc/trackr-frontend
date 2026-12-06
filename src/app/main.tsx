@@ -19,5 +19,5 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-// Signs in again without a click, if this browser signed in before (.context/sign-in.md, D1).
-void signInFlow.resume();
+// Asks Trackr whether this browser has a session: the cookie keeps you signed in across reloads.
+void signInFlow.start();

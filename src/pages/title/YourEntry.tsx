@@ -17,14 +17,7 @@ export function YourEntry({ titleId, version = 0 }: Props) {
   const { session } = useCurrentSession();
   if (session.status !== 'signedIn') return null;
   // Another user, or another title, starts again.
-  return (
-    <Entry
-      key={`${titleId} ${session.token}`}
-      titleId={titleId}
-      token={session.token}
-      version={version}
-    />
-  );
+  return <Entry key={`${titleId} ${session.user.id}`} titleId={titleId} version={version} />;
 }
 
 interface Saved {
@@ -36,8 +29,8 @@ interface Saved {
   error: string | null;
 }
 
-function Entry({ titleId, token, version }: { titleId: string; token: string; version: number }) {
-  const loaded = useAsync(`${version}`, (signal) => getEntry(token, titleId, signal));
+function Entry({ titleId, version }: { titleId: string; version: number }) {
+  const loaded = useAsync(`${version}`, (signal) => getEntry(titleId, signal));
   const [saved, setSaved] = useState<Saved>({ saving: false, error: null, version });
   // While it loads again, what was there stays. Kept during the render, as useAsync does.
   const [last, setLast] = useState<{ version: number; entry: LibraryEntry | null } | null>(null);
@@ -71,11 +64,11 @@ function Entry({ titleId, token, version }: { titleId: string; token: string; ve
     setSaved({ entry, saving: true, error: null, version });
     try {
       if (status === null) {
-        await deleteEntry(token, titleId);
+        await deleteEntry(titleId);
         setSaved({ entry: null, saving: false, error: null, version });
       } else {
         // PUT replaces the entry: what it has besides the status is sent back as it is.
-        const next = await setEntry(token, titleId, {
+        const next = await setEntry(titleId, {
           status,
           startedOn: entry?.startedOn ?? null,
           finishedOn: entry?.finishedOn ?? null,

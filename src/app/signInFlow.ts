@@ -1,17 +1,21 @@
 import { ApiError } from '../api/client';
 import type { ButtonOptions, GoogleSignIn } from '../lib/google';
-import type { SessionStore } from '../lib/session';
-
-/**
- * Says that someone signed in from this browser before, so that on the next visit Google is asked
- * to sign them in again without a click. No token or personal data: only `1`.
- */
-export const SIGNED_IN_BEFORE_KEY = 'trackr-signed-in-before';
+import type { SessionStore, SignedInUser } from '../lib/session';
 
 export type SignInStatus =
   | { readonly state: 'idle' }
   | { readonly state: 'busy' }
   | { readonly state: 'error'; readonly message: string };
+
+/** Trackr's sessions: a cookie that the browser keeps, and that scripts can't read. */
+export interface SessionApi {
+  /** Starts a session with Google's ID token. Rejects with ApiError 401 if Trackr refuses it. */
+  start(idToken: string): Promise<SignedInUser>;
+  /** Who this browser's session belongs to. Rejects with ApiError 401 if there is none. */
+  current(): Promise<SignedInUser>;
+  /** Ends this browser's session. */
+  end(): Promise<void>;
+}
 
 export interface SignInFlow {
   /** False if the website has no Google client: then sign-in is not shown at all. */
@@ -21,33 +25,27 @@ export interface SignInFlow {
   /** Loads Google, to draw its button. False if it can't be loaded; the status says why. */
   open(): Promise<boolean>;
   renderButton(parent: HTMLElement, options?: ButtonOptions): void;
-  /** A token from Google: Trackr checks it, and only then is the user signed in. */
+  /** A token from Google: Trackr starts a session with it, and only then is the user signed in. */
   receive(token: string): Promise<void>;
-  /** On start: signs in again without a click, if this browser signed in before. */
-  resume(): Promise<void>;
-  signOut(): void;
+  /** On start: asks Trackr whether this browser has a session. */
+  start(): Promise<void>;
+  /** Ends the session with Trackr, and only then is the user signed out. */
+  signOut(): Promise<void>;
 }
 
 export interface SignInFlowOptions {
   google: GoogleSignIn | null;
   session: SessionStore;
-  /** Rejects if Trackr doesn't accept the token. */
-  verify: (token: string) => Promise<unknown>;
-  storage: Storage;
+  api: SessionApi;
 }
 
 const IDLE: SignInStatus = { state: 'idle' };
 const BUSY: SignInStatus = { state: 'busy' };
 
-export function createSignInFlow({
-  google,
-  session,
-  verify,
-  storage,
-}: SignInFlowOptions): SignInFlow {
+export function createSignInFlow({ google, session, api }: SignInFlowOptions): SignInFlow {
   const listeners = new Set<() => void>();
   let status: SignInStatus = IDLE;
-  // Each token, and each sign-out, starts a new attempt: an older answer can't overwrite it.
+  // Each start, token and sign-out is a new attempt: an older answer can't overwrite it.
   let attempt = 0;
 
   const set = (next: SignInStatus): void => {
@@ -85,8 +83,9 @@ export function createSignInFlow({
     async receive(token) {
       const mine = ++attempt;
       set(BUSY);
+      let user: SignedInUser;
       try {
-        await verify(token);
+        user = await api.start(token);
       } catch (error) {
         if (mine !== attempt) return;
         fail(
@@ -97,48 +96,34 @@ export function createSignInFlow({
         return;
       }
       if (mine !== attempt) return;
-      if (!session.signIn(token)) {
-        fail("Google's answer couldn't be used. Try again.");
-        return;
-      }
-      write(storage, '1');
+      session.signIn(user);
       set(IDLE);
     },
 
-    async resume() {
-      if (!google || read(storage) !== '1') return;
+    async start() {
+      const mine = ++attempt;
       try {
-        await google.ready();
-        google.prompt();
+        const user = await api.current();
+        if (mine === attempt) session.signIn(user);
       } catch {
-        // Nobody asked to sign in: the button says it when they do.
+        // No session, or Trackr can't say: signed out, and "Sign in" is there to try.
+        if (mine === attempt) session.signOut();
       }
     },
 
-    signOut() {
-      attempt++;
+    async signOut() {
+      const mine = ++attempt;
+      set(BUSY);
+      try {
+        await api.end();
+      } catch {
+        if (mine === attempt) fail("Couldn't sign out. Try again.");
+        return;
+      }
+      if (mine !== attempt) return;
       session.signOut();
       google?.disableAutoSelect();
-      write(storage, null);
-      if (status !== IDLE) set(IDLE);
+      set(IDLE);
     },
   };
-}
-
-// Storage can throw: blocked cookies, private windows. Then the next visit starts signed out.
-function read(storage: Storage): string | null {
-  try {
-    return storage.getItem(SIGNED_IN_BEFORE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function write(storage: Storage, value: '1' | null): void {
-  try {
-    if (value === null) storage.removeItem(SIGNED_IN_BEFORE_KEY);
-    else storage.setItem(SIGNED_IN_BEFORE_KEY, value);
-  } catch {
-    // Nothing to do.
-  }
 }

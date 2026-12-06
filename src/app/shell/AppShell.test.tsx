@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { App } from '../App';
 import { routes, withShell } from '../routes';
+import { sessionStore } from '../sessionStore';
 import { themeStore } from '../themeStore';
 
 describe('AppShell', () => {
@@ -23,6 +24,8 @@ describe('AppShell', () => {
 
   beforeEach(() => {
     user = userEvent.setup();
+    // As when Trackr has said that this browser has no session.
+    sessionStore.signOut();
   });
 
   describe('TabNav', () => {

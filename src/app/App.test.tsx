@@ -3,8 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, Link, type RouteObject } from 'react-router';
 import { App } from './App';
 import { routes, withShell } from './routes';
+import { sessionStore } from './sessionStore';
 
 describe('App', () => {
+  beforeEach(() => {
+    // As when Trackr has said that this browser has no session.
+    sessionStore.signOut();
+  });
+
   const open = (path: string, pages: RouteObject[] = routes) => {
     render(<App router={createMemoryRouter(pages, { initialEntries: [path] })} />);
   };

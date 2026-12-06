@@ -8,6 +8,7 @@ export type Credits = NonNullable<components['schemas']['Credits']>;
 export type Season = components['schemas']['Season'];
 export type Episode = components['schemas']['Episode'];
 export type Problem = components['schemas']['Problem'];
+export type Me = components['schemas']['Me'];
 export type ContinueItem = components['schemas']['ContinueItem'];
 export type EntryStatus = components['schemas']['EntryStatus'];
 export type LibraryItem = components['schemas']['LibraryItem'];

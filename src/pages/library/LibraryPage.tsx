@@ -20,6 +20,15 @@ export function LibraryPage() {
   const wanted = params.get('status');
   const status = isEntryStatus(wanted) ? wanted : null;
 
+  if (session.status === 'unknown') {
+    return (
+      <>
+        <PageTitle>Library</PageTitle>
+        <LibraryListSkeleton />
+      </>
+    );
+  }
+
   if (session.status !== 'signedIn') {
     return (
       <>
@@ -48,13 +57,13 @@ export function LibraryPage() {
         value={status}
         onChange={(next) => setParams(next === null ? {} : { status: next }, { replace: true })}
       />
-      <Entries token={session.token} status={status} />
+      <Entries userId={session.user.id} status={status} />
     </>
   );
 }
 
-function Entries({ token, status }: { token: string; status: EntryStatus | null }) {
-  const entries = useEntries(token, status);
+function Entries({ userId, status }: { userId: string; status: EntryStatus | null }) {
+  const entries = useEntries(userId, status);
 
   if (entries.first.status === 'error') {
     return (
@@ -120,12 +129,10 @@ interface More {
 }
 
 /** The first page of the list, and those that "Load more" adds to it. */
-function useEntries(token: string, status: EntryStatus | null) {
+function useEntries(userId: string, status: EntryStatus | null) {
   // Another user, or another status, is another list: nothing of the old one is kept.
-  const key = `${status ?? 'all'} ${token}`;
-  const first = useAsync(key, (signal) =>
-    listEntries(token, { status: status ?? undefined, signal }),
-  );
+  const key = `${status ?? 'all'} ${userId}`;
+  const first = useAsync(key, (signal) => listEntries({ status: status ?? undefined, signal }));
   const [more, setMore] = useState<More>({ key, pages: [], state: 'idle' });
   const current: More = more.key === key ? more : { key, pages: [], state: 'idle' };
   const loading = useRef<AbortController | null>(null);
@@ -142,7 +149,7 @@ function useEntries(token: string, status: EntryStatus | null) {
     loading.current = controller;
     setMore({ ...current, state: 'loading' });
     try {
-      const page = await listEntries(token, {
+      const page = await listEntries({
         status: status ?? undefined,
         cursor,
         signal: controller.signal,

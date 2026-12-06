@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { LibraryEntry } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
@@ -22,11 +22,8 @@ describe('YourEntry', () => {
     createdAt: '2026-01-02T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
   };
-  /** Valid for `seconds`, of which the last minute already counts as expired. */
-  const token = (sub = '1', seconds = 3600) => {
-    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-    return `${part({})}.${part({ sub, exp: NOW / 1000 + seconds })}.sig`;
-  };
+  /** Who Trackr says is signed in. */
+  const person = (id = '1') => ({ id, name: 'Ana', picture: null });
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -35,8 +32,8 @@ describe('YourEntry', () => {
   const select = () => screen.getByRole('combobox', { name: 'On my list' });
   const calls = (method: string) =>
     fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
-  const show = (signedIn = true, seconds = 3600) => {
-    if (signedIn) session.signIn(token('1', seconds));
+  const show = (signedIn = true) => {
+    if (signedIn) session.signIn(person());
     render(
       <SessionContext value={{ store: session, signInOffered: true }}>
         <YourEntry titleId="bb" />
@@ -61,6 +58,18 @@ describe('YourEntry', () => {
   });
 
   describe('YourEntry', () => {
+    describe('when it is not known yet whether someone is signed in', () => {
+      beforeEach(() => {
+        session = createSessionStore({ status: 'unknown' });
+        show(false);
+      });
+
+      it('should show nothing, and ask nothing', () => {
+        expect(screen.queryByRole('combobox')).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
     describe('when nobody is signed in', () => {
       beforeEach(() => {
         show(false);
@@ -78,9 +87,9 @@ describe('YourEntry', () => {
         await screen.findByRole('combobox');
       });
 
-      it('should ask for the entry, with the token', () => {
+      it('should ask for the entry, with no token: the browser sends the cookie', () => {
         expect(fetch).toHaveBeenCalledWith('/v1/me/entries/bb', {
-          headers: { accept: 'application/json', authorization: `Bearer ${token()}` },
+          headers: { accept: 'application/json' },
           signal: expect.any(AbortSignal),
         });
       });
@@ -246,24 +255,6 @@ describe('YourEntry', () => {
       });
     });
 
-    describe('when the session expires while it is shown', () => {
-      beforeEach(async () => {
-        // Expires one real second from now: the clock that is faked here is only the date.
-        show(true, 61);
-        await screen.findByRole('combobox');
-        await waitFor(
-          () => {
-            if (screen.queryByRole('combobox')) throw new Error('still shown');
-          },
-          { timeout: 3000 },
-        );
-      });
-
-      it('should show nothing, and ask nothing more', () => {
-        expect(calls('GET')).toHaveLength(1);
-      });
-    });
-
     describe('when another user signs in', () => {
       beforeEach(async () => {
         answers.GET = [json({ entry: saved }), json({})];
@@ -271,7 +262,7 @@ describe('YourEntry', () => {
         await screen.findByRole('combobox');
         act(() => {
           session.signOut();
-          session.signIn(token('2'));
+          session.signIn(person('2'));
         });
         await screen.findByDisplayValue('Not on my list');
       });

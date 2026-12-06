@@ -27,25 +27,25 @@ export function useYourSeasons(
   isSeries: boolean,
 ): { progress?: SeasonsProgress; version: number } {
   const { session } = useCurrentSession();
-  const token = session.status === 'signedIn' ? session.token : null;
-  const key = token !== null && isSeries ? `${titleId} ${token}` : null;
-  const loaded = useAsync(key, (signal) => getProgress(token!, titleId, signal));
+  const userId = session.status === 'signedIn' ? session.user.id : null;
+  const key = userId !== null && isSeries ? `${titleId} ${userId}` : null;
+  const loaded = useAsync(key, (signal) => getProgress(titleId, signal));
   const [changes, setChanges] = useState<Changes>({ key, saving: false, error: null, version: 0 });
   // Another user or series starts again; the version only goes up, so nothing is missed.
   const current: Changes =
     changes.key === key ? changes : { key, saving: false, error: null, version: changes.version };
 
   const data = current.data ?? (loaded.status === 'success' ? loaded.data : undefined);
-  if (token === null || key === null || data === undefined) {
+  if (key === null || data === undefined) {
     return { version: current.version };
   }
 
   const change = async (selection: EpisodeSelection, watched: boolean) => {
     setChanges({ ...current, data, saving: true, error: null });
     try {
-      await (watched ? markWatched : unmarkWatched)(token, titleId, selection);
+      await (watched ? markWatched : unmarkWatched)(titleId, selection);
       // The API answers 204: what it did, and what it changed with it, is loaded again.
-      const next = await getProgress(token, titleId);
+      const next = await getProgress(titleId);
       setChanges((latest) =>
         latest.key === key
           ? { key, data: next, saving: false, error: null, version: latest.version + 1 }

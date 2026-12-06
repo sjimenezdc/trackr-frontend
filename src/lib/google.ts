@@ -21,8 +21,6 @@ export interface GoogleSignIn {
   ready(): Promise<void>;
   /** Draws Google's sign-in button in `parent`. Only after `ready`. */
   renderButton(parent: HTMLElement, options?: ButtonOptions): void;
-  /** Asks Google for a token, without a click if it can (One Tap). Only after `ready`. */
-  prompt(): void;
   /** After signing out: Google must not sign the user in again without asking. */
   disableAutoSelect(): void;
 }
@@ -93,9 +91,6 @@ export function createGoogleSignIn(
         text: 'signin_with',
         ...options,
       });
-    },
-    prompt() {
-      ready().prompt();
     },
     disableAutoSelect() {
       client?.disableAutoSelect();

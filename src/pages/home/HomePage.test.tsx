@@ -12,11 +12,8 @@ describe('HomePage', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
   let session: SessionStore;
 
-  /** An ID token like Google's, valid for an hour. */
-  const token = (sub = '1') => {
-    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-    return `${part({})}.${part({ sub, name: 'Ana', exp: NOW / 1000 + 3600 })}.sig`;
-  };
+  /** Who Trackr says is signed in. */
+  const person = (id = '1') => ({ id, name: 'Ana', picture: null });
   const series = (id: string, name: string) => ({
     title: {
       id,
@@ -93,6 +90,19 @@ describe('HomePage', () => {
   });
 
   describe('Continue', () => {
+    describe('when it is not known yet whether someone is signed in', () => {
+      beforeEach(() => {
+        session = createSessionStore({ status: 'unknown' });
+        open();
+      });
+
+      it('should be loading: no Sign in flashes, and nothing is asked', () => {
+        expect(screen.getByTestId('continue-skeleton')).toBeInTheDocument();
+        expect(continueSection().queryByRole('button', { name: 'Sign in' })).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
     describe('when nobody is signed in', () => {
       beforeEach(() => {
         open();
@@ -128,14 +138,14 @@ describe('HomePage', () => {
     describe('when someone is signed in', () => {
       beforeEach(async () => {
         answer(200, { items: [series('bb', 'Breaking Bad'), series('sev', 'Severance')] });
-        session.signIn(token());
+        session.signIn(person());
         open();
         await continueSection().findAllByRole('article');
       });
 
-      it('should ask for their series, with their token', () => {
+      it('should ask for their series, with no token: the browser sends the cookie', () => {
         expect(fetch).toHaveBeenCalledWith('/v1/me/continue', {
-          headers: { accept: 'application/json', authorization: `Bearer ${token()}` },
+          headers: { accept: 'application/json' },
           signal: expect.any(AbortSignal),
         });
       });
@@ -163,7 +173,7 @@ describe('HomePage', () => {
     describe('when their series are loading', () => {
       beforeEach(() => {
         fetch.mockReturnValue(new Promise(() => {}));
-        session.signIn(token());
+        session.signIn(person());
         open();
       });
 
@@ -175,7 +185,7 @@ describe('HomePage', () => {
     describe('when they have nothing to continue', () => {
       beforeEach(() => {
         answer(200, { items: [] });
-        session.signIn(token());
+        session.signIn(person());
         open();
       });
 
@@ -187,7 +197,7 @@ describe('HomePage', () => {
     describe('when the API fails', () => {
       beforeEach(() => {
         answer(500, { title: 'Internal Server Error', status: 500 });
-        session.signIn(token());
+        session.signIn(person());
         open();
       });
 
@@ -202,7 +212,7 @@ describe('HomePage', () => {
     describe('when the API fails and then works', () => {
       beforeEach(async () => {
         answer(500, { title: 'Internal Server Error', status: 500 });
-        session.signIn(token());
+        session.signIn(person());
         open();
         await continueSection().findByRole('alert');
         answer(200, { items: [series('bb', 'Breaking Bad')] });
@@ -217,13 +227,13 @@ describe('HomePage', () => {
     describe('when another user signs in after the first', () => {
       beforeEach(async () => {
         answer(200, { items: [series('bb', 'Breaking Bad')] });
-        session.signIn(token('1'));
+        session.signIn(person('1'));
         open();
         await continueSection().findByRole('article');
         answer(200, { items: [] });
         act(() => {
           session.signOut();
-          session.signIn(token('2'));
+          session.signIn(person('2'));
         });
       });
 

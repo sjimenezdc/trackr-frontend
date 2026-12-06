@@ -21,10 +21,12 @@ export class ApiError extends Error {
 
 export type Query = Record<string, string | number | undefined>;
 
+/**
+ * Who is signed in goes with every request as the session cookie, which the browser sends to its
+ * own origin: nothing here adds it.
+ */
 export interface RequestOptions {
   signal?: AbortSignal;
-  /** The signed-in user's ID token. Never logged or put in a URL. */
-  token?: string;
 }
 
 /**
@@ -32,7 +34,16 @@ export interface RequestOptions {
  * aborted, as that isn't a failure.
  */
 export function getJson<T>(path: string, query: Query, options: RequestOptions = {}): Promise<T> {
-  return send<T>(withQuery(path, query), { headers: headers(options.token) }, options.signal);
+  return send<T>(withQuery(path, query), { headers: HEADERS }, options.signal);
+}
+
+/** POSTs a JSON body. Returns as putJson, and throws as getJson. */
+export function postJson<T = undefined>(
+  path: string,
+  body: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  return write<T>('POST', path, body, options);
 }
 
 /** PUTs a JSON body. Returns the answer, or undefined if there is none (204). Throws as getJson. */
@@ -58,26 +69,24 @@ export function deleteJson<T = undefined>(
 }
 
 function write<T>(
-  method: 'PUT' | 'DELETE',
+  method: 'POST' | 'PUT' | 'DELETE',
   path: string,
   body: unknown,
-  { signal, token }: RequestOptions,
+  { signal }: RequestOptions,
 ): Promise<T> {
   const withBody = body !== undefined;
   return send<T>(
     path,
     {
       method,
-      headers: { ...headers(token), ...(withBody && { 'content-type': 'application/json' }) },
+      headers: { ...HEADERS, ...(withBody && { 'content-type': 'application/json' }) },
       body: withBody ? JSON.stringify(body) : undefined,
     },
     signal,
   );
 }
 
-function headers(token: string | undefined): Record<string, string> {
-  return { accept: 'application/json', ...(token && { authorization: `Bearer ${token}` }) };
-}
+const HEADERS = { accept: 'application/json' };
 
 async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
   let response: Response;

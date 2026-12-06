@@ -301,28 +301,6 @@ describe('google', () => {
     });
   });
 
-  describe('prompt', () => {
-    describe('when the client is not ready', () => {
-      it('should throw', () => {
-        expect(() => signIn.prompt()).toThrow();
-      });
-    });
-
-    describe('when the client is ready', () => {
-      beforeEach(async () => {
-        const ready = signIn.ready();
-        scriptLoads();
-        await ready;
-      });
-
-      it('should ask Google', () => {
-        signIn.prompt();
-
-        expect(id.prompt).toHaveBeenCalledTimes(1);
-      });
-    });
-  });
-
   describe('disableAutoSelect', () => {
     describe('when the client is ready', () => {
       beforeEach(async () => {

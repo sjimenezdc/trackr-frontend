@@ -63,13 +63,6 @@
   font-weight: 700;
 }
 
-.email {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
 /* Google's button: its own size and look. */
 .google {
   min-height: 2.75rem;
@@ -94,4 +87,9 @@
   color: var(--text);
   font-weight: 700;
   cursor: pointer;
+}
+
+.signOut:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }

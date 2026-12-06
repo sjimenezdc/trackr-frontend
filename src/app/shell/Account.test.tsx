@@ -5,7 +5,11 @@ import type { SignInFlow, SignInStatus } from '../signInFlow';
 import { Account } from './Account';
 
 describe('Account', () => {
-  const NOW = Date.parse('2026-12-05T12:00:00Z');
+  const sandra = {
+    id: 'a1',
+    name: 'Sandra Jiménez',
+    picture: 'https://lh3.googleusercontent.com/a/photo',
+  };
   let user: ReturnType<typeof userEvent.setup>;
   let session: SessionStore;
   let status: SignInStatus;
@@ -13,15 +17,6 @@ describe('Account', () => {
   let flow: {
     -readonly [K in keyof SignInFlow]: K extends 'offered' ? boolean : ReturnType<typeof vi.fn>;
   };
-
-  function token(payload: object): string {
-    const part = (value: object) =>
-      btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))))
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=+$/, '');
-    return `${part({})}.${part({ sub: '1', exp: NOW / 1000 + 3600, ...payload })}.sig`;
-  }
 
   /** In a popover, which jsdom can't open: what is in it is found as hidden. */
   const panelStatus = () => screen.getByRole('status', { hidden: true });
@@ -42,7 +37,6 @@ describe('Account', () => {
     });
 
   beforeEach(() => {
-    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     user = userEvent.setup();
     session = createSessionStore();
     status = { state: 'idle' };
@@ -58,13 +52,9 @@ describe('Account', () => {
       // As Google does: it adds its button to what it is given.
       renderButton: vi.fn((parent: HTMLElement) => parent.append(document.createElement('iframe'))),
       receive: vi.fn(),
-      resume: vi.fn(),
-      signOut: vi.fn(() => session.signOut()),
+      start: vi.fn(),
+      signOut: vi.fn(async () => session.signOut()),
     };
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   describe('Account', () => {
@@ -77,6 +67,17 @@ describe('Account', () => {
         const { container } = show();
 
         expect(container).toBeEmptyDOMElement();
+      });
+    });
+
+    describe('when it is not known yet whether there is a session', () => {
+      beforeEach(() => {
+        session = createSessionStore({ status: 'unknown' });
+        show();
+      });
+
+      it('should show neither Sign in nor an account, so nothing flashes', () => {
+        expect(screen.queryByRole('button')).toBeNull();
       });
     });
 
@@ -191,13 +192,7 @@ describe('Account', () => {
       beforeEach(() => {
         show();
         act(() => {
-          session.signIn(
-            token({
-              name: 'Sandra Jiménez',
-              email: 'sandra@example.com',
-              picture: 'https://lh3.googleusercontent.com/a/photo',
-            }),
-          );
+          session.signIn(sandra);
         });
       });
 
@@ -214,15 +209,8 @@ describe('Account', () => {
         expect(picture).toHaveAttribute('referrerpolicy', 'no-referrer');
       });
 
-      it('should have their name and email in the menu', () => {
-        expect([
-          screen.getByText('Sandra Jiménez'),
-          screen.getByText('sandra@example.com'),
-        ]).toHaveLength(2);
-      });
-
-      it('should never show the token', () => {
-        expect(document.body.textContent).not.toContain('.sig');
+      it('should have their name in the menu', () => {
+        expect(screen.getByText('Sandra Jiménez')).toBeInTheDocument();
       });
     });
 
@@ -230,7 +218,7 @@ describe('Account', () => {
       beforeEach(() => {
         show();
         act(() => {
-          session.signIn(token({ name: 'ana', picture: 'https://lh3.googleusercontent.com/x' }));
+          session.signIn({ id: 'a1', name: 'ana', picture: 'https://lh3.googleusercontent.com/x' });
         });
         act(() => {
           screen
@@ -245,38 +233,16 @@ describe('Account', () => {
       });
     });
 
-    describe('when the token has no name', () => {
+    describe('when Trackr has no name for them', () => {
       beforeEach(() => {
         show();
         act(() => {
-          session.signIn(token({ email: 'bo@example.com' }));
+          session.signIn({ id: 'a1', name: null, picture: null });
         });
       });
 
-      it('should use the email', () => {
-        expect(screen.getByRole('button', { name: 'Account of bo@example.com' })).toHaveTextContent(
-          'B',
-        );
-      });
-    });
-
-    describe('when the session expires', () => {
-      beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        show();
-        act(() => {
-          session.signIn(token({ name: 'Ana' }));
-        });
-        act(() => {
-          vi.advanceTimersByTime(60 * 60 * 1000);
-        });
-      });
-
-      it('should offer to sign in again', () => {
-        expect([
-          screen.queryByRole('button', { name: 'Account of Ana' }),
-          screen.getByRole('button', { name: 'Sign in' }),
-        ]).toEqual([null, expect.anything()]);
+      it('should still have an account button', () => {
+        expect(screen.getByRole('button', { name: 'Your account' })).toBeVisible();
       });
     });
 
@@ -284,7 +250,7 @@ describe('Account', () => {
       beforeEach(async () => {
         show();
         act(() => {
-          session.signIn(token({ name: 'Ana' }));
+          session.signIn(sandra);
         });
         await user.click(screen.getByRole('button', { name: 'Sign out', hidden: true }));
       });
@@ -292,6 +258,36 @@ describe('Account', () => {
       it('should sign out, and offer to sign in again', () => {
         expect(flow.signOut).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
+      });
+    });
+
+    describe('when signing out is waiting for Trackr', () => {
+      beforeEach(() => {
+        show();
+        act(() => {
+          session.signIn(sandra);
+        });
+        setStatus({ state: 'busy' });
+      });
+
+      it('should say so, and not sign out twice', () => {
+        expect(panelStatus()).toHaveTextContent('Signing out…');
+        expect(screen.getByRole('button', { name: 'Sign out', hidden: true })).toBeDisabled();
+      });
+    });
+
+    describe('when signing out failed', () => {
+      beforeEach(() => {
+        show();
+        act(() => {
+          session.signIn(sandra);
+        });
+        setStatus({ state: 'error', message: "Couldn't sign out. Try again." });
+      });
+
+      it('should say why, and let them try again', () => {
+        expect(panelStatus()).toHaveTextContent("Couldn't sign out. Try again.");
+        expect(screen.getByRole('button', { name: 'Sign out', hidden: true })).toBeEnabled();
       });
     });
   });

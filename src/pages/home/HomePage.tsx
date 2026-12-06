@@ -22,12 +22,15 @@ export function HomePage() {
 
 function Continue() {
   const { session, signInOffered } = useCurrentSession();
-  const token = session.status === 'signedIn' ? session.token : null;
+  const userId = session.status === 'signedIn' ? session.user.id : null;
   // Signing out, or another user, starts again: what was loaded is never shown to someone else.
-  const items = useAsync(token, (signal) => listContinue(token!, { signal }));
+  const items = useAsync(userId, (signal) => listContinue({ signal }));
 
   let state: ContinueState;
-  if (token === null) {
+  if (session.status === 'unknown') {
+    // Until Trackr says whether there is a session: neither "Sign in" nor an empty row flashes.
+    state = { status: 'loading' };
+  } else if (userId === null) {
     state = { status: 'signedOut', canSignIn: signInOffered };
   } else if (items.status === 'success') {
     state = { status: 'ready', items: items.data };

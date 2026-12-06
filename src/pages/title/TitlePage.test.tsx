@@ -314,8 +314,7 @@ describe('TitlePage', () => {
     describe('when someone is signed in', () => {
       beforeEach(async () => {
         const session = createSessionStore();
-        const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-        session.signIn(`${part({})}.${part({ sub: '1', exp: Date.now() / 1000 + 3600 })}.sig`);
+        session.signIn({ id: '1', name: 'Ana', picture: null });
         // No entry, and nothing watched.
         vi.stubGlobal(
           'fetch',

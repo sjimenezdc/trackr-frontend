@@ -15,10 +15,7 @@ describe('LibraryPage', () => {
   /** What the API answers, by the query it gets, in order. */
   let pages: Record<string, Page | number>;
 
-  const token = () => {
-    const part = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-    return `${part({})}.${part({ sub: '1', exp: NOW / 1000 + 3600 })}.sig`;
-  };
+  const person = { id: '1', name: 'Ana', picture: null };
   const item = (
     index: number,
     status: LibraryItem['entry']['status'] = 'planned',
@@ -52,7 +49,7 @@ describe('LibraryPage', () => {
   const names = () => screen.getAllByRole('heading', { level: 2 }).map((name) => name.textContent);
 
   function open(path = '/library', signedIn = true, signInOffered = true): void {
-    if (signedIn) session.signIn(token());
+    if (signedIn) session.signIn(person);
     router = createMemoryRouter(
       [
         { path: '/library', element: <LibraryPage /> },
@@ -138,9 +135,9 @@ describe('LibraryPage', () => {
         await screen.findAllByRole('heading', { level: 2 });
       });
 
-      it('should ask for the list, with the token', () => {
+      it('should ask for the list, with no token: the browser sends the cookie', () => {
         expect(fetch).toHaveBeenCalledWith('/v1/me/entries', {
-          headers: { accept: 'application/json', authorization: `Bearer ${token()}` },
+          headers: { accept: 'application/json' },
           signal: expect.any(AbortSignal),
         });
       });
@@ -372,16 +369,16 @@ describe('LibraryPage', () => {
       });
     });
 
-    describe('when the session has expired', () => {
+    describe('when it is not known yet whether someone is signed in', () => {
       beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        open();
-        act(() => vi.advanceTimersByTime(60 * 60 * 1000));
+        session = createSessionStore({ status: 'unknown' });
+        open('/library', false);
       });
 
-      it('should offer to sign in, not show the list', () => {
-        expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
-        expect(screen.queryByTestId('library-skeleton')).toBeNull();
+      it('should be loading: no Sign in flashes, and nothing is asked', () => {
+        expect(screen.getByTestId('library-skeleton')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
       });
     });
 

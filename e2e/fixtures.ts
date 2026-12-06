@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test as base, type Page } from '@playwright/test';
 import type { ContinueItem, LibraryItem, Title, TitleDetail } from '../src/api/types';
 
@@ -108,6 +109,12 @@ export const ENTRIES: LibraryItem[] = TITLES.map((title, index) => ({
   title,
 }));
 
+/** Who the fake Google and API sign in. */
+export const ANA = { id: '00000000-0000-4000-8000-0000000000a1', name: 'Ana', picture: null };
+
+/** The cookie of a session, as Trackr's. */
+export const SESSION_COOKIE = '__Host-trackr_session';
+
 /** Entries per page, as the API would cut them. */
 const PAGE = 8;
 
@@ -119,12 +126,18 @@ export interface Api {
   titleDelay: number;
   /** The requests it got, as path and query. */
   requests: string[];
+  /** The searches among them. */
+  searches(): string[];
   /** What GET /v1/me/continue answers. */
   continue: ContinueItem[];
   /** The list that GET /v1/me/entries answers from, in pages. */
   entries: LibraryItem[];
   /** Watched episodes of DETAIL, as '1x2'. */
   watched: Set<string>;
+  /** The sessions it started and hasn't ended: what the cookie holds. */
+  sessions: Set<string>;
+  /** Each Authorization header it was sent. The website must send none. */
+  authorizations: string[];
 }
 
 async function fakeApi(page: Page): Promise<Api> {
@@ -136,26 +149,63 @@ async function fakeApi(page: Page): Promise<Api> {
     continue: CONTINUE,
     entries: ENTRIES,
     watched: new Set(),
+    sessions: new Set(),
+    authorizations: [],
+    searches: () => api.requests.filter((request) => request.startsWith('/v1/search')),
   };
 
   // First the widest: what no route below takes must not reach the network.
-  await page.route('**/*', (route) =>
-    new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort(),
-  );
-  await page.route('https://image.tmdb.org/**', (route) =>
+  await page
+    .context()
+    .route('**/*', (route) =>
+      new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort(),
+    );
+  await page.context().route('https://image.tmdb.org/**', (route) =>
     route.fulfill({
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750"><rect width="500" height="750" fill="#335"/></svg>',
     }),
   );
-  await page.route('**/v1/**', async (route) => {
-    const { pathname, search } = new URL(route.request().url());
+  await page.context().route('**/v1/**', async (route) => {
+    const request = route.request();
+    const { pathname, search } = new URL(request.url());
     api.requests.push(pathname + search);
+    const authorization = await request.headerValue('authorization');
+    if (authorization !== null) api.authorizations.push(authorization);
+    // As the API: the browser sends the cookie, which says whose session it is.
+    const cookie = new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]*)`).exec(
+      (await request.headerValue('cookie')) ?? '',
+    )?.[1];
+    const signedIn = cookie !== undefined && api.sessions.has(cookie);
+    const problem = (status: number) =>
+      route.fulfill({ status, json: { type: 'about:blank', title: 'Problem', status } });
+
     if (api.failWith !== null) {
-      const problem = { type: 'about:blank', title: 'Problem', status: api.failWith };
-      await route.fulfill({ status: api.failWith, json: problem });
+      await problem(api.failWith);
+    } else if (pathname === '/v1/sessions') {
+      const { idToken } = request.postDataJSON() as { idToken: string };
+      if (idToken !== fakeToken()) return problem(401);
+      const session = randomUUID();
+      api.sessions.add(session);
+      await route.fulfill({
+        status: 201,
+        headers: {
+          'set-cookie': `${SESSION_COOKIE}=${session}; Path=/; Max-Age=15552000; HttpOnly; Secure; SameSite=Lax`,
+        },
+        json: { user: ANA },
+      });
+    } else if (pathname === '/v1/sessions/current') {
+      if (cookie !== undefined) api.sessions.delete(cookie);
+      await route.fulfill({
+        status: 204,
+        headers: {
+          'set-cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
+        },
+      });
+    } else if (pathname.startsWith('/v1/me') && !signedIn) {
+      await problem(401);
     } else if (pathname === '/v1/me') {
-      await route.fulfill({ json: { id: '00000000-0000-4000-8000-0000000000a1' } });
+      await route.fulfill({ json: ANA });
     } else if (pathname.startsWith('/v1/me/progress/')) {
       const method = route.request().method();
       if (method === 'GET') {
@@ -228,43 +278,73 @@ async function fakeApi(page: Page): Promise<Api> {
   return api;
 }
 
-/** A token shaped like Google's, valid for an hour. Only its middle part is read. */
-export function fakeToken(name = 'Ana'): string {
+/** A token shaped like Google's, which only the fake API reads. */
+export function fakeToken(): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `${part({ alg: 'RS256' })}.${part({ sub: '1', name, email: 'ana@example.com', exp })}.fake`;
+  return `${part({ alg: 'RS256' })}.${part({ sub: '1', name: ANA.name })}.fake`;
 }
 
 /**
- * Google's script, faked: its button signs in as `name`, and so does its prompt, without a click,
- * when auto select is on. What the page asked of it is kept in window.fakeGoogle.
+ * Google's script, faked: its button gives a token for Ana. What the page asked of it is kept in
+ * window.fakeGoogle.
  */
-export async function fakeGoogle(page: Page, name = 'Ana'): Promise<void> {
-  const token = fakeToken(name);
-  await page.route('https://accounts.google.com/gsi/client', (route) =>
+export async function fakeGoogle(page: Page): Promise<void> {
+  const token = fakeToken();
+  await page.context().route('https://accounts.google.com/gsi/client', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `
-        window.fakeGoogle = { prompts: 0, disabled: 0, config: null };
+        window.fakeGoogle = { disabled: 0, config: null };
         window.google = { accounts: { id: {
           initialize(config) { window.fakeGoogle.config = config; },
           renderButton(parent) {
             const button = document.createElement('button');
-            button.textContent = 'Continue as ${name}';
+            button.textContent = 'Continue as ${ANA.name}';
             button.onclick = () => window.fakeGoogle.config.callback({ credential: ${JSON.stringify(token)} });
             parent.append(button);
-          },
-          prompt() {
-            window.fakeGoogle.prompts++;
-            if (window.fakeGoogle.config.auto_select) {
-              window.fakeGoogle.config.callback({ credential: ${JSON.stringify(token)} });
-            }
           },
           disableAutoSelect() { window.fakeGoogle.disabled++; },
         } } };
       `,
     }),
   );
+}
+
+/**
+ * As if Ana signed in earlier: the browser has the cookie of a session the fake API knows. Before
+ * the page is opened.
+ */
+export async function haveSession(page: Page, api: Api): Promise<void> {
+  const session = randomUUID();
+  api.sessions.add(session);
+  await page.context().addCookies([
+    {
+      name: SESSION_COOKIE,
+      value: session,
+      // Not a URL: Chrome refuses a Secure cookie given for an http one, though it sends it there.
+      domain: 'localhost',
+      path: '/',
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Lax',
+    },
+  ]);
+}
+
+/**
+ * Errors in the page and its console, as they happen. Not the 401 that, on load, says there is no
+ * session: Chrome logs it, but it is how the website finds out.
+ */
+export function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    const noSession =
+      /status of 401/.test(message.text()) &&
+      new URL(message.location().url || 'about:blank').pathname === '/v1/me';
+    if (message.type() === 'error' && !noSession) errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
 }
 
 /** Every test gets a fake API: none can reach the real one, its database or TMDB. */
@@ -281,7 +361,7 @@ export const SCREENS: {
   api?: Partial<Api>;
   /** Recent searches this browser remembers. */
   recent?: string[];
-  /** Signed in as Ana, as after a reload: Google signs in again without a click. */
+  /** Signed in as Ana earlier: the browser has the cookie of a session. */
   signedIn?: boolean;
 }[] = [
   { name: 'Home', path: '/' },
@@ -323,7 +403,7 @@ export async function openScreen(page: Page, api: Api, screen: (typeof SCREENS)[
   }
   if (screen.signedIn) {
     await fakeGoogle(page);
-    await page.addInitScript(() => localStorage.setItem('trackr-signed-in-before', '1'));
+    await haveSession(page, api);
   }
   await page.goto(screen.path);
   await page.getByRole('heading', { level: 1 }).waitFor();
