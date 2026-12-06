@@ -1,4 +1,12 @@
-import { formatCount, formatDate, formatRuntime, formatScore, utcDay } from './format';
+import {
+  formatCount,
+  formatDate,
+  formatNames,
+  formatPages,
+  formatRuntime,
+  formatScore,
+  utcDay,
+} from './format';
 
 describe('format', () => {
   describe('formatRuntime', () => {
@@ -28,6 +36,32 @@ describe('format', () => {
     ])('when there are %i', (count, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatCount(count)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatNames', () => {
+    describe.each([
+      [[], ''],
+      [['Frank Herbert'], 'Frank Herbert'],
+      [['A', 'B'], 'A, B'],
+      [['A', 'B', 'C'], 'A, B and 1 more'],
+      [['A', 'B', 'C', 'D', 'E'], 'A, B and 3 more'],
+    ])('when the names are %j and two fit', (names, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatNames(names, 2)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatPages', () => {
+    describe.each([
+      [1, '1 page'],
+      [2, '2 pages'],
+      [605, '605 pages'],
+    ])('when there are %i', (pages, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatPages(pages)).toBe(expected);
       });
     });
   });

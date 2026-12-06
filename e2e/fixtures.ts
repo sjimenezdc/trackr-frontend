@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, type Page } from '@playwright/test';
-import type { ContinueItem, LibraryItem, Title, TitleDetail } from '../src/api/types';
+import type { ContinueItem, LibraryItem, SearchItem, Title, TitleDetail } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 
@@ -23,7 +23,7 @@ function aTitleOf(index: number, mediaType: Title['mediaType']): Title {
     case 'movie':
       return { ...common, mediaType, runtimeMinutes: null };
     case 'book':
-      return { ...common, mediaType, pageCount: null, series: null };
+      return { ...common, mediaType, pageCount: 300 + index, series: null };
     case 'anime':
       return { ...common, mediaType, format: 'series', runtimeMinutes: null };
     case 'tv':
@@ -282,7 +282,12 @@ async function fakeApi(page: Page): Promise<Api> {
     } else if (pathname === '/v1/me/continue') {
       await route.fulfill({ json: { items: api.continue } });
     } else if (pathname === '/v1/search') {
-      await route.fulfill({ json: { items: api.titles } });
+      // As the API: each with who made it, known here for books only.
+      const items: SearchItem[] = api.titles.map((title) => ({
+        ...title,
+        creators: title.mediaType === 'book' ? [{ name: `Author ${title.name}` }] : null,
+      }));
+      await route.fulfill({ json: { items } });
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
       await route.fulfill({ json: DETAIL });

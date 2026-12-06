@@ -1,5 +1,5 @@
 import type { DistributiveOmit, TitleDetail } from '../../api/types';
-import { formatRuntime } from '../../lib/format';
+import { formatNames, formatRuntime } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { PageTitle } from '../../ui/PageTitle';
@@ -67,12 +67,10 @@ function whenOf({ year, status }: Pick<Shown, 'year' | 'status'>): string | null
 }
 
 function creatorsOf(creators: readonly { name: string }[]): string {
-  const names = creators
-    .slice(0, MAX_CREATORS)
-    .map(({ name }) => name)
-    .join(', ');
-  const more = creators.length - MAX_CREATORS;
-  return more > 0 ? `${names} and ${more} more` : names;
+  return formatNames(
+    creators.map(({ name }) => name),
+    MAX_CREATORS,
+  );
 }
 
 function isSameName(a: string, b: string): boolean {

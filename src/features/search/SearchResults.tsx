@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import type { TitlePreview } from '../../api/types';
+import type { SearchItem, TitlePreview } from '../../api/types';
+import { formatNames, formatPages } from '../../lib/format';
 import { highlight } from '../../lib/highlight';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import panel from '../../ui/panel.module.css';
@@ -10,8 +11,7 @@ import styles from './SearchResults.module.css';
 const PLACEHOLDERS = [1, 2, 3, 4, 5, 6];
 
 interface Props {
-  /** Search items: only what a link to a title passes on is shown. */
-  titles: readonly TitlePreview[];
+  titles: readonly SearchItem[];
   /** What was searched for, to mark it in the names. */
   query: string;
   /** A title is about to be opened. */
@@ -41,9 +41,7 @@ export function SearchResults({ titles, query, onOpen }: Props) {
                 )}
               </Link>
             </h2>
-            <p className={styles.facts}>
-              {[MEDIA_TYPES[title.mediaType].one, title.year].filter(Boolean).join(' · ')}
-            </p>
+            <p className={styles.facts}>{factsOf(title)}</p>
           </div>
         </li>
       ))}
@@ -72,6 +70,20 @@ export function SearchResultsSkeleton() {
   );
 }
 
-function previewOf({ id, mediaType, name, year, coverUrl }: TitlePreview): TitlePreview {
+/** Books found by name are told apart by their author and length. */
+const MAX_AUTHORS = 2;
+
+function factsOf(item: SearchItem): string {
+  const facts: (string | number | null)[] = [MEDIA_TYPES[item.mediaType].one, item.year];
+  if (item.mediaType === 'book') {
+    facts.push(
+      formatNames(item.creators?.map(({ name }) => name) ?? [], MAX_AUTHORS),
+      item.pageCount && formatPages(item.pageCount),
+    );
+  }
+  return facts.filter(Boolean).join(' · ');
+}
+
+function previewOf({ id, mediaType, name, year, coverUrl }: SearchItem): TitlePreview {
   return { id, mediaType, name, year, coverUrl };
 }

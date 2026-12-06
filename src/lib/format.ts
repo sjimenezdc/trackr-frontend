@@ -12,6 +12,18 @@ export function formatCount(count: number): string {
   return compact.format(count).replace('K', 'k');
 }
 
+/** The first `max` names, then how many more: "A, B and 3 more". Empty if there are none. */
+export function formatNames(names: readonly string[], max: number): string {
+  const shown = names.slice(0, max).join(', ');
+  const more = names.length - max;
+  return more > 0 ? `${shown} and ${more} more` : shown;
+}
+
+/** 605 is "605 pages", 1 is "1 page". */
+export function formatPages(pages: number): string {
+  return pages === 1 ? '1 page' : `${pages} pages`;
+}
+
 /** Always with one decimal, so that scores can be compared at a glance. */
 export function formatScore(score: number): string {
   return score.toFixed(1);

@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { Title, TitlePreview } from '../../api/types';
+import type { SearchItem } from '../../api/types';
 import { SearchResults, SearchResultsSkeleton } from './SearchResults';
 
 describe('SearchResults', () => {
-  const dune: Title = {
+  const dune: SearchItem = {
     id: 'dune-1',
     mediaType: 'movie',
     name: 'Dune',
@@ -18,8 +18,18 @@ describe('SearchResults', () => {
     score: null,
     completeness: 'stub',
     externalIds: {},
+    creators: null,
   };
-  const show = (query: string, ...titles: TitlePreview[]) =>
+  const book: SearchItem = {
+    ...dune,
+    id: 'dune-book',
+    mediaType: 'book',
+    year: 1965,
+    pageCount: 605,
+    series: null,
+    creators: [{ name: 'Frank Herbert' }],
+  };
+  const show = (query: string, ...titles: SearchItem[]) =>
     render(
       <MemoryRouter>
         <SearchResults titles={titles} query={query} />
@@ -84,11 +94,39 @@ describe('SearchResults', () => {
       ['manga', 'Manga'],
     ] as const)('when it is a %s', (mediaType, label) => {
       beforeEach(() => {
-        show('dune', { ...dune, mediaType });
+        // Only the type changes: what each type adds is tested below.
+        show('dune', { ...dune, mediaType } as SearchItem);
       });
 
       it(`should say "${label}"`, () => {
         expect(row().getByText(`${label} · 2021`)).toBeVisible();
+      });
+    });
+
+    describe.each([
+      ['a book with its author and pages', book, 'Book · 1965 · Frank Herbert · 605 pages'],
+      [
+        'a book by several authors',
+        { ...book, creators: ['A', 'B', 'C'].map((name) => ({ name })) },
+        'Book · 1965 · A, B and 1 more · 605 pages',
+      ],
+      [
+        'a book whose author and pages are unknown',
+        { ...book, creators: null, pageCount: null },
+        'Book · 1965',
+      ],
+      [
+        'a film with its director',
+        { ...dune, creators: [{ name: 'Denis Villeneuve' }] },
+        'Film · 2021',
+      ],
+    ])('when it is %s', (_label, item, expected) => {
+      beforeEach(() => {
+        show('dune', item);
+      });
+
+      it(`should say "${expected}"`, () => {
+        expect(row().getByText(expected)).toBeVisible();
       });
     });
 
