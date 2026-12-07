@@ -43,6 +43,22 @@ export function formatReading({
   return `Page ${currentPage}`;
 }
 
+/**
+ * The series a book belongs to: "Book 1 of the Dune series", "Part of the Dune series" without a
+ * position. The position as the source writes it ("2.5"). Not "the The Expanse series", nor "the
+ * Discworld series series".
+ */
+export function formatSeries({
+  name,
+  position,
+}: {
+  name: string;
+  position: string | null;
+}): string {
+  const series = `${/^the\s/i.test(name) ? '' : 'the '}${name}${/\bseries$/i.test(name) ? '' : ' series'}`;
+  return position === null ? `Part of ${series}` : `Book ${position} of ${series}`;
+}
+
 /** Always with one decimal, so that scores can be compared at a glance. */
 export function formatScore(score: number): string {
   return score.toFixed(1);

@@ -164,6 +164,43 @@ describe('TitleHeader', () => {
       });
     });
 
+    describe.each([
+      ['a book in a series', 'book', { name: 'Dune', position: '1' }, 'Book 1 of the Dune series'],
+      [
+        'a book in a series, without a position',
+        'book',
+        { name: 'Dune', position: null },
+        'Part of the Dune series',
+      ],
+    ])('when it is %s', (_label, mediaType, series, expected) => {
+      beforeEach(() => {
+        show({ mediaType, series });
+      });
+
+      it(`should say "${expected}", under the original name`, () => {
+        const original = screen.getByText('将軍');
+        const line = screen.getByText(expected);
+
+        expect(line).toBeVisible();
+        expect(
+          original.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      });
+    });
+
+    describe.each([
+      ['a book without a series', 'book', null],
+      ['a movie, whatever it is given', 'movie', { name: 'Dune', position: '1' }],
+    ])('when it is %s', (_label, mediaType, series) => {
+      beforeEach(() => {
+        show({ mediaType, series });
+      });
+
+      it('should say no series', () => {
+        expect(screen.queryByText(/series$/)).toBeNull();
+      });
+    });
+
     describe('when it only has a score', () => {
       beforeEach(() => {
         show({ originalName: null, year: null, status: null, score: { value: 8.6, votes: 1 } });

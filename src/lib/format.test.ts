@@ -6,6 +6,7 @@ import {
   formatReading,
   formatRuntime,
   formatScore,
+  formatSeries,
   utcDay,
 } from './format';
 
@@ -76,6 +77,21 @@ describe('format', () => {
     ])('when the reading is %j', (reading, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatReading(reading)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatSeries', () => {
+    describe.each([
+      [{ name: 'Dune', position: '1' }, 'Book 1 of the Dune series'],
+      [{ name: 'Dune', position: null }, 'Part of the Dune series'],
+      [{ name: 'Empyrean', position: '2.5' }, 'Book 2.5 of the Empyrean series'],
+      [{ name: 'The Expanse', position: '3' }, 'Book 3 of The Expanse series'],
+      [{ name: 'Discworld Series', position: '1' }, 'Book 1 of the Discworld Series'],
+      [{ name: 'Theodora', position: '1' }, 'Book 1 of the Theodora series'],
+    ])('when the series is %j', (series, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatSeries(series)).toBe(expected);
       });
     });
   });

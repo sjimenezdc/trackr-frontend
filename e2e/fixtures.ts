@@ -196,6 +196,8 @@ export interface Api {
   entries: LibraryItem[];
   /** Watched episodes of DETAIL, as '1x2'. */
   watched: Set<string>;
+  /** What GET /v1/titles/{BOOK.id} answers: BOOK, unless a screen gives another book. */
+  book: TitleDetail;
   /** Where the user is in BOOK. */
   reading: { currentPage: number | null; pageTotal: number | null };
   /** The sessions it started and hasn't ended: what the cookie holds. */
@@ -213,6 +215,7 @@ async function fakeApi(page: Page): Promise<Api> {
     continue: CONTINUE,
     entries: ENTRIES,
     watched: new Set(),
+    book: BOOK,
     reading: { currentPage: null, pageTotal: null },
     sessions: new Set(),
     authorizations: [],
@@ -383,7 +386,7 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ json: { items } });
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
-      await route.fulfill({ json: pathname === `/v1/titles/${BOOK.id}` ? BOOK : DETAIL });
+      await route.fulfill({ json: pathname === `/v1/titles/${BOOK.id}` ? api.book : DETAIL });
     }
   });
   return api;
@@ -495,6 +498,21 @@ export const SCREENS: {
   { name: 'Title', path: `/title/${DETAIL.id}` },
   { name: 'Title, signed in', path: `/title/${DETAIL.id}`, signedIn: true },
   { name: 'Book, signed in', path: `/title/${BOOK.id}`, signedIn: true },
+  {
+    name: 'Book in a series',
+    path: `/title/${BOOK.id}`,
+    api: {
+      book: {
+        ...BOOK,
+        name: 'Dune',
+        originalName: 'Dune',
+        year: 1965,
+        pageCount: 605,
+        series: { name: 'Dune', position: '1' },
+        credits: { creators: [{ name: 'Frank Herbert' }], cast: [] },
+      },
+    },
+  },
   {
     name: 'Home, signed in, reading',
     path: '/',

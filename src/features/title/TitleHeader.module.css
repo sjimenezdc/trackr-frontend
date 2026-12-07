@@ -23,6 +23,14 @@
   overflow-wrap: anywhere;
 }
 
+.series {
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .facts {
   margin-top: var(--space-1);
   color: var(--text-2);

@@ -1,5 +1,5 @@
 import type { DistributiveOmit, TitleDetail } from '../../api/types';
-import { formatNames, formatPages, formatRuntime } from '../../lib/format';
+import { formatNames, formatPages, formatRuntime, formatSeries } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { PageTitle } from '../../ui/PageTitle';
@@ -20,6 +20,7 @@ export function TitleHeader({ title }: { title: Shown }) {
   // Only movies and anime films have a length, and only books pages (their typical count).
   const runtimeMinutes = 'runtimeMinutes' in title ? title.runtimeMinutes : null;
   const pageCount = title.mediaType === 'book' ? title.pageCount : null;
+  const series = title.mediaType === 'book' ? title.series : null;
   const facts = [
     whenOf(title),
     runtimeMinutes && formatRuntime(runtimeMinutes),
@@ -39,6 +40,7 @@ export function TitleHeader({ title }: { title: Shown }) {
           {originalName}
         </p>
       )}
+      {series && <p className={styles.series}>{formatSeries(series)}</p>}
       {(facts.length > 0 || score) && (
         <p className={styles.facts}>
           {facts.join(' · ')}
