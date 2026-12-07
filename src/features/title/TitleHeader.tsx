@@ -1,5 +1,5 @@
 import type { DistributiveOmit, TitleDetail } from '../../api/types';
-import { formatNames, formatRuntime } from '../../lib/format';
+import { formatNames, formatPages, formatRuntime } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { PageTitle } from '../../ui/PageTitle';
@@ -17,12 +17,14 @@ type Shown = DistributiveOmit<
 
 export function TitleHeader({ title }: { title: Shown }) {
   const { mediaType, name, originalName, score, genres, credits } = title;
-  // Only movies and anime films have a length.
+  // Only movies and anime films have a length, and only books pages (their typical count).
   const runtimeMinutes = 'runtimeMinutes' in title ? title.runtimeMinutes : null;
+  const pageCount = title.mediaType === 'book' ? title.pageCount : null;
   const facts = [
     whenOf(title),
     runtimeMinutes && formatRuntime(runtimeMinutes),
     creatorsOf(credits?.creators ?? []),
+    pageCount && formatPages(pageCount),
   ].filter((fact) => fact !== null && fact !== '');
 
   return (

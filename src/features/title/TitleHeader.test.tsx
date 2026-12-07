@@ -143,6 +143,27 @@ describe('TitleHeader', () => {
       });
     });
 
+    describe.each([
+      ['a book with pages', 'book', 605, '1965 · Frank Herbert · 605 pages'],
+      ['a book without pages', 'book', null, '1965 · Frank Herbert'],
+      ['a movie, whatever it is given', 'movie', 605, '1965 · Frank Herbert'],
+    ])('when it is %s', (_label, mediaType, pageCount, expected) => {
+      beforeEach(() => {
+        show({
+          mediaType,
+          pageCount,
+          originalName: null,
+          year: 1965,
+          status: 'finished',
+          credits: people('Frank Herbert'),
+        });
+      });
+
+      it(`should say "${expected}"`, () => {
+        expect(facts()).toBe(expected);
+      });
+    });
+
     describe('when it only has a score', () => {
       beforeEach(() => {
         show({ originalName: null, year: null, status: null, score: { value: 8.6, votes: 1 } });
