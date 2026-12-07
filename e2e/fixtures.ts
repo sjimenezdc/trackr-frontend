@@ -82,12 +82,14 @@ export const DETAIL: Extract<TitleDetail, { mediaType: 'tv' }> = {
 /** Series to continue, with names that are hard to fit. */
 export const CONTINUE: ContinueItem[] = [
   {
+    kind: 'episodes',
     title: { ...aTitleOf(0, 'tv'), name: 'Breaking Bad' },
     watchedCount: 3,
     airedCount: 62,
     next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
   },
   {
+    kind: 'episodes',
     title: { ...aTitleOf(1, 'anime'), name: 'A name that goes on and on, '.repeat(4) },
     watchedCount: 120,
     airedCount: 121,
@@ -99,6 +101,7 @@ export const CONTINUE: ContinueItem[] = [
     },
   },
   {
+    kind: 'episodes',
     title: { ...aTitleOf(3, 'tv'), name: 'Severance' },
     watchedCount: 0,
     airedCount: 19,

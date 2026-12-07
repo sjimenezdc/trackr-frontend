@@ -15,6 +15,7 @@ describe('HomePage', () => {
   /** Who Trackr says is signed in. */
   const person = (id = '1') => ({ id, name: 'Ana', picture: null });
   const series = (id: string, name: string) => ({
+    kind: 'episodes',
     title: {
       id,
       mediaType: 'tv',
@@ -25,7 +26,6 @@ describe('HomePage', () => {
       synopsis: null,
       coverUrl: null,
       genres: [],
-      runtimeMinutes: null,
       score: null,
       completeness: 'full',
       externalIds: {},

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { ContinueItem } from '../../api/types';
+import type { SeriesContinueItem } from '../../api/types';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { Poster } from '../../ui/Poster';
@@ -7,7 +7,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import styles from './ContinueCard.module.css';
 
 /** A series and the episode to watch next. */
-export function ContinueCard({ item }: { item: ContinueItem }) {
+export function ContinueCard({ item }: { item: SeriesContinueItem }) {
   const { title, next, watchedCount, airedCount } = item;
   const position = `S${next.season} · E${next.episode}${next.name ? ` · ${next.name}` : ''}`;
   return (

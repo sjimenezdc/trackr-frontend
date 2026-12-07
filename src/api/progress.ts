@@ -1,15 +1,18 @@
 import { deleteJson, getJson, putJson } from './client';
 import type { operations } from './generated/openapi';
-import type { ContinueItem, EpisodeSelection, SeriesProgress } from './types';
+import type { EpisodeSelection, SeriesContinueItem, SeriesProgress } from './types';
 
 type ContinueList = operations['listContinue']['responses']['200']['content']['application/json'];
 
-/** The series the user is watching that have an episode next, most recent first. */
+/**
+ * The series the user is watching that have an episode next, most recent first. The API also
+ * lists the books they are reading: they are left out until Continue has cards for them.
+ */
 export async function listContinue({ signal }: { signal?: AbortSignal } = {}): Promise<
-  ContinueItem[]
+  SeriesContinueItem[]
 > {
   const { items } = await getJson<ContinueList>('/v1/me/continue', {}, { signal });
-  return items;
+  return items.filter((item): item is SeriesContinueItem => item.kind === 'episodes');
 }
 
 const path = (titleId: string) => `/v1/me/progress/${encodeURIComponent(titleId)}`;

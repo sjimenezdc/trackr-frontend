@@ -1,12 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import type { ContinueItem } from '../../api/types';
+import type { SeriesContinueItem } from '../../api/types';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import { ContinueSection, type ContinueState } from './ContinueSection';
 
 describe('ContinueSection', () => {
-  const item = (id: string, name: string, overrides: Partial<ContinueItem> = {}): ContinueItem => ({
+  const item = (
+    id: string,
+    name: string,
+    overrides: Partial<SeriesContinueItem> = {},
+  ): SeriesContinueItem => ({
+    kind: 'episodes',
     title: {
       id,
       mediaType: 'tv',
