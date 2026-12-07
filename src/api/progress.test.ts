@@ -23,10 +23,13 @@ describe('progress', () => {
         );
       });
 
-      it('should return the series only, until Continue has cards for books', async () => {
+      it('should return them all, in order', async () => {
         const items = await listContinue();
 
-        expect(items.map(({ title }) => title.id)).toEqual(['series']);
+        expect(items.map(({ kind, title }) => [kind, title.id])).toEqual([
+          ['pages', 'book'],
+          ['episodes', 'series'],
+        ]);
       });
     });
   });

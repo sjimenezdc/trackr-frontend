@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { SeriesContinueItem } from '../../api/types';
+import type { ContinueItem } from '../../api/types';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
@@ -13,7 +13,7 @@ export type ContinueState =
   | { status: 'signedOut'; canSignIn: boolean }
   | { status: 'loading' }
   | { status: 'error'; message: string; onRetry: () => void }
-  | { status: 'ready'; items: readonly SeriesContinueItem[] };
+  | { status: 'ready'; items: readonly ContinueItem[] };
 
 export function ContinueSection({ state }: { state: ContinueState }) {
   return (

@@ -4,6 +4,7 @@ import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { Credits } from '../../features/title/Credits';
+import { ReadingPage } from '../../features/title/ReadingPage';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
@@ -15,6 +16,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
+import { useYourReading } from './useYourReading';
 import { useYourSeasons } from './useYourSeasons';
 import { YourEntry } from './YourEntry';
 
@@ -26,6 +28,8 @@ export function TitlePage() {
     title.status === 'success' &&
     (title.data.mediaType === 'tv' || title.data.mediaType === 'anime');
   const yours = useYourSeasons(titleId, isSeries);
+  const isBook = title.status === 'success' && title.data.mediaType === 'book';
+  const reading = useYourReading(titleId, isBook);
   const preview = previewFrom(useLocation().state, titleId);
   // What the link knew, while the rest loads.
   const shown =
@@ -49,7 +53,9 @@ export function TitlePage() {
           <TitleLayout title={shown}>
             {title.status === 'success' ? (
               <>
-                <YourEntry titleId={title.data.id} version={yours.version} />
+                {/* Marking episodes or saving a page can change the status: it loads again. */}
+                <YourEntry titleId={title.data.id} version={yours.version + reading.version} />
+                {reading.reading && <ReadingPage progress={reading.reading} />}
                 <Synopsis text={title.data.synopsis} />
                 <Credits credits={title.data.credits} />
                 <Seasons

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { LibraryItem, TitlePreview } from '../../api/types';
 import { ENTRY_STATUSES } from '../../lib/entryStatus';
+import { formatReading } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import panel from '../../ui/panel.module.css';
 import { Poster } from '../../ui/Poster';
@@ -40,6 +41,7 @@ export function LibraryList({ items, withStatus }: Props) {
                 MEDIA_TYPES[title.mediaType].one,
                 title.year,
                 withStatus ? ENTRY_STATUSES[entry.status] : null,
+                pageOf({ entry, title }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -70,6 +72,16 @@ export function LibraryListSkeleton() {
       ))}
     </div>
   );
+}
+
+/** "Page 120 of 605" for a book with a page saved. */
+function pageOf({ entry, title }: LibraryItem): string | null {
+  if (title.mediaType !== 'book' || entry.currentPage === null) return null;
+  return formatReading({
+    currentPage: entry.currentPage,
+    pageTotal: entry.pageTotal,
+    pageCount: title.pageCount,
+  });
 }
 
 function previewOf({ id, mediaType, name, year, coverUrl }: LibraryItem['title']): TitlePreview {

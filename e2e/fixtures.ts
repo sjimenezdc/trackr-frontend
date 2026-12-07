@@ -79,6 +79,50 @@ export const DETAIL: Extract<TitleDetail, { mediaType: 'tv' }> = {
   ],
 };
 
+/** A book, to read: its page and the pages of the reader's edition go through progress. */
+export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
+  ...(aTitleOf(4, 'book') as Extract<Title, { mediaType: 'book' }>),
+  id: '00000000-0000-4000-8000-000000000099',
+  name: 'Anna Karenina',
+  originalName: 'Анна Каренина',
+  year: 1876,
+  synopsis: 'A married woman falls for a young officer. '.repeat(8),
+  coverUrl: COVER,
+  pageCount: 660,
+  credits: { creators: [{ name: 'Leo Tolstoy' }], cast: [] },
+  otherNames: ['Ana Karenina'],
+  originalLanguage: 'ru',
+  editionCount: 1317,
+  readers: { wantToRead: 1298, reading: 93, read: 116 },
+  characters: ['Anna Karenina'],
+  places: ['Russia'],
+  wikipedia: 'https://en.wikipedia.org/wiki/Anna_Karenina',
+  authors: [{ name: 'Leo Tolstoy', birthYear: 1828, deathYear: 1910 }],
+};
+
+/** The book as Continue lists it, with a page of the reader's edition. */
+export const READING: ContinueItem = {
+  kind: 'pages',
+  title: {
+    id: BOOK.id,
+    mediaType: 'book',
+    name: BOOK.name,
+    originalName: BOOK.originalName,
+    year: BOOK.year,
+    status: BOOK.status,
+    synopsis: BOOK.synopsis,
+    coverUrl: BOOK.coverUrl,
+    genres: BOOK.genres,
+    score: BOOK.score,
+    completeness: BOOK.completeness,
+    externalIds: BOOK.externalIds,
+    pageCount: BOOK.pageCount,
+    series: BOOK.series,
+  },
+  currentPage: 120,
+  pageTotal: 864,
+};
+
 /** Series to continue, with names that are hard to fit. */
 export const CONTINUE: ContinueItem[] = [
   {
@@ -121,6 +165,8 @@ export const ENTRIES: LibraryItem[] = TITLES.map((title, index) => ({
     notes: null,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
+    currentPage: null,
+    pageTotal: null,
   },
   title,
 }));
@@ -150,6 +196,8 @@ export interface Api {
   entries: LibraryItem[];
   /** Watched episodes of DETAIL, as '1x2'. */
   watched: Set<string>;
+  /** Where the user is in BOOK. */
+  reading: { currentPage: number | null; pageTotal: number | null };
   /** The sessions it started and hasn't ended: what the cookie holds. */
   sessions: Set<string>;
   /** Each Authorization header it was sent. The website must send none. */
@@ -165,6 +213,7 @@ async function fakeApi(page: Page): Promise<Api> {
     continue: CONTINUE,
     entries: ENTRIES,
     watched: new Set(),
+    reading: { currentPage: null, pageTotal: null },
     sessions: new Set(),
     authorizations: [],
     searches: () => api.requests.filter((request) => request.startsWith('/v1/search')),
@@ -222,6 +271,41 @@ async function fakeApi(page: Page): Promise<Api> {
       await problem(401);
     } else if (pathname === '/v1/me') {
       await route.fulfill({ json: ANA });
+    } else if (pathname === `/v1/me/progress/${BOOK.id}`) {
+      if (route.request().method() === 'GET') {
+        await route.fulfill({ json: { kind: 'pages', ...api.reading, pageCount: BOOK.pageCount } });
+      } else {
+        // As the API: the page, the total if given, the book in progress, and first in Continue.
+        const body = route.request().postDataJSON() as {
+          currentPage: number | null;
+          pageTotal?: number | null;
+        };
+        const pageTotal = body.pageTotal === undefined ? api.reading.pageTotal : body.pageTotal;
+        if (body.currentPage !== null && pageTotal !== null && body.currentPage > pageTotal) {
+          await problem(422);
+          return;
+        }
+        api.reading = { currentPage: body.currentPage, pageTotal };
+        const found = api.entries.find(({ title }) => title.id === BOOK.id);
+        if (body.currentPage !== null) {
+          const kept = found && ['completed', 'repeating'].includes(found.entry.status);
+          const entry = {
+            ...(found?.entry ?? ENTRIES[0]!.entry),
+            titleId: BOOK.id,
+            status: kept ? found.entry.status : ('in_progress' as const),
+            ...api.reading,
+          };
+          api.entries = [
+            { entry, title: READING.title },
+            ...api.entries.filter(({ title }) => title.id !== BOOK.id),
+          ];
+        }
+        api.continue = [
+          { ...READING, ...api.reading },
+          ...api.continue.filter(({ title }) => title.id !== BOOK.id),
+        ];
+        await route.fulfill({ status: 204 });
+      }
     } else if (pathname.startsWith('/v1/me/progress/')) {
       const method = route.request().method();
       if (method === 'GET') {
@@ -299,7 +383,7 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ json: { items } });
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
-      await route.fulfill({ json: DETAIL });
+      await route.fulfill({ json: pathname === `/v1/titles/${BOOK.id}` ? BOOK : DETAIL });
     }
   });
   return api;
@@ -410,6 +494,13 @@ export const SCREENS: {
   { name: 'Search with an error', path: '/search?q=title', api: { failWith: 429 } },
   { name: 'Title', path: `/title/${DETAIL.id}` },
   { name: 'Title, signed in', path: `/title/${DETAIL.id}`, signedIn: true },
+  { name: 'Book, signed in', path: `/title/${BOOK.id}`, signedIn: true },
+  {
+    name: 'Home, signed in, reading',
+    path: '/',
+    signedIn: true,
+    api: { continue: [READING, ...CONTINUE] },
+  },
   { name: 'Title not found', path: `/title/${DETAIL.id}`, api: { failWith: 404 } },
   { name: 'Title with an error', path: `/title/${DETAIL.id}`, api: { failWith: 500 } },
   { name: 'Feed', path: '/feed' },

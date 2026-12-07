@@ -1,0 +1,78 @@
+.reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Tapping it focuses the field, so it is a target too: as tall as the field. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.input {
+  width: 6rem;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.of {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.save {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.input:disabled,
+.save:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.error {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.error:empty {
+  display: none;
+}

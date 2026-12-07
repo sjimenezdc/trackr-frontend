@@ -24,6 +24,25 @@ export function formatPages(pages: number): string {
   return pages === 1 ? '1 page' : `${pages} pages`;
 }
 
+/**
+ * Where someone is in a book: "Page 120 of 605" with their edition's pages, "Page 120 of about
+ * 660" with only the book's typical count, "Page 120" without either, "Reading" without a page.
+ */
+export function formatReading({
+  currentPage,
+  pageTotal,
+  pageCount,
+}: {
+  currentPage: number | null;
+  pageTotal: number | null;
+  pageCount: number | null;
+}): string {
+  if (currentPage === null) return 'Reading';
+  if (pageTotal !== null) return `Page ${currentPage} of ${pageTotal}`;
+  if (pageCount !== null) return `Page ${currentPage} of about ${pageCount}`;
+  return `Page ${currentPage}`;
+}
+
 /** Always with one decimal, so that scores can be compared at a glance. */
 export function formatScore(score: number): string {
   return score.toFixed(1);

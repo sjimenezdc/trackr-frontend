@@ -21,6 +21,8 @@ describe('YourEntry', () => {
     notes: 'Great',
     createdAt: '2026-01-02T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
+    currentPage: null,
+    pageTotal: null,
   };
   /** Who Trackr says is signed in. */
   const person = (id = '1') => ({ id, name: 'Ana', picture: null });

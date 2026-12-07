@@ -3,6 +3,7 @@ import {
   formatDate,
   formatNames,
   formatPages,
+  formatReading,
   formatRuntime,
   formatScore,
   utcDay,
@@ -62,6 +63,19 @@ describe('format', () => {
     ])('when there are %i', (pages, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatPages(pages)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatReading', () => {
+    describe.each([
+      [{ currentPage: 120, pageTotal: 605, pageCount: 660 }, 'Page 120 of 605'],
+      [{ currentPage: 120, pageTotal: null, pageCount: 660 }, 'Page 120 of about 660'],
+      [{ currentPage: 120, pageTotal: null, pageCount: null }, 'Page 120'],
+      [{ currentPage: null, pageTotal: 605, pageCount: 660 }, 'Reading'],
+    ])('when the reading is %j', (reading, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatReading(reading)).toBe(expected);
       });
     });
   });

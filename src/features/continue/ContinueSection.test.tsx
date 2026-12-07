@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import type { SeriesContinueItem } from '../../api/types';
+import type { BookContinueItem, SeriesContinueItem } from '../../api/types';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import { ContinueSection, type ContinueState } from './ContinueSection';
 
@@ -209,6 +209,65 @@ describe('ContinueSection', () => {
 
       it('should say so', () => {
         expect(within(section().getByRole('article')).getByText('Anime')).toBeVisible();
+      });
+    });
+
+    describe.each([
+      ['with the pages of your edition', 120, 605, 'Page 120 of 605', true],
+      ['with only the typical count', 120, null, 'Page 120 of about 660', false],
+      ['without a page', null, null, 'Reading', false],
+    ])('when it is a book %s', (_label, currentPage, pageTotal, text, hasBar) => {
+      beforeEach(() => {
+        const book: BookContinueItem = {
+          kind: 'pages',
+          title: {
+            ...breakingBad.title,
+            id: 'ak',
+            mediaType: 'book',
+            name: 'Anna Karenina',
+            pageCount: 660,
+            series: null,
+          },
+          currentPage,
+          pageTotal,
+        };
+        show({ status: 'ready', items: [book] });
+      });
+
+      it(`should say "${text}"`, () => {
+        const card = within(section().getByRole('article'));
+
+        expect(card.getByText('Book')).toBeVisible();
+        expect(card.getByText(text)).toBeVisible();
+      });
+
+      it(`should ${hasBar ? '' : 'not '}show a bar`, () => {
+        expect(section().queryAllByRole('progressbar')).toHaveLength(hasBar ? 1 : 0);
+      });
+    });
+
+    describe('when a book has the pages of your edition', () => {
+      beforeEach(() => {
+        const book: BookContinueItem = {
+          kind: 'pages',
+          title: {
+            ...breakingBad.title,
+            id: 'ak',
+            mediaType: 'book',
+            name: 'Anna Karenina',
+            pageCount: 660,
+            series: null,
+          },
+          currentPage: 120,
+          pageTotal: 605,
+        };
+        show({ status: 'ready', items: [book] });
+      });
+
+      it('should say on the bar how far it is read', () => {
+        const bar = section().getByRole('progressbar', { name: 'Anna Karenina: page 120 of 605' });
+
+        expect([bar.getAttribute('value'), bar.getAttribute('max')]).toEqual(['120', '605']);
       });
     });
   });

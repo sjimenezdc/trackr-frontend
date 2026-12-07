@@ -28,6 +28,8 @@ describe('LibraryPage', () => {
       notes: null,
       createdAt: '2026-12-01T00:00:00.000Z',
       updatedAt: '2026-12-01T00:00:00.000Z',
+      currentPage: null,
+      pageTotal: null,
     },
     title: {
       id: `t${index}`,
@@ -166,6 +168,41 @@ describe('LibraryPage', () => {
 
       it('should not offer more', () => {
         expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+      });
+    });
+
+    describe.each([
+      ['with the pages of their edition', 120, 864, 'Book · 1876 · Repeating · Page 120 of 864'],
+      ['with only the typical count', 120, null, 'Book · 1876 · Repeating · Page 120 of about 660'],
+      ['without a page', null, null, 'Book · 1876 · Repeating'],
+    ])('when the list has a book %s', (_label, currentPage, pageTotal, facts) => {
+      beforeEach(async () => {
+        const book: LibraryItem = {
+          entry: { ...item(3).entry, titleId: 'ak', status: 'repeating', currentPage, pageTotal },
+          title: {
+            id: 'ak',
+            mediaType: 'book',
+            name: 'Anna Karenina',
+            originalName: null,
+            year: 1876,
+            status: null,
+            synopsis: null,
+            coverUrl: null,
+            genres: [],
+            score: null,
+            completeness: 'basic',
+            externalIds: {},
+            pageCount: 660,
+            series: null,
+          },
+        };
+        pages = { '': { items: [book], nextCursor: null } };
+        open();
+        await screen.findAllByRole('heading', { level: 2 });
+      });
+
+      it(`should say "${facts}"`, () => {
+        expect(within(screen.getByRole('listitem')).getByText(/·/)).toHaveTextContent(facts);
       });
     });
 

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+  BOOK,
   collectErrors,
   DETAIL,
   expect,
@@ -288,6 +289,39 @@ test.describe('Title page', () => {
       test('should say it is not on the list', async ({ page }) => {
         await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('');
       });
+    });
+  });
+});
+
+test.describe('Reading', () => {
+  test.describe('when a signed-in user saves the page they are on in a book', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${BOOK.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('spinbutton', { name: 'Page', exact: true }).fill('120');
+      await page.getByRole('button', { name: 'Save' }).click();
+      // Saved when the field is enabled again with the page.
+      await expect(page.getByRole('spinbutton', { name: 'Page', exact: true })).toBeEnabled();
+    });
+
+    test('should put the book on the list, in progress', async ({ page }) => {
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('in_progress');
+    });
+
+    test('should keep the page after a reload', async ({ page }) => {
+      await page.reload();
+
+      await expect(page.getByRole('spinbutton', { name: 'Page', exact: true })).toHaveValue('120');
+    });
+
+    test('should show it first in Continue on Home', async ({ page }) => {
+      await page.goto('/');
+      const first = page.getByRole('region', { name: 'Continue' }).getByRole('article').first();
+
+      await expect(first).toContainText('Anna Karenina');
+      await expect(first).toContainText('Page 120 of about 660');
     });
   });
 });

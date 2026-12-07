@@ -1,15 +1,23 @@
 import { Link } from 'react-router';
-import type { SeriesContinueItem } from '../../api/types';
+import type { ContinueItem, SeriesContinueItem } from '../../api/types';
+import { formatReading } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './ContinueCard.module.css';
 
-/** A series and the episode to watch next. */
-export function ContinueCard({ item }: { item: SeriesContinueItem }) {
-  const { title, next, watchedCount, airedCount } = item;
-  const position = `S${next.season} · E${next.episode}${next.name ? ` · ${next.name}` : ''}`;
+/** A series and the episode to watch next, or a book and the page you are on. */
+export function ContinueCard({ item }: { item: ContinueItem }) {
+  const { title } = item;
+  const position =
+    item.kind === 'episodes'
+      ? episodeOf(item)
+      : formatReading({
+          currentPage: item.currentPage,
+          pageTotal: item.pageTotal,
+          pageCount: item.title.pageCount,
+        });
   return (
     <article className={styles.card}>
       <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />
@@ -23,15 +31,33 @@ export function ContinueCard({ item }: { item: SeriesContinueItem }) {
       <p className={styles.position} title={position}>
         {position}
       </p>
-      <progress
-        className={styles.bar}
-        data-activity="watching"
-        aria-label={`${title.name}: ${watchedCount} of ${airedCount} episodes watched`}
-        max={airedCount}
-        value={watchedCount}
-      />
+      {item.kind === 'episodes' ? (
+        <progress
+          className={styles.bar}
+          data-activity="watching"
+          aria-label={`${title.name}: ${item.watchedCount} of ${item.airedCount} episodes watched`}
+          max={item.airedCount}
+          value={item.watchedCount}
+        />
+      ) : (
+        // A bar only for the reader's own edition: the typical count is an estimate.
+        item.currentPage !== null &&
+        item.pageTotal !== null && (
+          <progress
+            className={styles.bar}
+            data-activity="reading"
+            aria-label={`${title.name}: page ${item.currentPage} of ${item.pageTotal}`}
+            max={item.pageTotal}
+            value={item.currentPage}
+          />
+        )
+      )}
     </article>
   );
+}
+
+function episodeOf({ next }: SeriesContinueItem): string {
+  return `S${next.season} · E${next.episode}${next.name ? ` · ${next.name}` : ''}`;
 }
 
 /** A card's place while it loads, with its size. */
