@@ -25,13 +25,15 @@ interface Changes {
 export function useYourReading(
   titleId: string,
   isBook: boolean,
+  /** Loads it again when it goes up: removing the book from the list, or putting it back, does. */
+  reload = 0,
 ): { reading?: ReadingProgress; version: number } {
   const { session } = useCurrentSession();
   const userId = session.status === 'signedIn' ? session.user.id : null;
-  const key = userId !== null && isBook ? `${titleId} ${userId}` : null;
+  const key = userId !== null && isBook ? `${titleId} ${userId} ${reload}` : null;
   const loaded = useAsync(key, (signal) => getReading(titleId, signal));
   const [changes, setChanges] = useState<Changes>({ key, saving: false, error: null, version: 0 });
-  // Another user or book starts again; the version only goes up, so nothing is missed.
+  // Another user, book or reload starts again; the version only goes up, so nothing is missed.
   const current: Changes =
     changes.key === key ? changes : { key, saving: false, error: null, version: changes.version };
 

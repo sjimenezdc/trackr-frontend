@@ -324,6 +324,94 @@ describe('ListStatus', () => {
       });
     });
 
+    describe('when it was removed and can be put back', () => {
+      let onUndo: ReturnType<typeof vi.fn<() => void>>;
+      let view: ReturnType<typeof ready>;
+      const rerender = (changes: Partial<ReadyState>) =>
+        view.rerender(
+          <ListStatus
+            state="ready"
+            status={null}
+            mediaType="book"
+            saving={false}
+            error={null}
+            onChange={onChange}
+            onUndo={onUndo}
+            {...changes}
+          />,
+        );
+
+      beforeEach(async () => {
+        onUndo = vi.fn<() => void>();
+        view = ready({ status: 'paused' });
+        await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+        rerender({ saving: true });
+        rerender({});
+      });
+
+      it('should offer Undo, with the focus on it', () => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+      });
+
+      describe('when Undo is pressed', () => {
+        beforeEach(async () => {
+          await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        });
+
+        it('should ask to put it back', () => {
+          expect(onUndo).toHaveBeenCalledTimes(1);
+          expect(onChange).toHaveBeenCalledTimes(1);
+        });
+
+        describe('when it is saving', () => {
+          beforeEach(() => {
+            rerender({ saving: true });
+          });
+
+          it('should say so on the button, which keeps the focus', () => {
+            expect(screen.getByRole('button', { name: 'Restoring…' })).toHaveFocus();
+          });
+
+          it('should not say the other buttons are saving', () => {
+            expect(screen.getByRole('button', { name: 'Want to read' })).toHaveAttribute(
+              'aria-disabled',
+              'true',
+            );
+          });
+
+          describe('when it is pressed again', () => {
+            beforeEach(async () => {
+              await userEvent.click(screen.getByRole('button', { name: 'Restoring…' }));
+            });
+
+            it('should ask nothing more', () => {
+              expect(onUndo).toHaveBeenCalledTimes(1);
+            });
+          });
+
+          describe('when it is back', () => {
+            beforeEach(() => {
+              rerender({ status: 'paused', onUndo: undefined });
+            });
+
+            it('should show its status, with the focus on it', () => {
+              expect(select()).toHaveFocus();
+            });
+          });
+        });
+      });
+    });
+
+    describe('when it was removed and can’t be put back', () => {
+      beforeEach(() => {
+        ready({ status: null });
+      });
+
+      it('should offer no Undo', () => {
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+      });
+    });
+
     describe('when a title loads already off the list', () => {
       beforeEach(() => {
         ready({ status: null });

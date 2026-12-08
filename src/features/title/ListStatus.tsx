@@ -19,6 +19,8 @@ export type ListStatusState =
       /** Why the last change failed; what is shown is what is saved. */
       error: string | null;
       onChange: (status: EntryStatus | null) => void;
+      /** Puts back what was just removed. Only while that can be done. */
+      onUndo?: () => void;
     };
 
 interface Add {
@@ -77,18 +79,21 @@ export function ListStatus(props: ListStatusState) {
 
 type ReadyProps = Extract<ListStatusState, { state: 'ready' }>;
 
-function Ready({ status, mediaType, saving, error, onChange }: ReadyProps) {
+function Ready({ status, mediaType, saving, error, onChange, onUndo }: ReadyProps) {
   // What was asked last: once it is saved, the control that asked may be gone, so the focus moves.
   const asked = useRef<'add' | 'remove' | null>(null);
   const select = useRef<HTMLSelectElement>(null);
   const removedHeading = useRef<HTMLHeadingElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
   // Off the list after being on it while shown: it was removed here. It only counts off the list.
   const [shown, setShown] = useState({ status, removed: false });
   if (shown.status !== status) setShown({ status, removed: status === null });
   useEffect(() => {
     if (saving) return;
     if (asked.current === 'add' && status !== null) select.current?.focus();
-    if (asked.current === 'remove' && status === null) removedHeading.current?.focus();
+    if (asked.current === 'remove' && status === null) {
+      (undoButton.current ?? removedHeading.current)?.focus();
+    }
     asked.current = null;
   }, [status, saving]);
 
@@ -103,9 +108,17 @@ function Ready({ status, mediaType, saving, error, onChange }: ReadyProps) {
         mediaType={mediaType}
         removed={shown.removed}
         headingRef={removedHeading}
+        undoRef={undoButton}
         saving={saving}
         error={error}
         onAdd={change}
+        onUndo={
+          onUndo &&
+          (() => {
+            asked.current = 'add';
+            onUndo();
+          })
+        }
       />
     );
   }
@@ -183,18 +196,21 @@ interface NotOnListProps {
   /** It was on the list a moment ago, and was taken off it here. */
   removed: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
+  undoRef: RefObject<HTMLButtonElement | null>;
   saving: boolean;
   error: string | null;
   onAdd: (status: EntryStatus) => void;
+  onUndo?: () => void;
 }
 
 /**
  * One tap to add the title. While it saves the buttons only look disabled: a really disabled button
  * would lose the focus.
  */
-function NotOnList({ mediaType, removed, headingRef, saving, error, onAdd }: NotOnListProps) {
+function NotOnList(props: NotOnListProps) {
+  const { mediaType, removed, headingRef, undoRef, saving, error, onAdd, onUndo } = props;
   const id = useId();
-  const [pressed, setPressed] = useState<EntryStatus | null>(null);
+  const [pressed, setPressed] = useState<EntryStatus | 'undo' | null>(null);
   const { main, finished } = ADD[mediaType];
   const add = (status: EntryStatus) => {
     if (saving) return;
@@ -209,6 +225,24 @@ function NotOnList({ mediaType, removed, headingRef, saving, error, onAdd }: Not
       <h2 id={id} ref={headingRef} tabIndex={-1} className={styles.heading}>
         {removed ? 'Removed from your library' : 'Not in your library yet'}
       </h2>
+      {removed && onUndo && (
+        <p className={styles.undo}>
+          It is no longer tracked.{' '}
+          <button
+            ref={undoRef}
+            type="button"
+            className={styles.undoButton}
+            aria-disabled={saving || undefined}
+            onClick={() => {
+              if (saving) return;
+              setPressed('undo');
+              onUndo();
+            }}
+          >
+            {saving && pressed === 'undo' ? 'Restoring…' : 'Undo'}
+          </button>
+        </p>
+      )}
       <div className={styles.actions}>
         {main.map((option, index) => (
           <button

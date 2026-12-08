@@ -357,6 +357,11 @@ async function fakeApi(page: Page): Promise<Api> {
         await route.fulfill({ json: entry });
       } else if (method === 'DELETE') {
         api.entries = api.entries.filter(({ title }) => title.id !== titleId);
+        // As the API: a book's page is kept in its entry, so it goes with it.
+        if (titleId === BOOK.id) {
+          api.reading = { currentPage: null, pageTotal: null };
+          api.continue = api.continue.filter(({ title }) => title.id !== BOOK.id);
+        }
         await route.fulfill({ status: 204 });
       } else {
         await route.fulfill({ json: found ? { entry: found.entry } : {} });

@@ -132,6 +132,37 @@
   }
 }
 
+/* "It is no longer tracked. Undo", as design v3. */
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+  margin-top: calc(-1 * var(--space-2));
+  margin-bottom: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.undoButton {
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .undoButton:hover {
+    text-decoration: underline;
+  }
+}
+
+.undoButton[aria-disabled='true'],
 .actions [aria-disabled='true'],
 .quiet[aria-disabled='true'] {
   cursor: progress;

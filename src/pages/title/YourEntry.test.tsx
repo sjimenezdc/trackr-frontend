@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { LibraryEntry } from '../../api/types';
+import type { LibraryEntry, MediaType } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { YourEntry } from './YourEntry';
@@ -12,6 +12,7 @@ describe('YourEntry', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
   /** What the API answers to each method, in turn. */
   let answers: Record<string, (Response | Promise<Response>)[]>;
+  let onPageChanged: ReturnType<typeof vi.fn<() => void>>;
 
   const saved: LibraryEntry = {
     titleId: 'bb',
@@ -35,11 +36,11 @@ describe('YourEntry', () => {
   const notOnList = () => screen.getByRole('region', { name: 'Not in your library yet' });
   const calls = (method: string) =>
     fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
-  const show = (signedIn = true) => {
+  const show = (signedIn = true, mediaType: MediaType = 'tv') => {
     if (signedIn) session.signIn(person());
     render(
       <SessionContext value={{ store: session, signInOffered: true }}>
-        <YourEntry titleId="bb" mediaType="tv" />
+        <YourEntry titleId="bb" mediaType={mediaType} onPageChanged={onPageChanged} />
       </SessionContext>,
     );
   };
@@ -48,6 +49,7 @@ describe('YourEntry', () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     user = userEvent.setup();
     session = createSessionStore();
+    onPageChanged = vi.fn<() => void>();
     answers = { GET: [json({ entry: saved })] };
     fetch = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
       const next = answers[init?.method ?? 'GET']?.shift();
@@ -251,9 +253,90 @@ describe('YourEntry', () => {
         expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
       });
 
-      it('should say so, with the focus on it, and offer to add it again', () => {
-        expect(screen.getByRole('heading', { name: 'Removed from your library' })).toHaveFocus();
+      it('should say so, with the focus on Undo, and offer to add it again', () => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
         expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
+      });
+
+      it('should say its page changed', () => {
+        expect(onPageChanged).toHaveBeenCalledTimes(1);
+      });
+
+      describe('when Undo is pressed', () => {
+        beforeEach(async () => {
+          answers.PUT = [json(saved)];
+          await user.click(screen.getByRole('button', { name: 'Undo' }));
+          await screen.findByRole('region', { name: 'In your library' });
+        });
+
+        it('should put back its status, dates and notes', () => {
+          const [url, init] = calls('PUT')[0]!;
+
+          expect([url, JSON.parse(String(init?.body))]).toEqual([
+            '/v1/me/entries/bb',
+            { status: 'paused', startedOn: '2026-01-02', finishedOn: '2026-02-03', notes: 'Great' },
+          ]);
+        });
+
+        it('should put back no page, as it had none', () => {
+          expect(calls('PUT')).toHaveLength(1);
+          expect(onPageChanged).toHaveBeenCalledTimes(1);
+        });
+
+        it('should show it, with the focus on its status', () => {
+          expect(select()).toHaveDisplayValue('Paused');
+          expect(select()).toHaveFocus();
+        });
+      });
+
+      describe('when Undo is saving', () => {
+        beforeEach(async () => {
+          answers.PUT = [];
+          await user.click(screen.getByRole('button', { name: 'Undo' }));
+        });
+
+        it('should say so on the button', () => {
+          expect(screen.getByRole('button', { name: 'Restoring…' })).toBeVisible();
+        });
+      });
+
+      describe('when adding it again fails', () => {
+        beforeEach(async () => {
+          answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
+          await user.click(screen.getByRole('button', { name: 'Want to watch' }));
+          await screen.findByText(/couldn’t be changed/);
+        });
+
+        it('should still offer to undo', () => {
+          expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
+        });
+      });
+
+      describe('when Undo fails', () => {
+        beforeEach(async () => {
+          answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
+          answers.GET = [json({})];
+          await user.click(screen.getByRole('button', { name: 'Undo' }));
+          await screen.findByText(/couldn’t be put back/);
+        });
+
+        it('should still say it was removed, and why', () => {
+          expect(
+            screen.getByRole('region', { name: 'Removed from your library' }),
+          ).toHaveTextContent('It couldn’t be put back. Try again.');
+        });
+
+        describe('when it is tried again and works', () => {
+          beforeEach(async () => {
+            answers.PUT = [json(saved)];
+            await user.click(screen.getByRole('button', { name: 'Undo' }));
+            await screen.findByRole('region', { name: 'In your library' });
+          });
+
+          it('should show it', () => {
+            expect(select()).toHaveDisplayValue('Paused');
+          });
+        });
       });
 
       describe('when it is added again', () => {
@@ -266,6 +349,129 @@ describe('YourEntry', () => {
         it('should show its status, with the focus on it', () => {
           expect(select()).toHaveDisplayValue('Planned');
           expect(select()).toHaveFocus();
+        });
+      });
+    });
+
+    describe('when a book with a page is removed and put back', () => {
+      const book: LibraryEntry = {
+        ...saved,
+        status: 'completed',
+        currentPage: 120,
+        pageTotal: 600,
+      };
+
+      beforeEach(async () => {
+        answers.GET = [json({ entry: book })];
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [new Response(null, { status: 204 }), json(book)];
+        show(true, 'book');
+        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByRole('region', { name: 'In your library' });
+      });
+
+      it('should put back the page first, then the entry', () => {
+        expect(calls('PUT').map(([url, init]) => [url, JSON.parse(String(init?.body))])).toEqual([
+          ['/v1/me/progress/bb', { currentPage: 120, pageTotal: 600 }],
+          [
+            '/v1/me/entries/bb',
+            {
+              status: 'completed',
+              startedOn: '2026-01-02',
+              finishedOn: '2026-02-03',
+              notes: 'Great',
+            },
+          ],
+        ]);
+      });
+
+      it('should say its page changed, when removed and when put back', () => {
+        expect(onPageChanged).toHaveBeenCalledTimes(2);
+      });
+
+      it('should show its status', () => {
+        expect(select()).toHaveDisplayValue('Completed');
+      });
+    });
+
+    describe('when a book’s page is put back but its entry is not', () => {
+      const book: LibraryEntry = {
+        ...saved,
+        status: 'completed',
+        currentPage: 120,
+        pageTotal: 600,
+      };
+
+      beforeEach(async () => {
+        answers.GET = [
+          json({ entry: book }),
+          // What the page made of it.
+          json({ entry: { ...book, status: 'in_progress', notes: null } }),
+        ];
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [
+          new Response(null, { status: 204 }),
+          json({ title: 'Error', status: 500 }, 500),
+        ];
+        show(true, 'book');
+        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByRole('region', { name: 'In your library' });
+      });
+
+      it('should show it as the page left it, and say what is missing', () => {
+        expect(select()).toHaveDisplayValue('In progress');
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Its status, dates and notes couldn’t be put back.',
+        );
+      });
+    });
+
+    describe('when a book’s page can’t be put back', () => {
+      const book: LibraryEntry = { ...saved, currentPage: 120, pageTotal: null };
+
+      beforeEach(async () => {
+        answers.GET = [json({ entry: book })];
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
+        show(true, 'book');
+        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByText(/couldn’t be put back/);
+      });
+
+      it('should not try the entry', () => {
+        expect(calls('PUT').map(([url]) => url)).toEqual(['/v1/me/progress/bb']);
+      });
+
+      it('should still offer to undo', () => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
+      });
+    });
+
+    describe('when it is removed, then added again', () => {
+      beforeEach(async () => {
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [json({ ...saved, status: 'planned', startedOn: null, notes: null })];
+        show();
+        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.click(await screen.findByRole('button', { name: 'Want to watch' }));
+        await screen.findByRole('region', { name: 'In your library' });
+        answers.DELETE = [new Response(null, { status: 204 })];
+        await user.click(screen.getByRole('button', { name: 'Stop tracking' }));
+        await screen.findByRole('region', { name: 'Removed from your library' });
+        answers.PUT = [json(saved)];
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
+        await screen.findByRole('region', { name: 'In your library' });
+      });
+
+      it('should undo only the last removal', () => {
+        expect(JSON.parse(String(calls('PUT')[1]![1]?.body))).toEqual({
+          status: 'planned',
+          startedOn: null,
+          finishedOn: '2026-02-03',
+          notes: null,
         });
       });
     });

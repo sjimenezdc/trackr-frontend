@@ -303,10 +303,18 @@ test.describe('Title page', () => {
         await page.getByRole('region', { name: 'Removed from your library' }).waitFor();
       });
 
-      test('should say so, with the focus on it', async ({ page }) => {
-        await expect(
-          page.getByRole('heading', { name: 'Removed from your library' }),
-        ).toBeFocused();
+      test('should say so, with the focus on Undo', async ({ page }) => {
+        await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
+      });
+
+      test.describe('when they undo it', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('button', { name: 'Undo' }).click();
+        });
+
+        test('should be in progress again', async ({ page }) => {
+          await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
+        });
       });
 
       test.describe('when the page is opened again', () => {
@@ -317,6 +325,52 @@ test.describe('Title page', () => {
         test('should say it is not on the list, as on any visit', async ({ page }) => {
           await expect(page.getByRole('region', { name: 'Not in your library yet' })).toBeVisible();
         });
+      });
+    });
+  });
+
+  test.describe('when a signed-in user stops tracking a book they are reading', () => {
+    const page = (p: Page) => p.getByRole('spinbutton', { name: 'Page', exact: true });
+
+    test.beforeEach(async ({ page: p, api }) => {
+      await fakeGoogle(p);
+      await haveSession(p, api);
+      await p.goto(`/title/${BOOK.id}`);
+      await p.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page(p).fill('120');
+      await p.getByRole('button', { name: 'Save' }).click();
+      await p.getByRole('region', { name: 'In your library' }).waitFor();
+      await p.getByRole('button', { name: 'Stop tracking' }).click();
+      await p.getByRole('region', { name: 'Removed from your library' }).waitFor();
+    });
+
+    test('should forget the page too', async ({ page: p }) => {
+      await expect(page(p)).toHaveValue('');
+    });
+
+    test('should leave Continue', async ({ page: p }) => {
+      await p.goto('/');
+
+      await expect(p.getByRole('link', { name: BOOK.name })).toHaveCount(0);
+    });
+
+    test.describe('when they undo it', () => {
+      test.beforeEach(async ({ page: p }) => {
+        await p.getByRole('button', { name: 'Undo' }).click();
+        await p.getByRole('region', { name: 'In your library' }).waitFor();
+      });
+
+      test('should put back the page and the status, with the focus on it', async ({ page: p }) => {
+        await expect(page(p)).toHaveValue('120');
+        await expect(p.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
+        await expect(p.getByRole('combobox', { name: 'Status' })).toBeFocused();
+      });
+
+      test('should keep them after a reload', async ({ page: p }) => {
+        await p.reload();
+
+        await expect(page(p)).toHaveValue('120');
+        await expect(p.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
       });
     });
   });

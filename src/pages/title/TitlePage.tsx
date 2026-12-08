@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
@@ -29,7 +29,9 @@ export function TitlePage() {
     (title.data.mediaType === 'tv' || title.data.mediaType === 'anime');
   const yours = useYourSeasons(titleId, isSeries);
   const isBook = title.status === 'success' && title.data.mediaType === 'book';
-  const reading = useYourReading(titleId, isBook);
+  // Removing a book from the list removes its page, and Undo puts it back.
+  const [pageChanges, setPageChanges] = useState(0);
+  const reading = useYourReading(titleId, isBook, pageChanges);
   const preview = previewFrom(useLocation().state, titleId);
   // What the link knew, while the rest loads.
   const shown =
@@ -58,6 +60,7 @@ export function TitlePage() {
                   titleId={title.data.id}
                   mediaType={title.data.mediaType}
                   version={yours.version + reading.version}
+                  onPageChanged={() => setPageChanges((count) => count + 1)}
                 />
                 {reading.reading && <ReadingPage progress={reading.reading} />}
                 <Synopsis text={title.data.synopsis} />
