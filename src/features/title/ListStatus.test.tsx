@@ -7,7 +7,8 @@ describe('ListStatus', () => {
   let onChange: ReturnType<typeof vi.fn<(status: EntryStatus | null) => void>>;
   let onRetry: ReturnType<typeof vi.fn<() => void>>;
 
-  const ready = (changes: Partial<Extract<ListStatusState, { state: 'ready' }>> = {}) =>
+  type ReadyState = Extract<ListStatusState, { state: 'ready' }>;
+  const ready = (changes: Partial<ReadyState> = {}) =>
     render(
       <ListStatus
         state="ready"
@@ -19,7 +20,7 @@ describe('ListStatus', () => {
         {...changes}
       />,
     );
-  const select = () => screen.getByRole('combobox', { name: 'On my list' });
+  const select = () => screen.getByRole('combobox', { name: 'Status' });
   const notOnList = () => screen.getByRole('region', { name: 'Not in your library yet' });
   const buttons = () => screen.getAllByRole('button').map((button) => button.textContent);
 
@@ -204,6 +205,132 @@ describe('ListStatus', () => {
 
       it('should ask to remove it', () => {
         expect(onChange).toHaveBeenCalledWith(null);
+      });
+    });
+
+    describe('when it is on the list, in the panel', () => {
+      beforeEach(() => {
+        ready({ status: 'paused' });
+      });
+
+      it('should say it is in the library', () => {
+        expect(screen.getByRole('region', { name: 'In your library' })).toBeVisible();
+      });
+
+      it('should offer to stop tracking it', () => {
+        expect(screen.getByRole('button', { name: 'Stop tracking' })).toBeVisible();
+      });
+    });
+
+    describe('when Stop tracking is pressed', () => {
+      let view: ReturnType<typeof ready>;
+      const rerender = (changes: Partial<ReadyState>) =>
+        view.rerender(
+          <ListStatus
+            state="ready"
+            status="paused"
+            mediaType="book"
+            saving={false}
+            error={null}
+            onChange={onChange}
+            {...changes}
+          />,
+        );
+
+      beforeEach(async () => {
+        view = ready({ status: 'paused' });
+        await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+      });
+
+      it('should ask to remove it', () => {
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+      });
+
+      describe('when it is saving', () => {
+        beforeEach(() => {
+          rerender({ saving: true });
+        });
+
+        it('should say so on the button, which keeps the focus', () => {
+          expect(screen.getByRole('button', { name: 'Removing…' })).toHaveFocus();
+          expect(screen.getByRole('button', { name: 'Removing…' })).toHaveAttribute(
+            'aria-disabled',
+            'true',
+          );
+        });
+
+        describe('when it is pressed again', () => {
+          beforeEach(async () => {
+            await userEvent.click(screen.getByRole('button', { name: 'Removing…' }));
+          });
+
+          it('should ask nothing more', () => {
+            expect(onChange).toHaveBeenCalledTimes(1);
+          });
+        });
+
+        describe('when it fails', () => {
+          beforeEach(() => {
+            rerender({ error: 'Your list couldn’t be changed.' });
+          });
+
+          it('should offer it again, and say why', () => {
+            expect(screen.getByRole('button', { name: 'Stop tracking' })).toBeVisible();
+            expect(screen.getByRole('status')).toHaveTextContent('Your list couldn’t be changed.');
+          });
+        });
+
+        describe('when it fails, and another status is chosen and saving', () => {
+          beforeEach(async () => {
+            rerender({ error: 'Your list couldn’t be changed.' });
+            await userEvent.selectOptions(select(), 'Completed');
+            rerender({ saving: true });
+          });
+
+          it('should not say it is removing it', () => {
+            expect(screen.getByRole('button', { name: 'Stop tracking' })).toBeVisible();
+          });
+        });
+
+        describe('when it is removed', () => {
+          beforeEach(() => {
+            rerender({ status: null });
+          });
+
+          it('should say so, with the focus on it', () => {
+            expect(
+              screen.getByRole('heading', { name: 'Removed from your library' }),
+            ).toHaveFocus();
+          });
+
+          it('should offer to add it again', () => {
+            expect(buttons()).toEqual([
+              'Start reading',
+              'Want to read',
+              'Already finished? Mark as finished',
+            ]);
+          });
+
+          describe('when it is added again', () => {
+            beforeEach(() => {
+              rerender({ status: 'planned' });
+            });
+
+            it('should be in the library again', () => {
+              expect(screen.getByRole('region', { name: 'In your library' })).toBeVisible();
+            });
+          });
+        });
+      });
+    });
+
+    describe('when a title loads already off the list', () => {
+      beforeEach(() => {
+        ready({ status: null });
+      });
+
+      it('should not say it was removed', () => {
+        expect(screen.queryByRole('heading', { name: 'Removed from your library' })).toBeNull();
       });
     });
 

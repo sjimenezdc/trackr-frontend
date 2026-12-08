@@ -3,7 +3,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  /* Apart from the cover above it on phones, and from the facts beside the cover on wide screens. */
+}
+
+/* As far from the header as the panel it stands for. */
+.failed {
   margin-block: var(--space-4) var(--space-5);
 }
 
@@ -11,6 +14,8 @@
 .label {
   display: inline-flex;
   align-items: center;
+  /* "Status" alone is narrower than a target. */
+  min-width: var(--target);
   min-height: var(--target);
   color: var(--text-2);
   font-size: var(--text-sm);
@@ -58,20 +63,22 @@
 
 .skeleton {
   display: block;
-  width: 14rem;
-  height: var(--target);
-  margin-bottom: var(--space-5);
-  border-radius: var(--radius-full);
+  max-width: 30rem;
+  height: 9.5rem;
+  margin-block: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
 }
 
-/* Not on the list: a panel with buttons that add it, as design v3. */
+/* A panel with what can be done with the title, as design v3. */
 .panel {
-  /* Buttons as wide as the content column would be hard to read across. */
+  /* Apart from the cover above it on phones, and from the facts beside the cover on wide screens.
+     Buttons as wide as the content column would be hard to read across. */
   max-width: 30rem;
   margin-block: var(--space-4) var(--space-5);
 }
 
 .heading {
+  width: fit-content;
   margin-bottom: var(--space-3);
   font-size: var(--text-sm);
   font-weight: 800;
@@ -103,7 +110,7 @@
   cursor: pointer;
 }
 
-.finished {
+.quiet {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -119,14 +126,14 @@
 }
 
 @media (hover: hover) {
-  .finished:hover {
+  .quiet:hover {
     color: var(--text);
     text-decoration: underline;
   }
 }
 
 .actions [aria-disabled='true'],
-.finished[aria-disabled='true'] {
+.quiet[aria-disabled='true'] {
   cursor: progress;
   opacity: 0.7;
 }

@@ -274,38 +274,49 @@ test.describe('Title page', () => {
     });
 
     test('should show its status, with the focus on it', async ({ page }) => {
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('in_progress');
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeFocused();
+      await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
+      await expect(page.getByRole('combobox', { name: 'Status' })).toBeFocused();
     });
 
     test('should keep it after a reload', async ({ page }) => {
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+      await expect(page.getByRole('combobox', { name: 'Status' })).toBeEnabled();
       await page.reload();
 
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('in_progress');
+      await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
     });
 
     test.describe('when they change its status', () => {
       test.beforeEach(async ({ page }) => {
-        await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
-        await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+        await page.getByRole('combobox', { name: 'Status' }).selectOption('Completed');
+        await expect(page.getByRole('combobox', { name: 'Status' })).toBeEnabled();
         await page.reload();
       });
 
       test('should keep it after a reload', async ({ page }) => {
-        await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('completed');
+        await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('completed');
       });
     });
 
-    test.describe('when they remove it from their list', () => {
+    test.describe('when they stop tracking it', () => {
       test.beforeEach(async ({ page }) => {
-        await page.getByRole('combobox', { name: 'On my list' }).selectOption('Not on my list');
-        await page.getByRole('region', { name: 'Not in your library yet' }).waitFor();
-        await page.reload();
+        await page.getByRole('button', { name: 'Stop tracking' }).click();
+        await page.getByRole('region', { name: 'Removed from your library' }).waitFor();
       });
 
-      test('should say it is not on the list', async ({ page }) => {
-        await expect(page.getByRole('region', { name: 'Not in your library yet' })).toBeVisible();
+      test('should say so, with the focus on it', async ({ page }) => {
+        await expect(
+          page.getByRole('heading', { name: 'Removed from your library' }),
+        ).toBeFocused();
+      });
+
+      test.describe('when the page is opened again', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.reload();
+        });
+
+        test('should say it is not on the list, as on any visit', async ({ page }) => {
+          await expect(page.getByRole('region', { name: 'Not in your library yet' })).toBeVisible();
+        });
       });
     });
   });
@@ -317,12 +328,12 @@ test.describe('Title page', () => {
       await page.goto(`/title/${BOOK.id}`);
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
       await page.getByRole('button', { name: 'Already finished? Mark as finished' }).click();
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+      await expect(page.getByRole('combobox', { name: 'Status' })).toBeEnabled();
       await page.reload();
     });
 
     test('should keep it as completed', async ({ page }) => {
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('completed');
+      await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('completed');
     });
   });
 });
@@ -341,7 +352,7 @@ test.describe('Reading', () => {
     });
 
     test('should put the book on the list, in progress', async ({ page }) => {
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('in_progress');
+      await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
     });
 
     test('should keep the page after a reload', async ({ page }) => {

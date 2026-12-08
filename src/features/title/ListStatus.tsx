@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import type { EntryStatus, MediaType } from '../../api/types';
 import { ENTRY_STATUSES, isEntryStatus, type EntryStatusName } from '../../lib/entryStatus';
 import button from '../../ui/button.module.css';
@@ -58,11 +58,12 @@ function reading(): [Add, Add] {
 /** Where the title is on the user's list, and a way to change it. */
 export function ListStatus(props: ListStatusState) {
   if (props.state === 'loading') {
+    // About as tall as the panel, so that the page doesn't move when it arrives.
     return <Skeleton className={styles.skeleton} />;
   }
   if (props.state === 'error') {
     return (
-      <div className={styles.status} role="alert">
+      <div className={`${styles.status} ${styles.failed}`} role="alert">
         <p className={styles.message}>{props.message}</p>
         <button type="button" className={styles.retry} onClick={props.onRetry}>
           Try again
@@ -74,70 +75,114 @@ export function ListStatus(props: ListStatusState) {
   return <Ready {...props} />;
 }
 
-function Ready({
-  status,
-  mediaType,
-  saving,
-  error,
-  onChange,
-}: Extract<ListStatusState, { state: 'ready' }>) {
-  const id = useId();
+type ReadyProps = Extract<ListStatusState, { state: 'ready' }>;
+
+function Ready({ status, mediaType, saving, error, onChange }: ReadyProps) {
+  // What was asked last: once it is saved, the control that asked may be gone, so the focus moves.
+  const asked = useRef<'add' | 'remove' | null>(null);
   const select = useRef<HTMLSelectElement>(null);
-  // A button that added the title is gone once it is added: the focus goes to the status instead.
-  const focusAfterAdding = useRef(false);
+  const removedHeading = useRef<HTMLHeadingElement>(null);
+  // Off the list after being on it while shown: it was removed here. It only counts off the list.
+  const [shown, setShown] = useState({ status, removed: false });
+  if (shown.status !== status) setShown({ status, removed: status === null });
   useEffect(() => {
     if (saving) return;
-    if (focusAfterAdding.current && status !== null) select.current?.focus();
-    focusAfterAdding.current = false;
+    if (asked.current === 'add' && status !== null) select.current?.focus();
+    if (asked.current === 'remove' && status === null) removedHeading.current?.focus();
+    asked.current = null;
   }, [status, saving]);
+
+  const change = (next: EntryStatus | null) => {
+    asked.current = next === null ? 'remove' : 'add';
+    onChange(next);
+  };
 
   if (status === null) {
     return (
       <NotOnList
         mediaType={mediaType}
+        removed={shown.removed}
+        headingRef={removedHeading}
         saving={saving}
         error={error}
-        onAdd={(next) => {
-          focusAfterAdding.current = true;
-          onChange(next);
-        }}
+        onAdd={change}
       />
     );
   }
+  return (
+    <OnList status={status} selectRef={select} saving={saving} error={error} onChange={change} />
+  );
+}
+
+interface OnListProps {
+  status: EntryStatus;
+  selectRef: RefObject<HTMLSelectElement | null>;
+  saving: boolean;
+  error: string | null;
+  onChange: (status: EntryStatus | null) => void;
+}
+
+/** Its status, which can be changed, and a way to take it off the list. */
+function OnList({ status, selectRef, saving, error, onChange }: OnListProps) {
+  const id = useId();
+  // Which control asked for the change being saved.
+  const [stopping, setStopping] = useState(false);
 
   return (
-    <div className={styles.status}>
-      <label className={styles.label} htmlFor={id}>
-        On my list
-      </label>
-      <select
-        ref={select}
-        id={id}
-        className={styles.select}
-        value={status ?? ''}
-        disabled={saving}
-        aria-describedby={`${id}-saving`}
-        onChange={(event) => {
-          const next = event.target.value;
-          onChange(isEntryStatus(next) ? next : null);
+    <section className={`${panel.panel} ${styles.panel}`} aria-labelledby={id}>
+      <h2 id={id} className={styles.heading}>
+        In your library
+      </h2>
+      <div className={styles.status}>
+        <label className={styles.label} htmlFor={`${id}-status`}>
+          Status
+        </label>
+        <select
+          ref={selectRef}
+          id={`${id}-status`}
+          className={styles.select}
+          value={status}
+          disabled={saving}
+          aria-describedby={`${id}-saving`}
+          onChange={(event) => {
+            const next = event.target.value;
+            setStopping(false);
+            onChange(isEntryStatus(next) ? next : null);
+          }}
+        >
+          <option value="">Not on my list</option>
+          {(Object.keys(ENTRY_STATUSES) as EntryStatusName[]).map((option) => (
+            <option key={option} value={option}>
+              {ENTRY_STATUSES[option]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button
+        type="button"
+        className={styles.quiet}
+        // Only looks disabled while saving: a disabled button would lose the focus.
+        aria-disabled={saving || undefined}
+        onClick={() => {
+          if (saving) return;
+          setStopping(true);
+          onChange(null);
         }}
       >
-        <option value="">Not on my list</option>
-        {(Object.keys(ENTRY_STATUSES) as EntryStatusName[]).map((option) => (
-          <option key={option} value={option}>
-            {ENTRY_STATUSES[option]}
-          </option>
-        ))}
-      </select>
+        {saving && stopping ? 'Removing…' : 'Stop tracking'}
+      </button>
       <p id={`${id}-saving`} role="status" className={styles.message}>
         {saving ? 'Saving…' : error}
       </p>
-    </div>
+    </section>
   );
 }
 
 interface NotOnListProps {
   mediaType: MediaType;
+  /** It was on the list a moment ago, and was taken off it here. */
+  removed: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   saving: boolean;
   error: string | null;
   onAdd: (status: EntryStatus) => void;
@@ -147,7 +192,7 @@ interface NotOnListProps {
  * One tap to add the title. While it saves the buttons only look disabled: a really disabled button
  * would lose the focus.
  */
-function NotOnList({ mediaType, saving, error, onAdd }: NotOnListProps) {
+function NotOnList({ mediaType, removed, headingRef, saving, error, onAdd }: NotOnListProps) {
   const id = useId();
   const [pressed, setPressed] = useState<EntryStatus | null>(null);
   const { main, finished } = ADD[mediaType];
@@ -160,8 +205,9 @@ function NotOnList({ mediaType, saving, error, onAdd }: NotOnListProps) {
 
   return (
     <section className={`${panel.panel} ${styles.panel}`} aria-labelledby={id}>
-      <h2 id={id} className={styles.heading}>
-        Not in your library yet
+      {/* Takes the focus after "Stop tracking", whose button is gone. */}
+      <h2 id={id} ref={headingRef} tabIndex={-1} className={styles.heading}>
+        {removed ? 'Removed from your library' : 'Not in your library yet'}
       </h2>
       <div className={styles.actions}>
         {main.map((option, index) => (
@@ -179,7 +225,7 @@ function NotOnList({ mediaType, saving, error, onAdd }: NotOnListProps) {
       {finished && (
         <button
           type="button"
-          className={styles.finished}
+          className={styles.quiet}
           aria-disabled={saving || undefined}
           onClick={() => add('completed')}
         >

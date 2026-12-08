@@ -67,7 +67,7 @@ describe('useYourSeasons', () => {
       .map(([, init]) => (init?.body === undefined ? undefined : JSON.parse(String(init.body))));
   const check = (episode: number) =>
     screen.getByRole('checkbox', { name: `Watched: Season 1, episode ${episode}`, hidden: true });
-  const status = () => screen.getByRole('combobox', { name: 'On my list' });
+  const status = () => screen.getByRole('combobox', { name: 'Status' });
   /** Waits until `ready` is true. */
   const until = (ready: () => boolean) =>
     waitFor(() => {
@@ -304,7 +304,7 @@ describe('useYourSeasons', () => {
         const film = { ...series, mediaType: 'movie' as const, runtimeMinutes: null };
         Reflect.deleteProperty(film, 'seasons');
         await open(film);
-        await screen.findByRole('combobox', { name: 'On my list' });
+        await screen.findByRole('combobox', { name: 'Status' });
       });
 
       it('should not ask for progress', () => {
@@ -327,7 +327,7 @@ describe('useYourSeasons', () => {
       beforeEach(async () => {
         answers['GET /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
         await open();
-        await screen.findByRole('combobox', { name: 'On my list' });
+        await screen.findByRole('combobox', { name: 'Status' });
       });
 
       it('should show the seasons, with nothing to check', () => {

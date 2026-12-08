@@ -68,7 +68,7 @@ describe('useYourReading', () => {
       .filter(([url, init]) => url === path && (init?.method ?? 'GET') === method)
       .map(([, init]) => (init?.body === undefined ? undefined : JSON.parse(String(init.body))));
   const page = () => screen.getByRole('spinbutton', { name: 'Page' });
-  const status = () => screen.getByRole('combobox', { name: 'On my list' });
+  const status = () => screen.getByRole('combobox', { name: 'Status' });
   /** Waits until `ready` is true. */
   const until = (ready: () => boolean) =>
     waitFor(() => {

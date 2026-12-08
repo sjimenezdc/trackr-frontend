@@ -31,7 +31,7 @@ describe('YourEntry', () => {
       status,
       headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
     });
-  const select = () => screen.getByRole('combobox', { name: 'On my list' });
+  const select = () => screen.getByRole('combobox', { name: 'Status' });
   const notOnList = () => screen.getByRole('region', { name: 'Not in your library yet' });
   const calls = (method: string) =>
     fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
@@ -231,11 +231,62 @@ describe('YourEntry', () => {
 
       it('should remove it, and say so', () => {
         expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
-        expect(notOnList()).toBeVisible();
+        expect(screen.getByRole('region', { name: 'Removed from your library' })).toBeVisible();
       });
 
       it('should send no body', () => {
         expect(calls('DELETE')[0]![1]?.body).toBeUndefined();
+      });
+    });
+
+    describe('when Stop tracking is pressed', () => {
+      beforeEach(async () => {
+        answers.DELETE = [new Response(null, { status: 204 })];
+        show();
+        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await screen.findByRole('region', { name: 'Removed from your library' });
+      });
+
+      it('should remove it', () => {
+        expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
+      });
+
+      it('should say so, with the focus on it, and offer to add it again', () => {
+        expect(screen.getByRole('heading', { name: 'Removed from your library' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
+      });
+
+      describe('when it is added again', () => {
+        beforeEach(async () => {
+          answers.PUT = [json({ ...saved, status: 'planned' })];
+          await user.click(screen.getByRole('button', { name: 'Want to watch' }));
+          await screen.findByRole('region', { name: 'In your library' });
+        });
+
+        it('should show its status, with the focus on it', () => {
+          expect(select()).toHaveDisplayValue('Planned');
+          expect(select()).toHaveFocus();
+        });
+      });
+    });
+
+    describe('when stopping tracking fails', () => {
+      beforeEach(async () => {
+        answers.DELETE = [json({ title: 'Error', status: 500 }, 500)];
+        show();
+        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await screen.findByText(/couldn’t be changed/);
+      });
+
+      it('should still show it in the library, and say why', () => {
+        expect(screen.getByRole('region', { name: 'In your library' })).toHaveTextContent(
+          'Your list couldn’t be changed. Try again.',
+        );
+        expect(select()).toHaveDisplayValue('Paused');
+      });
+
+      it('should keep the focus on the button', () => {
+        expect(screen.getByRole('button', { name: 'Stop tracking' })).toHaveFocus();
       });
     });
 
