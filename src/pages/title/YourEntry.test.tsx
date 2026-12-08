@@ -32,13 +32,14 @@ describe('YourEntry', () => {
       headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
     });
   const select = () => screen.getByRole('combobox', { name: 'On my list' });
+  const notOnList = () => screen.getByRole('region', { name: 'Not in your library yet' });
   const calls = (method: string) =>
     fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
   const show = (signedIn = true) => {
     if (signedIn) session.signIn(person());
     render(
       <SessionContext value={{ store: session, signInOffered: true }}>
-        <YourEntry titleId="bb" />
+        <YourEntry titleId="bb" mediaType="tv" />
       </SessionContext>,
     );
   };
@@ -105,11 +106,12 @@ describe('YourEntry', () => {
       beforeEach(async () => {
         answers.GET = [json({})];
         show();
-        await screen.findByRole('combobox');
+        await screen.findByRole('region', { name: 'Not in your library yet' });
       });
 
-      it('should say so', () => {
-        expect(select()).toHaveDisplayValue('Not on my list');
+      it('should say so, with the buttons of its media type', () => {
+        expect(notOnList()).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
       });
     });
 
@@ -182,17 +184,40 @@ describe('YourEntry', () => {
         answers.GET = [json({})];
         answers.PUT = [json({ ...saved, status: 'planned', startedOn: null, notes: null })];
         show();
+        await user.click(await screen.findByRole('button', { name: 'Want to watch' }));
         await screen.findByRole('combobox');
-        await user.selectOptions(select(), 'Planned');
       });
 
-      it('should send no dates or notes', () => {
+      it('should send its status, with no dates or notes', () => {
         expect(JSON.parse(String(calls('PUT')[0]![1]?.body))).toEqual({
           status: 'planned',
           startedOn: null,
           finishedOn: null,
           notes: null,
         });
+      });
+
+      it('should show what was saved, and move the focus to it', () => {
+        expect(select()).toHaveDisplayValue('Planned');
+        expect(select()).toHaveFocus();
+      });
+    });
+
+    describe('when adding a title fails', () => {
+      beforeEach(async () => {
+        answers.GET = [json({})];
+        answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
+        show();
+        await user.click(await screen.findByRole('button', { name: 'Start watching' }));
+        await screen.findByText(/couldn’t be changed/);
+      });
+
+      it('should still say it is not on the list, and why', () => {
+        expect(notOnList()).toHaveTextContent('Your list couldn’t be changed. Try again.');
+      });
+
+      it('should keep the focus on the button', () => {
+        expect(screen.getByRole('button', { name: 'Start watching' })).toHaveFocus();
       });
     });
 
@@ -206,7 +231,7 @@ describe('YourEntry', () => {
 
       it('should remove it, and say so', () => {
         expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
-        expect(select()).toHaveDisplayValue('Not on my list');
+        expect(notOnList()).toBeVisible();
       });
 
       it('should send no body', () => {
@@ -266,12 +291,12 @@ describe('YourEntry', () => {
           session.signOut();
           session.signIn(person('2'));
         });
-        await screen.findByDisplayValue('Not on my list');
+        await screen.findByRole('region', { name: 'Not in your library yet' });
       });
 
       it('should load theirs, not show the first one', () => {
         expect(calls('GET')).toHaveLength(2);
-        expect(select()).toHaveDisplayValue('Not on my list');
+        expect(screen.queryByRole('combobox')).toBeNull();
       });
     });
 

@@ -333,13 +333,11 @@ describe('TitlePage', () => {
             <RouterProvider router={router} />
           </SessionContext>,
         );
-        await screen.findByRole('combobox', { name: 'On my list' });
+        await screen.findByRole('region', { name: 'Not in your library yet' });
       });
 
-      it('should show where it is on their list', () => {
-        expect(screen.getByRole('combobox', { name: 'On my list' })).toHaveDisplayValue(
-          'Not on my list',
-        );
+      it('should say it is not on their list, with the buttons of its media type', () => {
+        expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
       });
     });
   });

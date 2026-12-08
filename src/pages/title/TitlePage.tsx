@@ -54,7 +54,11 @@ export function TitlePage() {
             {title.status === 'success' ? (
               <>
                 {/* Marking episodes or saving a page can change the status: it loads again. */}
-                <YourEntry titleId={title.data.id} version={yours.version + reading.version} />
+                <YourEntry
+                  titleId={title.data.id}
+                  mediaType={title.data.mediaType}
+                  version={yours.version + reading.version}
+                />
                 {reading.reading && <ReadingPage progress={reading.reading} />}
                 <Synopsis text={title.data.synopsis} />
                 <Credits credits={title.data.credits} />

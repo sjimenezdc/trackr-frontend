@@ -263,32 +263,66 @@ test.describe('Library', () => {
 });
 
 test.describe('Title page', () => {
-  test.describe('when a signed-in user changes the status of a title', () => {
+  test.describe('when a signed-in user adds a series with one tap', () => {
     test.beforeEach(async ({ page, api }) => {
+      api.entries = api.entries.filter(({ title }) => title.id !== DETAIL.id);
       await fakeGoogle(page);
       await haveSession(page, api);
       await page.goto(`/title/${DETAIL.id}`);
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
-      await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+      await page.getByRole('button', { name: 'Start watching' }).click();
+    });
+
+    test('should show its status, with the focus on it', async ({ page }) => {
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('in_progress');
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeFocused();
     });
 
     test('should keep it after a reload', async ({ page }) => {
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
       await page.reload();
 
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('completed');
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('in_progress');
+    });
+
+    test.describe('when they change its status', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
+        await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+        await page.reload();
+      });
+
+      test('should keep it after a reload', async ({ page }) => {
+        await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('completed');
+      });
     });
 
     test.describe('when they remove it from their list', () => {
       test.beforeEach(async ({ page }) => {
         await page.getByRole('combobox', { name: 'On my list' }).selectOption('Not on my list');
-        await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+        await page.getByRole('region', { name: 'Not in your library yet' }).waitFor();
         await page.reload();
       });
 
       test('should say it is not on the list', async ({ page }) => {
-        await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('');
+        await expect(page.getByRole('region', { name: 'Not in your library yet' })).toBeVisible();
       });
+    });
+  });
+
+  test.describe('when a signed-in user marks a book as finished', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${BOOK.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('button', { name: 'Already finished? Mark as finished' }).click();
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toBeEnabled();
+      await page.reload();
+    });
+
+    test('should keep it as completed', async ({ page }) => {
+      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveValue('completed');
     });
   });
 });
@@ -380,17 +414,18 @@ test.describe('Session ends', () => {
     });
   });
 
-  test.describe('when it ends on a title, and its status is changed', () => {
+  test.describe('when it ends on a title, and the title is added', () => {
     test.beforeEach(async ({ page, api }) => {
+      api.entries = api.entries.filter(({ title }) => title.id !== DETAIL.id);
       await page.goto(`/title/${DETAIL.id}`);
-      await page.getByRole('combobox', { name: 'On my list' }).waitFor();
+      await page.getByRole('button', { name: 'Want to watch' }).waitFor();
       api.sessions.clear();
-      await page.getByRole('combobox', { name: 'On my list' }).selectOption('Completed');
+      await page.getByRole('button', { name: 'Want to watch' }).click();
     });
 
     test('should offer to sign in again, and keep the title', async ({ page }) => {
       await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
-      await expect(page.getByRole('combobox', { name: 'On my list' })).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Not in your library yet' })).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(DETAIL.name);
     });
 
@@ -400,8 +435,8 @@ test.describe('Session ends', () => {
         await page.getByRole('button', { name: 'Continue as Ana' }).click();
       });
 
-      test('should show their status again, still on the title', async ({ page }) => {
-        await expect(page.getByRole('combobox', { name: 'On my list' })).toBeVisible();
+      test('should show their list again, still on the title', async ({ page }) => {
+        await expect(page.getByRole('region', { name: 'Not in your library yet' })).toBeVisible();
         await expect(page).toHaveURL(`/title/${DETAIL.id}`);
       });
     });

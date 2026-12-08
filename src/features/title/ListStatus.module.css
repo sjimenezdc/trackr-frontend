@@ -63,3 +63,74 @@
   margin-bottom: var(--space-5);
   border-radius: var(--radius-full);
 }
+
+/* Not on the list: a panel with buttons that add it, as design v3. */
+.panel {
+  /* Buttons as wide as the content column would be hard to read across. */
+  max-width: 30rem;
+  margin-block: var(--space-4) var(--space-5);
+}
+
+.heading {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Side by side while both fit; one under the other on the narrowest phones. */
+.action {
+  flex: 1 1 9rem;
+}
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.finished {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--target);
+  margin-top: var(--space-2);
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .finished:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+
+.actions [aria-disabled='true'],
+.finished[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.panel .message {
+  margin-top: var(--space-2);
+}

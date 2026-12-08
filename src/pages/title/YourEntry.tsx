@@ -1,23 +1,32 @@
 import { useState } from 'react';
 import { deleteEntry, getEntry, setEntry } from '../../api/entries';
 import { errorMessage } from '../../api/errorMessage';
-import type { EntryStatus, LibraryEntry } from '../../api/types';
+import type { EntryStatus, LibraryEntry, MediaType } from '../../api/types';
 import { ListStatus } from '../../features/title/ListStatus';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 
 interface Props {
   titleId: string;
+  /** Decides the words of the buttons that add it. */
+  mediaType: MediaType;
   /** Loads it again when it goes up: marking episodes can change the status. */
   version?: number;
 }
 
 /** Where the title is on the signed-in user's list. Nothing for someone signed out. */
-export function YourEntry({ titleId, version = 0 }: Props) {
+export function YourEntry({ titleId, mediaType, version = 0 }: Props) {
   const { session } = useCurrentSession();
   if (session.status !== 'signedIn') return null;
   // Another user, or another title, starts again.
-  return <Entry key={`${titleId} ${session.user.id}`} titleId={titleId} version={version} />;
+  return (
+    <Entry
+      key={`${titleId} ${session.user.id}`}
+      titleId={titleId}
+      mediaType={mediaType}
+      version={version}
+    />
+  );
 }
 
 interface Saved {
@@ -29,7 +38,7 @@ interface Saved {
   error: string | null;
 }
 
-function Entry({ titleId, version }: { titleId: string; version: number }) {
+function Entry({ titleId, mediaType, version }: Required<Props>) {
   const loaded = useAsync(`${version}`, (signal) => getEntry(titleId, signal));
   const [saved, setSaved] = useState<Saved>({ saving: false, error: null, version });
   // While it loads again, what was there stays. Kept during the render, as useAsync does.
@@ -93,6 +102,7 @@ function Entry({ titleId, version }: { titleId: string; version: number }) {
     <ListStatus
       state="ready"
       status={entry?.status ?? null}
+      mediaType={mediaType}
       saving={saved.saving}
       error={saved.error}
       onChange={(status) => void change(status)}
