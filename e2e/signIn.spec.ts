@@ -5,6 +5,7 @@ import {
   DETAIL,
   expect,
   fakeGoogle,
+  FILM,
   haveSession,
   SESSION_COOKIE,
   test,
@@ -388,6 +389,22 @@ test.describe('Title page', () => {
 
     test('should keep it as completed', async ({ page }) => {
       await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('completed');
+    });
+  });
+
+  test.describe('when a signed-in user marks a film as watched', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${FILM.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('button', { name: 'Mark as watched' }).click();
+      await expect(page.getByRole('combobox', { name: 'Status' })).toBeEnabled();
+      await page.goto('/library');
+    });
+
+    test('should show it in the library', async ({ page }) => {
+      await expect(page.getByRole('link', { name: /Perfect Days/ })).toBeVisible();
     });
   });
 });

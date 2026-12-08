@@ -37,7 +37,14 @@ migrations run (`npm run db:migrate` in `../backend`).
 
 A title's page shows what the API knows, and leaves out what it doesn't. Every title has a header (name,
 type, original name when it differs, year, creators, score and genres) and its synopsis. A movie or series
-also shows its cast; a series its seasons and episodes. Signed in, you can put any title on your list.
+also shows its cast; a series its seasons and episodes.
+
+Signed in, a title not on your list says "Not in your library yet" and adds it with one tap: "Start reading"
+or "Want to read" for a book or manga, "Start watching" or "Want to watch" for a series or anime, each with
+"Already finished? Mark as finished", and "Mark as watched" or "Want to watch" for a film. On your list, it
+says "In your library", with its status, which you can change, and "Stop tracking". Stopping can be undone
+while you stay on the page: Undo puts back the status, the dates, the notes and a book's page. Watched
+episodes are never removed.
 
 A book's header adds the typical number of pages across its editions ("1876 · Leo Tolstoy · 660 pages") and,
 for a book in a series, a line under the name: "Book 1 of the Dune series", or "Part of the Dune series"

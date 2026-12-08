@@ -79,6 +79,23 @@ export const DETAIL: Extract<TitleDetail, { mediaType: 'tv' }> = {
   ],
 };
 
+/** A film, which isn't on the list: a film has no "start". */
+export const FILM: Extract<TitleDetail, { mediaType: 'movie' }> = {
+  ...(aTitleOf(0, 'movie') as Extract<Title, { mediaType: 'movie' }>),
+  id: '00000000-0000-4000-8000-000000000098',
+  name: 'Perfect Days',
+  year: 2023,
+  synopsis: 'A toilet cleaner in Tokyo goes about his days. '.repeat(6),
+  coverUrl: COVER,
+  genres: ['Drama'],
+  score: { value: 7.9, votes: 1_200 },
+  runtimeMinutes: 124,
+  credits: {
+    creators: [{ name: 'Wim Wenders' }],
+    cast: [{ name: 'Kōji Yakusho', character: 'Hirayama' }],
+  },
+};
+
 /** A book, to read: its page and the pages of the reader's edition go through progress. */
 export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
   ...(aTitleOf(4, 'book') as Extract<Title, { mediaType: 'book' }>),
@@ -170,6 +187,14 @@ export const ENTRIES: LibraryItem[] = TITLES.map((title, index) => ({
   },
   title,
 }));
+
+/** An entry being read, for a title the screens put on the list. */
+const READING_ENTRY: LibraryItem['entry'] = {
+  ...ENTRIES[0]!.entry,
+  status: 'in_progress',
+  currentPage: 120,
+  pageTotal: 640,
+};
 
 /** Who the fake Google and API sign in. */
 export const ANA = { id: '00000000-0000-4000-8000-0000000000a1', name: 'Ana', picture: null };
@@ -351,7 +376,10 @@ async function fakeApi(page: Page): Promise<Api> {
           titleId: titleId!,
         };
         api.entries = [
-          { entry, title: found?.title ?? { ...DETAIL, id: titleId! } },
+          {
+            entry,
+            title: found?.title ?? (titleId === FILM.id ? FILM : { ...DETAIL, id: titleId! }),
+          },
           ...api.entries.filter(({ title }) => title.id !== titleId),
         ];
         await route.fulfill({ json: entry });
@@ -389,7 +417,11 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ json: { items } });
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
-      await route.fulfill({ json: pathname === `/v1/titles/${BOOK.id}` ? api.book : DETAIL });
+      const detail: Record<string, TitleDetail> = {
+        [`/v1/titles/${BOOK.id}`]: api.book,
+        [`/v1/titles/${FILM.id}`]: FILM,
+      };
+      await route.fulfill({ json: detail[pathname] ?? DETAIL });
     }
   });
   return api;
@@ -516,7 +548,37 @@ export const SCREENS: {
   { name: 'Search with an error', path: '/search?q=title', api: { failWith: 429 } },
   { name: 'Title', path: `/title/${DETAIL.id}` },
   { name: 'Title, signed in', path: `/title/${DETAIL.id}`, signedIn: true },
+  {
+    name: 'Series, signed in, not on the list',
+    path: `/title/${DETAIL.id}`,
+    signedIn: true,
+    api: { entries: ENTRIES.filter(({ title }) => title.id !== DETAIL.id) },
+  },
   { name: 'Book, signed in', path: `/title/${BOOK.id}`, signedIn: true },
+  {
+    name: 'Book, signed in, on the list',
+    path: `/title/${BOOK.id}`,
+    signedIn: true,
+    api: {
+      entries: [{ entry: { ...READING_ENTRY, titleId: BOOK.id }, title: BOOK }, ...ENTRIES],
+      reading: { currentPage: 120, pageTotal: 640 },
+    },
+  },
+  { name: 'Film, signed in', path: `/title/${FILM.id}`, signedIn: true },
+  {
+    name: 'Film, signed in, on the list',
+    path: `/title/${FILM.id}`,
+    signedIn: true,
+    api: {
+      entries: [
+        {
+          entry: { ...ENTRIES[0]!.entry, titleId: FILM.id, status: 'completed' },
+          title: FILM,
+        },
+        ...ENTRIES,
+      ],
+    },
+  },
   {
     name: 'Book in a series',
     path: `/title/${BOOK.id}`,

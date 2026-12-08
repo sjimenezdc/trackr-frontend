@@ -210,7 +210,7 @@ Signed out, the website works for everything public. Signing in adds what is you
 | Feed, Discover tabs | Empty states | Same |
 | Avatar | Sign in button, opening a panel with Google's button | Your picture or initial, opening a menu with your name and Sign out |
 | Notifications, profile sheet | Not rendered | Not rendered |
-| Track, wishlist | Not rendered | "On my list": a status, or not on the list |
+| Track, wishlist | Not rendered | A title's panel: "Not in your library yet" with one-tap buttons, or "In your library" with its status and "Stop tracking", which can be undone |
 | Episode checks | Not rendered | A check per aired episode, and per season |
 | Progress slider, notes, my rating, Resume | Not rendered | Not rendered |
 | "Search titles, authors, directors…" | "Search titles…": the backend searches names only | Same |
