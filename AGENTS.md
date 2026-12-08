@@ -6,6 +6,7 @@ Read these before changing code. They are the source of truth:
 - **Testing rules (mandatory):** `../trackr_testing_conventions.md`, with `vi` in place of `jest`
 - Design model: `design/trackr-home-v3.html` (reference only, never imported)
 - API contract: `../backend/openapi/`
+- **Plans (how to write and follow them):** `../trackr_plan_conventions.md`; plans live in `.context/`
 
 ## Rules
 

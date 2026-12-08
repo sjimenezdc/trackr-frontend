@@ -33,6 +33,18 @@ Signing in starts a session on the API, kept in a cookie that scripts can't read
 across reloads and tabs until you sign out, or don't use Trackr for 30 days. The API needs its
 migrations run (`npm run db:migrate` in `../backend`).
 
+## Title pages
+
+A title's page shows what the API knows, and leaves out what it doesn't. Every title has a header (name,
+type, original name when it differs, year, creators, score and genres) and its synopsis. A movie or series
+also shows its cast; a series its seasons and episodes. Signed in, you can put any title on your list.
+
+A book's header adds the typical number of pages across its editions ("1876 · Leo Tolstoy · 660 pages") and,
+for a book in a series, a line under the name: "Book 1 of the Dune series", or "Part of the Dune series"
+without a position. Signed in, a book on your list shows the page you are on, and the pages of your own
+edition. The API knows more about books (editions, readers, characters, places, other names, Wikipedia):
+the website doesn't show it yet.
+
 ## Checks
 
 ```bash

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test as base, type Page } from '@playwright/test';
+import { test as base, type Page, type Request } from '@playwright/test';
 import type { ContinueItem, LibraryItem, SearchItem, Title, TitleDetail } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
@@ -241,9 +241,7 @@ async function fakeApi(page: Page): Promise<Api> {
     const authorization = await request.headerValue('authorization');
     if (authorization !== null) api.authorizations.push(authorization);
     // As the API: the browser sends the cookie, which says whose session it is.
-    const cookie = new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]*)`).exec(
-      (await request.headerValue('cookie')) ?? '',
-    )?.[1];
+    const cookie = await sessionCookie(page, request);
     const signedIn = cookie !== undefined && api.sessions.has(cookie);
     const problem = (status: number) =>
       route.fulfill({ status, json: { type: 'about:blank', title: 'Problem', status } });
@@ -422,6 +420,22 @@ export async function fakeGoogle(page: Page): Promise<void> {
       `,
     }),
   );
+}
+
+/**
+ * The session cookie the browser sends with a request. WebKit adds cookies after requests are
+ * caught, so a caught request never shows them (found 2026-12-08): there the fake API takes the
+ * cookie the browser holds for the request's address. Chrome and Firefox show the cookie they
+ * send, so they still catch a page that doesn't send it.
+ */
+async function sessionCookie(page: Page, request: Request): Promise<string | undefined> {
+  if (page.context().browser()?.browserType().name() === 'webkit') {
+    const cookies = await page.context().cookies(request.url());
+    return cookies.find(({ name }) => name === SESSION_COOKIE)?.value;
+  }
+  return new RegExp(`(?:^|; )${SESSION_COOKIE}=([^;]*)`).exec(
+    (await request.headerValue('cookie')) ?? '',
+  )?.[1];
 }
 
 /**

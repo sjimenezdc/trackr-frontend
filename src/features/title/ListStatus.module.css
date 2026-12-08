@@ -3,7 +3,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-5);
+  /* Apart from the cover above it on phones, and from the facts beside the cover on wide screens. */
+  margin-block: var(--space-4) var(--space-5);
 }
 
 /* Tapping it focuses the list, so it is a target too: as tall as the list. */
