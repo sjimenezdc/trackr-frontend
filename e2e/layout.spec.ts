@@ -34,11 +34,17 @@ test.describe('Layout', () => {
           });
 
           test('should not cover the end of the page', async ({ page }) => {
-            await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-
             const notice = page.getByRole('contentinfo').getByRole('paragraph');
+            // Scrolled again on each try: the page can still grow after the first scroll (WebKit,
+            // a phone on its side, found 2026-12-09), and then the notice is below the screen.
             await expect
-              .poll(() => notice.evaluate(isOnTop), { message: 'the notice is visible' })
+              .poll(
+                async () => {
+                  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+                  return notice.evaluate(isOnTop);
+                },
+                { message: 'the notice is visible' },
+              )
               .toBe(true);
           });
         });

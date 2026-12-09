@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test as base, type Page, type Request } from '@playwright/test';
+import { test as base, type BrowserContext, type Page, type Request } from '@playwright/test';
 import type { ContinueItem, LibraryItem, SearchItem, Title, TitleDetail } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
@@ -278,6 +278,7 @@ async function fakeApi(page: Page): Promise<Api> {
       if (idToken !== fakeToken()) return problem(401);
       const session = randomUUID();
       api.sessions.add(session);
+      if (isWebKit(page)) await page.context().addCookies([sessionCookieOf(session)]);
       await route.fulfill({
         status: 201,
         headers: {
@@ -287,6 +288,7 @@ async function fakeApi(page: Page): Promise<Api> {
       });
     } else if (pathname === '/v1/sessions/current') {
       if (cookie !== undefined) api.sessions.delete(cookie);
+      if (isWebKit(page)) await page.context().clearCookies({ name: SESSION_COOKIE });
       await route.fulfill({
         status: 204,
         headers: {
@@ -460,13 +462,18 @@ export async function fakeGoogle(page: Page): Promise<void> {
 }
 
 /**
- * The session cookie the browser sends with a request. WebKit adds cookies after requests are
- * caught, so a caught request never shows them (found 2026-12-08): there the fake API takes the
- * cookie the browser holds for the request's address. Chrome and Firefox show the cookie they
- * send, so they still catch a page that doesn't send it.
+ * WebKit (Playwright 1.65, found 2026-12-08) hides cookies from caught requests, and ignores the
+ * `set-cookie` of a faked answer. There the fake API reads, stores and clears the session cookie in
+ * the browser itself, as the browser would. Chrome and Firefox still do it from the headers, so
+ * they still catch a page that doesn't send the cookie, or an answer that doesn't set it.
  */
+function isWebKit(page: Page): boolean {
+  return page.context().browser()?.browserType().name() === 'webkit';
+}
+
+/** The session cookie the browser sends with a request. */
 async function sessionCookie(page: Page, request: Request): Promise<string | undefined> {
-  if (page.context().browser()?.browserType().name() === 'webkit') {
+  if (isWebKit(page)) {
     const cookies = await page.context().cookies(request.url());
     return cookies.find(({ name }) => name === SESSION_COOKIE)?.value;
   }
@@ -482,18 +489,21 @@ async function sessionCookie(page: Page, request: Request): Promise<string | und
 export async function haveSession(page: Page, api: Api): Promise<void> {
   const session = randomUUID();
   api.sessions.add(session);
-  await page.context().addCookies([
-    {
-      name: SESSION_COOKIE,
-      value: session,
-      // Not a URL: Chrome refuses a Secure cookie given for an http one, though it sends it there.
-      domain: 'localhost',
-      path: '/',
-      httpOnly: true,
-      secure: true,
-      sameSite: 'Lax',
-    },
-  ]);
+  await page.context().addCookies([sessionCookieOf(session)]);
+}
+
+/** The cookie the API sets for a session, as the browser holds it. */
+function sessionCookieOf(session: string): Parameters<BrowserContext['addCookies']>[0][number] {
+  return {
+    name: SESSION_COOKIE,
+    value: session,
+    // Not a URL: Chrome refuses a Secure cookie given for an http one, though it sends it there.
+    domain: 'localhost',
+    path: '/',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Lax',
+  };
 }
 
 /**
