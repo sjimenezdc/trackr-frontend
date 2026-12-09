@@ -96,6 +96,9 @@ export const FILM: Extract<TitleDetail, { mediaType: 'movie' }> = {
   },
 };
 
+/** The id of a book merged into BOOK: the API answers it with BOOK, whose id differs. */
+export const MERGED_ID = '00000000-0000-4000-8000-00000000e4ad';
+
 /** A book, to read: its page and the pages of the reader's edition go through progress. */
 export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
   ...(aTitleOf(4, 'book') as Extract<Title, { mediaType: 'book' }>),
@@ -421,6 +424,7 @@ async function fakeApi(page: Page): Promise<Api> {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
       const detail: Record<string, TitleDetail> = {
         [`/v1/titles/${BOOK.id}`]: api.book,
+        [`/v1/titles/${MERGED_ID}`]: api.book,
         [`/v1/titles/${FILM.id}`]: FILM,
       };
       await route.fulfill({ json: detail[pathname] ?? DETAIL });

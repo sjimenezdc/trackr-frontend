@@ -117,6 +117,43 @@ describe('TitlePage', () => {
       });
     });
 
+    describe('when it was merged into another', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue({ ...breakingBad, id: 'kept' });
+        await open('/', '/title/merged');
+      });
+
+      it("should show the kept title's address in place of this one", () => {
+        expect(router.state.location.pathname).toBe('/title/kept');
+        expect(router.state.historyAction).toBe('REPLACE');
+      });
+
+      it('should ask for the kept title, and show it', () => {
+        expect(asked()).toEqual(['merged', 'kept']);
+        expect(heading()).toHaveTextContent('Breaking Bad');
+      });
+
+      it('should go back to the page before it', async () => {
+        await act(() => router.navigate(-1));
+
+        expect(router.state.location.pathname).toBe('/');
+      });
+    });
+
+    describe('when it was merged into another, which takes a while to load', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle)
+          .mockResolvedValueOnce({ ...breakingBad, id: 'kept' })
+          .mockReturnValue(new Promise(() => {}));
+        await open('/title/merged');
+      });
+
+      it('should keep showing its name meanwhile', () => {
+        expect(asked()).toEqual(['merged', 'kept']);
+        expect(heading()).toHaveTextContent('Breaking Bad');
+      });
+    });
+
     describe('when the address changes to another title', () => {
       beforeEach(async () => {
         await open('/title/bb');

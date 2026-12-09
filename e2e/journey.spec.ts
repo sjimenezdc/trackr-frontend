@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { collectErrors, DETAIL, expect, test } from './fixtures';
+import { BOOK, collectErrors, DETAIL, expect, MERGED_ID, test } from './fixtures';
 
 test.describe('Journey', () => {
   let errors: string[];
@@ -161,6 +161,24 @@ test.describe('Journey', () => {
 
         await expect(page).toHaveURL('/');
       });
+    });
+  });
+
+  test.describe('when a book merged into another is opened', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`/title/${MERGED_ID}`);
+    });
+
+    test('should show the kept book, at its own address', async ({ page }) => {
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(BOOK.name);
+      await expect(page).toHaveURL(`/title/${BOOK.id}`);
+    });
+
+    test('should go Home with Back', async ({ page }) => {
+      await expect(page).toHaveURL(`/title/${BOOK.id}`);
+      await page.getByRole('button', { name: 'Back' }).click();
+
+      await expect(page).toHaveURL('/');
     });
   });
 

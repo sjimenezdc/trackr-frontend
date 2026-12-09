@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
@@ -33,6 +33,18 @@ export function TitlePage() {
   const [pageChanges, setPageChanges] = useState(0);
   const reading = useYourReading(titleId, isBook, pageChanges);
   const preview = previewFrom(useLocation().state, titleId);
+  const navigate = useNavigate();
+  const keptId = title.status === 'success' && title.data.id !== titleId ? title.data.id : null;
+  useEffect(() => {
+    if (keptId === null || title.status !== 'success') return;
+    // A title merged into another answers as the kept one: its address is the kept one's, in
+    // place of this one. What is known goes along, so the page doesn't blink while it loads.
+    const { id, mediaType, name, year, coverUrl } = title.data;
+    void navigate(`/title/${keptId}`, {
+      replace: true,
+      state: { preview: { id, mediaType, name, year, coverUrl } },
+    });
+  }, [keptId, navigate, title]);
   // What the link knew, while the rest loads.
   const shown =
     title.status === 'success'
