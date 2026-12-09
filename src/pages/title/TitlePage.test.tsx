@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getTitle } from '../../api/catalog';
+import { getWatchOptions } from '../../api/watch';
 import { ApiError } from '../../api/client';
 import type { TitleDetail } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
@@ -9,6 +10,8 @@ import { SessionContext } from '../../lib/sessionContext';
 import { TitlePage } from './TitlePage';
 
 vi.mock('../../api/catalog');
+// Where to watch is tested on its own; here it stays loading.
+vi.mock('../../api/watch');
 
 describe('TitlePage', () => {
   let router: ReturnType<typeof createMemoryRouter>;
@@ -66,6 +69,7 @@ describe('TitlePage', () => {
   beforeEach(() => {
     user = userEvent.setup();
     vi.mocked(getTitle).mockReset();
+    vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
     vi.mocked(getTitle).mockResolvedValue(breakingBad);
   });
 
@@ -375,6 +379,89 @@ describe('TitlePage', () => {
 
       it('should say it is not on their list, with the buttons of its media type', () => {
         expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
+      });
+    });
+  });
+
+  describe('where to watch', () => {
+    describe('when a series is opened in a Spanish browser', () => {
+      beforeEach(async () => {
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-ES', 'en']);
+        vi.mocked(getWatchOptions).mockResolvedValue({
+          country: 'ES',
+          link: 'https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=ES',
+          subscription: [{ id: 8, name: 'Netflix', logoUrl: null }],
+          free: [],
+          ads: [],
+          rent: [],
+          buy: [],
+          fetchedAt: '2026-12-09T12:00:00.000Z',
+        });
+        await open('/title/bb');
+      });
+
+      it('should ask where it streams in Spain', () => {
+        const asked = vi.mocked(getWatchOptions).mock.calls.map(([id, country]) => [id, country]);
+
+        expect(asked).toEqual([['bb', 'ES']]);
+      });
+
+      it('should show it before the synopsis', () => {
+        const watch = screen.getByRole('region', { name: 'Where to watch' });
+        const synopsis = screen.getByRole('region', { name: 'Synopsis' });
+
+        const order = watch.compareDocumentPosition(synopsis);
+
+        expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByRole('link', { name: /^Watch on Netflix/ })).toBeVisible();
+      });
+    });
+
+    describe('when a book is opened', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue({
+          id: 'ak',
+          mediaType: 'book',
+          name: 'Anna Karenina',
+          originalName: null,
+          year: 1876,
+          status: null,
+          synopsis: null,
+          coverUrl: null,
+          genres: [],
+          score: null,
+          completeness: 'basic',
+          externalIds: {},
+          credits: null,
+          pageCount: 660,
+          series: null,
+          otherNames: [],
+          originalLanguage: 'ru',
+          editionCount: null,
+          readers: null,
+          characters: [],
+          places: [],
+          wikipedia: null,
+          authors: [],
+        });
+        await open('/title/bb');
+      });
+
+      it('should not ask, nor show it', () => {
+        expect(getWatchOptions).not.toHaveBeenCalled();
+        expect(screen.queryByRole('region', { name: 'Where to watch' })).toBeNull();
+      });
+    });
+
+    describe('when it could not be loaded', () => {
+      beforeEach(async () => {
+        vi.mocked(getWatchOptions).mockRejectedValue(new ApiError(429, null));
+        await open('/title/bb');
+      });
+
+      it('should say why, and still show the rest', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.');
+        expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
       });
     });
   });

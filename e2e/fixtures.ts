@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, type BrowserContext, type Page, type Request } from '@playwright/test';
-import type { ContinueItem, LibraryItem, SearchItem, Title, TitleDetail } from '../src/api/types';
+import type {
+  ContinueItem,
+  LibraryItem,
+  SearchItem,
+  Title,
+  TitleDetail,
+  WatchOptions,
+} from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 
@@ -98,6 +105,49 @@ export const FILM: Extract<TitleDetail, { mediaType: 'movie' }> = {
 
 /** The id of a book merged into BOOK: the API answers it with BOOK, whose id differs. */
 export const MERGED_ID = '00000000-0000-4000-8000-00000000e4ad';
+
+/** What a country offers, as `getTitleWatchOptions` answers it, less the country and the date. */
+type CountryOffers = Omit<WatchOptions, 'country' | 'fetchedAt'>;
+
+const LOGOS = 'https://image.tmdb.org/t/p/w92';
+const service = (id: number, name: string, logo: string | null = `/${id}.png`) => ({
+  id,
+  name,
+  logoUrl: logo === null ? null : `${LOGOS}${logo}`,
+});
+const offers = (link: string, changes: Partial<CountryOffers>): CountryOffers => ({
+  link,
+  subscription: [],
+  free: [],
+  ads: [],
+  rent: [],
+  buy: [],
+  ...changes,
+});
+
+/** Where DETAIL and FILM stream, by title and country, as TMDB had it on 2026-12-09. */
+export const WATCH: Record<string, Record<string, CountryOffers>> = {
+  [DETAIL.id]: {
+    US: offers('https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US', {
+      subscription: [service(8, 'Netflix')],
+      buy: [service(10, 'Amazon Video'), service(2, 'Apple TV Store', null)],
+    }),
+  },
+  [FILM.id]: {
+    US: offers('https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=US', {
+      free: [service(191, 'Kanopy')],
+      rent: [service(10, 'Amazon Video'), service(2, 'Apple TV Store', null)],
+      buy: [service(10, 'Amazon Video')],
+    }),
+    ES: offers('https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=ES', {
+      subscription: [
+        service(119, 'Amazon Prime Video'),
+        service(149, 'Movistar Plus+ Ficción Total'),
+        service(1899, 'HBO Max'),
+      ],
+    }),
+  },
+};
 
 /** A book, to read: its page and the pages of the reader's edition go through progress. */
 export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
@@ -226,6 +276,8 @@ export interface Api {
   watched: Set<string>;
   /** What GET /v1/titles/{BOOK.id} answers: BOOK, unless a screen gives another book. */
   book: TitleDetail;
+  /** What GET /v1/titles/{id}/watch answers from, by title and country. */
+  watch: Record<string, Record<string, CountryOffers>>;
   /** Where the user is in BOOK. */
   reading: { currentPage: number | null; pageTotal: number | null };
   /** The sessions it started and hasn't ended: what the cookie holds. */
@@ -244,6 +296,7 @@ async function fakeApi(page: Page): Promise<Api> {
     entries: ENTRIES,
     watched: new Set(),
     book: BOOK,
+    watch: WATCH,
     reading: { currentPage: null, pageTotal: null },
     sessions: new Set(),
     authorizations: [],
@@ -420,6 +473,19 @@ async function fakeApi(page: Page): Promise<Api> {
         creators: title.mediaType === 'book' ? [{ name: `Author ${title.name}` }] : null,
       }));
       await route.fulfill({ json: { items } });
+    } else if (pathname.endsWith('/watch')) {
+      // As the API: empty lists and no link where nothing is known.
+      const titleId = pathname.split('/')[3] ?? '';
+      const country = new URL(request.url()).searchParams.get('country') ?? '';
+      const there = api.watch[titleId]?.[country] ?? offers('', {});
+      await route.fulfill({
+        json: {
+          country,
+          ...there,
+          link: there.link || null,
+          fetchedAt: '2026-12-09T12:00:00.000Z',
+        } satisfies WatchOptions,
+      });
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
       const detail: Record<string, TitleDetail> = {
@@ -579,6 +645,7 @@ export const SCREENS: {
     },
   },
   { name: 'Film, signed in', path: `/title/${FILM.id}`, signedIn: true },
+  { name: 'Film, streaming nowhere', path: `/title/${FILM.id}`, api: { watch: {} } },
   {
     name: 'Film, signed in, on the list',
     path: `/title/${FILM.id}`,

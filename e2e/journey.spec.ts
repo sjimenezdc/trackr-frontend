@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { BOOK, collectErrors, DETAIL, expect, MERGED_ID, test } from './fixtures';
+import { BOOK, collectErrors, DETAIL, expect, FILM, MERGED_ID, test } from './fixtures';
 
 test.describe('Journey', () => {
   let errors: string[];
@@ -225,12 +225,16 @@ test.describe('Journey', () => {
         test('should show the cover of the list, without asking for it again', async ({ page }) => {
           const covers: string[] = [];
           page.on('request', (request) => {
-            if (request.url().includes('image.tmdb.org')) covers.push(request.url());
+            // Covers only: the services' logos come from TMDB too.
+            if (request.url().startsWith('https://image.tmdb.org/t/p/w500/')) {
+              covers.push(request.url());
+            }
           });
           await page.getByRole('heading', { level: 1, name: DETAIL.name }).waitFor();
+          const cover = page.locator('article img[class*="poster"]');
 
-          await expect(page.locator('article img')).toHaveJSProperty('complete', true);
-          await expect(page.locator('article img')).not.toHaveJSProperty('naturalWidth', 0);
+          await expect(cover).toHaveJSProperty('complete', true);
+          await expect(cover).not.toHaveJSProperty('naturalWidth', 0);
           expect(covers).toEqual([]);
         });
       });
@@ -498,5 +502,74 @@ test.describe('Journey', () => {
         });
       });
     }
+  });
+
+  test.describe('where to watch', () => {
+    const panel = (page: Page) => page.getByRole('region', { name: 'Where to watch' });
+
+    test.describe('when a series that streams is opened', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto(`/title/${DETAIL.id}`);
+      });
+
+      test("should offer it on its service, through TMDB's page for the US", async ({ page }) => {
+        const main = panel(page).getByRole('link', { name: /^Watch on Netflix/ });
+
+        await expect(main).toHaveAttribute(
+          'href',
+          'https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US',
+        );
+        await expect(main).toHaveAttribute('target', '_blank');
+      });
+
+      test('should say for which country, and credit JustWatch', async ({ page }) => {
+        await expect(panel(page)).toContainText('United States');
+        await expect(panel(page)).toContainText('Availability from JustWatch');
+      });
+
+      test('should show the logo', async ({ page }) => {
+        const logo = panel(page)
+          .getByRole('link', { name: /^Watch on Netflix/ })
+          .locator('img');
+
+        await expect(logo).toHaveJSProperty('complete', true);
+        await expect(logo).not.toHaveJSProperty('naturalWidth', 0);
+      });
+    });
+
+    test.describe('when a film that is free, and can be rented, is opened', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto(`/title/${FILM.id}`);
+      });
+
+      test('should offer the free service, and renting or buying it', async ({ page }) => {
+        await expect(panel(page).getByRole('link', { name: /^Watch on Kanopy/ })).toBeVisible();
+        await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toBeVisible();
+      });
+    });
+
+    test.describe('when a film streams nowhere', () => {
+      test.beforeEach(async ({ page, api }) => {
+        api.watch = {};
+        await page.goto(`/title/${FILM.id}`);
+      });
+
+      test('should say so', async ({ page }) => {
+        await expect(panel(page)).toContainText('Not streaming right now.');
+        await expect(panel(page).getByRole('link', { name: /^Watch on/ })).toHaveCount(0);
+      });
+    });
+
+    test.describe('when a book is opened', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto(`/title/${BOOK.id}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(BOOK.name);
+      });
+
+      test('should not ask, nor show it', async ({ page, api }) => {
+        await expect(panel(page)).toHaveCount(0);
+        expect(api.requests.filter((path) => path.includes('/watch'))).toEqual([]);
+      });
+    });
   });
 });

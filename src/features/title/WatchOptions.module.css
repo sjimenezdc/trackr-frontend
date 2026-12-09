@@ -1,0 +1,163 @@
+/* "Where to watch", as design v3's availability card. */
+.panel {
+  max-width: 30rem;
+  margin-block: var(--space-4) var(--space-5);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.heading {
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.country {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.main {
+  gap: var(--space-2);
+  width: 100%;
+}
+
+/* On the gradient: a thin light edge, as v3, so a dark logo doesn't vanish. */
+.main .logo {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.logo {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.3rem;
+}
+
+.none {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.label {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .service:hover {
+    color: var(--text);
+  }
+}
+
+.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-height: var(--target);
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .quiet:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em;
+  margin-top: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+/* A target of its own, on a line that is otherwise small print. */
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: inherit;
+  font-weight: 700;
+}
+
+.skeleton {
+  display: block;
+  max-width: 30rem;
+  height: 9rem;
+  margin-block: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+}
+
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-block: var(--space-4) var(--space-5);
+}
+
+.message {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.retry {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}

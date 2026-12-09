@@ -10,7 +10,8 @@ export default defineConfig({
   workers: 4,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  // The browser's language decides where to watch is shown for (US): the same on every machine.
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure', locale: 'en-US' },
   projects: [
     // The Chrome that is already installed. The other two are downloaded by Playwright.
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },

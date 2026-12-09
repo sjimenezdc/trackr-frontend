@@ -8,6 +8,7 @@ import { ReadingPage } from '../../features/title/ReadingPage';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
+import { WatchOptions } from '../../features/title/WatchOptions';
 import { useAsync } from '../../lib/useAsync';
 import { useTabTitle } from '../../lib/useTabTitle';
 import button from '../../ui/button.module.css';
@@ -17,6 +18,7 @@ import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
 import { useYourReading } from './useYourReading';
+import { useWatchOptions } from './useWatchOptions';
 import { useYourSeasons } from './useYourSeasons';
 import { YourEntry } from './YourEntry';
 
@@ -32,6 +34,7 @@ export function TitlePage() {
   // Removing a book from the list removes its page, and Undo puts it back.
   const [pageChanges, setPageChanges] = useState(0);
   const reading = useYourReading(titleId, isBook, pageChanges);
+  const watch = useWatchOptions(titleId, title.status === 'success' ? title.data.mediaType : null);
   const preview = previewFrom(useLocation().state, titleId);
   const navigate = useNavigate();
   const keptId = title.status === 'success' && title.data.id !== titleId ? title.data.id : null;
@@ -75,6 +78,7 @@ export function TitlePage() {
                   onPageChanged={() => setPageChanges((count) => count + 1)}
                 />
                 {reading.reading && <ReadingPage progress={reading.reading} />}
+                <Watch watch={watch} />
                 <Synopsis text={title.data.synopsis} />
                 <Credits credits={title.data.credits} />
                 <Seasons
@@ -110,6 +114,25 @@ export function TitlePage() {
       </div>
     </>
   );
+}
+
+/** Where to watch it, for films, series and anime. */
+function Watch({ watch }: { watch: ReturnType<typeof useWatchOptions> }) {
+  if (watch.status === 'idle') return null;
+  if (watch.status === 'loading') return <WatchOptions state="loading" />;
+  if (watch.status === 'error') {
+    return (
+      <WatchOptions
+        state="error"
+        message={errorMessage(watch.error, {
+          tooMany: 'Too many requests.',
+          other: 'Where to watch it couldn’t be loaded.',
+        })}
+        onRetry={watch.retry}
+      />
+    );
+  }
+  return <WatchOptions state="ready" options={watch.data} />;
 }
 
 function Loading() {

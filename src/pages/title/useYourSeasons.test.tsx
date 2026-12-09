@@ -2,12 +2,15 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getTitle } from '../../api/catalog';
+import { getWatchOptions } from '../../api/watch';
 import type { SeriesProgress, TitleDetail } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { TitlePage } from './TitlePage';
 
 vi.mock('../../api/catalog');
+// Where to watch is tested on its own; here it stays loading.
+vi.mock('../../api/watch');
 
 describe('useYourSeasons', () => {
   const NOW = Date.parse('2026-12-05T12:00:00Z');
@@ -94,6 +97,7 @@ describe('useYourSeasons', () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     user = userEvent.setup();
     session = createSessionStore();
+    vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
     answers = {
       'GET /v1/me/progress/bb': [json(progress([1, 1]))],
       'GET /v1/me/entries/bb': [json({ entry: entry('planned') })],
