@@ -390,7 +390,7 @@ describe('TitlePage', () => {
         vi.mocked(getWatchOptions).mockResolvedValue({
           country: 'ES',
           link: 'https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=ES',
-          subscription: [{ id: 8, name: 'Netflix', logoUrl: null }],
+          subscription: [{ id: 8, name: 'Netflix', logoUrl: null, url: null }],
           free: [],
           ads: [],
           rent: [],

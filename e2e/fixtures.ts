@@ -110,11 +110,19 @@ export const MERGED_ID = '00000000-0000-4000-8000-00000000e4ad';
 type CountryOffers = Omit<WatchOptions, 'country' | 'fetchedAt'>;
 
 const LOGOS = 'https://image.tmdb.org/t/p/w92';
-const service = (id: number, name: string, logo: string | null = `/${id}.png`) => ({
+const service = (
+  id: number,
+  name: string,
+  logo: string | null = `/${id}.png`,
+  url: string | null = null,
+) => ({
   id,
   name,
   logoUrl: logo === null ? null : `${LOGOS}${logo}`,
+  url,
 });
+/** Breaking Bad's page on Netflix, as Wikidata has it. */
+export const NETFLIX_PAGE = 'https://www.netflix.com/title/70143836';
 const offers = (link: string, changes: Partial<CountryOffers>): CountryOffers => ({
   link,
   subscription: [],
@@ -129,7 +137,7 @@ const offers = (link: string, changes: Partial<CountryOffers>): CountryOffers =>
 export const WATCH: Record<string, Record<string, CountryOffers>> = {
   [DETAIL.id]: {
     US: offers('https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US', {
-      subscription: [service(8, 'Netflix')],
+      subscription: [service(8, 'Netflix', '/8.png', NETFLIX_PAGE)],
       buy: [service(10, 'Amazon Video'), service(2, 'Apple TV Store', null)],
     }),
   },

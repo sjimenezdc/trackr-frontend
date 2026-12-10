@@ -4,11 +4,12 @@ import type { WatchOptions as Options, WatchService } from '../../api/types';
 import { WatchOptions } from './WatchOptions';
 
 const LINK = 'https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=ES';
-const service = (id: number, name: string, logoUrl: string | null = null): WatchService => ({
-  id,
-  name,
-  logoUrl,
-});
+const service = (
+  id: number,
+  name: string,
+  logoUrl: string | null = null,
+  url: string | null = null,
+): WatchService => ({ id, name, logoUrl, url });
 const prime = service(119, 'Amazon Prime Video', 'https://image.tmdb.org/t/p/w92/prime.png');
 const movistar = service(149, 'Movistar Plus+ Ficción Total');
 const max = service(1899, 'HBO Max');
@@ -88,6 +89,65 @@ describe('WatchOptions', () => {
           'href',
           'https://www.justwatch.com',
         );
+      });
+    });
+
+    describe('when some services have the title on a page of their own', () => {
+      const NETFLIX = 'https://www.netflix.com/title/81716892';
+      const MAX = 'https://www.hbomax.com/feature/urn:hbo:feature:GXdu2UQAP-qXCPQEAADfL';
+
+      beforeEach(() => {
+        render(
+          <WatchOptions
+            state="ready"
+            options={options({
+              subscription: [
+                service(8, 'Netflix', null, NETFLIX),
+                movistar,
+                service(1899, 'HBO Max', null, MAX),
+              ],
+              rent: [apple],
+            })}
+          />,
+        );
+      });
+
+      it("should send each to its own page, the others to TMDB's, and renting to TMDB's", () => {
+        expect(links()).toEqual([
+          ['Watch on Netflix ↗ (opens in a new tab)', NETFLIX],
+          ['Movistar Plus+ Ficción Total (opens in a new tab)', LINK],
+          ['HBO Max (opens in a new tab)', MAX],
+          ['Rent or buy ↗ (opens in a new tab)', LINK],
+          ['JustWatch (opens in a new tab)', 'https://www.justwatch.com'],
+        ]);
+      });
+
+      it('should still open them in a new tab', () => {
+        const own = screen.getByRole('link', { name: /^Watch on Netflix/ });
+
+        expect(own).toHaveAttribute('target', '_blank');
+        expect(own).toHaveAttribute('rel', 'noopener');
+      });
+    });
+
+    describe("when a service has its own page but TMDB's page is missing", () => {
+      beforeEach(() => {
+        render(
+          <WatchOptions
+            state="ready"
+            options={options({
+              link: null,
+              subscription: [service(8, 'Netflix', null, 'https://www.netflix.com/title/1'), prime],
+            })}
+          />,
+        );
+      });
+
+      it('should offer it, and leave out the one with nowhere to go', () => {
+        expect(links().map(([text]) => text)).toEqual([
+          'Watch on Netflix ↗ (opens in a new tab)',
+          'JustWatch (opens in a new tab)',
+        ]);
       });
     });
 

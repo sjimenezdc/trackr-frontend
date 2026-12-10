@@ -13,9 +13,9 @@ export type WatchOptionsState =
 const JUSTWATCH = 'https://www.justwatch.com';
 
 /**
- * Where a title can be watched, as design v3 (`watch-providers.md` P7 to P10, P12): one button for
- * the first service that streams it, the others beside it, then rent or buy. Every link goes to
- * TMDB's page for the country, which links on to the service: there is no link into the service.
+ * Where a title can be watched, as design v3 (`watch-providers.md` P7 to P10, P12, P15): one button
+ * for the first service that streams it, the others beside it, then rent or buy. A service links to
+ * the title's own page on it when known, else to TMDB's page for the country, which links on to it.
  */
 export function WatchOptions(props: WatchOptionsState) {
   if (props.state === 'loading') {
@@ -37,8 +37,14 @@ export function WatchOptions(props: WatchOptionsState) {
 function Ready({ options }: { options: Options }) {
   const id = useId();
   const { link } = options;
-  // Subscription first, then free, then with ads (P12); a service in two of them once.
-  const streaming = unique([...options.subscription, ...options.free, ...options.ads]);
+  // Subscription first, then free, then with ads (P12); a service in two of them once, and only
+  // those there is somewhere to send to.
+  const streaming = unique([...options.subscription, ...options.free, ...options.ads]).flatMap(
+    (service) => {
+      const href = service.url ?? link;
+      return href === null ? [] : [{ service, href }];
+    },
+  );
   const [main, ...others] = streaming;
   const rentOrBuy = link !== null && options.rent.length + options.buy.length > 0;
 
@@ -50,24 +56,29 @@ function Ready({ options }: { options: Options }) {
         </h2>
         <span className={styles.country}>{countryName(options.country)}</span>
       </div>
-      {main && link ? (
-        <a className={`${button.button} ${styles.main}`} href={link} target="_blank" rel="noopener">
-          <Logo service={main} />
-          Watch on {main.name}
+      {main ? (
+        <a
+          className={`${button.button} ${styles.main}`}
+          href={main.href}
+          target="_blank"
+          rel="noopener"
+        >
+          <Logo service={main.service} />
+          Watch on {main.service.name}
           <NewTab />
         </a>
       ) : (
         <p className={styles.none}>Not streaming right now.</p>
       )}
-      {others.length > 0 && link && (
+      {others.length > 0 && (
         <div className={styles.also}>
           <span id={`${id}-also`} className={styles.label}>
             Also on
           </span>
           <ul className={styles.services} aria-labelledby={`${id}-also`}>
-            {others.map((service) => (
+            {others.map(({ service, href }) => (
               <li key={service.id}>
-                <a className={styles.service} href={link} target="_blank" rel="noopener">
+                <a className={styles.service} href={href} target="_blank" rel="noopener">
                   <Logo service={service} />
                   {service.name} <span className="visually-hidden">(opens in a new tab)</span>
                 </a>

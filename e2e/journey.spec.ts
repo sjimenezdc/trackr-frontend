@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { BOOK, collectErrors, DETAIL, expect, FILM, MERGED_ID, test } from './fixtures';
+import {
+  BOOK,
+  collectErrors,
+  DETAIL,
+  expect,
+  FILM,
+  MERGED_ID,
+  NETFLIX_PAGE,
+  test,
+} from './fixtures';
 
 test.describe('Journey', () => {
   let errors: string[];
@@ -512,14 +521,18 @@ test.describe('Journey', () => {
         await page.goto(`/title/${DETAIL.id}`);
       });
 
-      test("should offer it on its service, through TMDB's page for the US", async ({ page }) => {
+      test("should offer it on the title's own page on its service", async ({ page }) => {
         const main = panel(page).getByRole('link', { name: /^Watch on Netflix/ });
 
-        await expect(main).toHaveAttribute(
+        await expect(main).toHaveAttribute('href', NETFLIX_PAGE);
+        await expect(main).toHaveAttribute('target', '_blank');
+      });
+
+      test("should send renting or buying it to TMDB's page for the US", async ({ page }) => {
+        await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toHaveAttribute(
           'href',
           'https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US',
         );
-        await expect(main).toHaveAttribute('target', '_blank');
       });
 
       test('should say for which country, and credit JustWatch', async ({ page }) => {
@@ -542,8 +555,13 @@ test.describe('Journey', () => {
         await page.goto(`/title/${FILM.id}`);
       });
 
-      test('should offer the free service, and renting or buying it', async ({ page }) => {
-        await expect(panel(page).getByRole('link', { name: /^Watch on Kanopy/ })).toBeVisible();
+      test("should offer the free service through TMDB's page, and renting or buying it", async ({
+        page,
+      }) => {
+        await expect(panel(page).getByRole('link', { name: /^Watch on Kanopy/ })).toHaveAttribute(
+          'href',
+          'https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=US',
+        );
         await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toBeVisible();
       });
     });
