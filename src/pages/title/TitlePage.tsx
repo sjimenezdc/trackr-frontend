@@ -18,7 +18,7 @@ import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
 import { useYourReading } from './useYourReading';
-import { useWatchOptions } from './useWatchOptions';
+import { useWatchOptions, type WatchOptionsLoad } from './useWatchOptions';
 import { useYourSeasons } from './useYourSeasons';
 import { YourEntry } from './YourEntry';
 
@@ -117,22 +117,38 @@ export function TitlePage() {
 }
 
 /** Where to watch it, for films, series and anime. */
-function Watch({ watch }: { watch: ReturnType<typeof useWatchOptions> }) {
+function Watch({
+  watch: { watch, country, changeCountry, previous },
+}: {
+  watch: WatchOptionsLoad;
+}) {
+  const choice = { country, onChange: changeCountry };
   if (watch.status === 'idle') return null;
-  if (watch.status === 'loading') return <WatchOptions state="loading" />;
-  if (watch.status === 'error') {
-    return (
-      <WatchOptions
-        state="error"
-        message={errorMessage(watch.error, {
-          tooMany: 'Too many requests.',
-          other: 'Where to watch it couldn’t be loaded.',
-        })}
-        onRetry={watch.retry}
-      />
+  if (watch.status === 'success') {
+    return <WatchOptions state="ready" options={watch.data} choice={choice} />;
+  }
+  if (watch.status === 'loading') {
+    // Another country: the panel stays, so the select keeps the focus.
+    return previous ? (
+      <WatchOptions state="ready" options={previous} choice={choice} updating />
+    ) : (
+      <WatchOptions state="loading" />
     );
   }
-  return <WatchOptions state="ready" options={watch.data} />;
+  const message = errorMessage(watch.error, {
+    tooMany: 'Too many requests.',
+    other: 'Where to watch it couldn’t be loaded.',
+  });
+  return previous ? (
+    <WatchOptions
+      state="ready"
+      options={previous}
+      choice={choice}
+      problem={{ message, onRetry: watch.retry }}
+    />
+  ) : (
+    <WatchOptions state="error" message={message} onRetry={watch.retry} />
+  );
 }
 
 function Loading() {

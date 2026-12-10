@@ -24,8 +24,11 @@ const options = (changes: Partial<Options> = {}): Options => ({
   rent: [],
   buy: [],
   fetchedAt: '2026-12-09T12:00:00.000Z',
+  countries: ['ES'],
   ...changes,
 });
+/** The country chosen, and nothing done when another is. */
+const choice = (country = 'ES') => ({ country, onChange: () => {} });
 
 describe('WatchOptions', () => {
   const panel = () => screen.getByRole('region', { name: 'Where to watch' });
@@ -40,13 +43,14 @@ describe('WatchOptions', () => {
         render(
           <WatchOptions
             state="ready"
+            choice={choice()}
             options={options({ subscription: [prime, movistar, max], rent: [apple] })}
           />,
         );
       });
 
       it('should say for which country', () => {
-        expect(within(panel()).getByText('Spain')).toBeVisible();
+        expect(screen.getByRole('combobox', { name: 'Country' })).toHaveValue('ES');
       });
 
       it('should offer the first one as the main button, with its logo', () => {
@@ -100,6 +104,7 @@ describe('WatchOptions', () => {
         render(
           <WatchOptions
             state="ready"
+            choice={choice()}
             options={options({
               subscription: [
                 service(8, 'Netflix', null, NETFLIX),
@@ -135,6 +140,7 @@ describe('WatchOptions', () => {
         render(
           <WatchOptions
             state="ready"
+            choice={choice()}
             options={options({
               link: null,
               subscription: [service(8, 'Netflix', null, 'https://www.netflix.com/title/1'), prime],
@@ -156,6 +162,7 @@ describe('WatchOptions', () => {
         render(
           <WatchOptions
             state="ready"
+            choice={choice()}
             options={options({ free: [kanopy], ads: [kanopy], subscription: [max] })}
           />,
         );
@@ -172,7 +179,13 @@ describe('WatchOptions', () => {
 
     describe('when it can only be rented or bought', () => {
       beforeEach(() => {
-        render(<WatchOptions state="ready" options={options({ rent: [apple], buy: [apple] })} />);
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ rent: [apple], buy: [apple] })}
+          />,
+        );
       });
 
       it('should say it is not streaming, and offer to rent or buy it', () => {
@@ -186,11 +199,17 @@ describe('WatchOptions', () => {
 
     describe('when there is nothing in the country', () => {
       beforeEach(() => {
-        render(<WatchOptions state="ready" options={options({ country: 'US', link: null })} />);
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice('US')}
+            options={options({ country: 'US', link: null })}
+          />,
+        );
       });
 
       it('should say it is not streaming, with only the credit', () => {
-        expect(within(panel()).getByText('United States')).toBeVisible();
+        expect(screen.getByRole('combobox', { name: 'Country' })).toHaveValue('US');
         expect(panel()).toHaveTextContent('Not streaming right now.');
         expect(links().map(([text]) => text)).toEqual(['JustWatch (opens in a new tab)']);
       });
@@ -199,7 +218,11 @@ describe('WatchOptions', () => {
     describe('when there are services but no link', () => {
       beforeEach(() => {
         render(
-          <WatchOptions state="ready" options={options({ link: null, subscription: [prime] })} />,
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ link: null, subscription: [prime] })}
+          />,
         );
       });
 
@@ -207,6 +230,80 @@ describe('WatchOptions', () => {
         expect(panel()).not.toHaveTextContent('Watch on');
         expect(panel()).toHaveTextContent('Not streaming right now.');
         expect(links().map(([text]) => text)).toEqual(['JustWatch (opens in a new tab)']);
+      });
+    });
+
+    describe('when it is known in several countries', () => {
+      let onChange: ReturnType<typeof vi.fn<(country: string) => void>>;
+
+      beforeEach(() => {
+        onChange = vi.fn<(country: string) => void>();
+        render(
+          <WatchOptions
+            state="ready"
+            choice={{ country: 'FR', onChange }}
+            options={options({ country: 'FR', link: null, countries: ['US', 'ES', 'GB'] })}
+          />,
+        );
+      });
+
+      it('should offer them by name, in order, with the chosen one even if nothing is known there', () => {
+        const select = screen.getByRole('combobox', { name: 'Country' });
+
+        expect(
+          within(select)
+            .getAllByRole('option')
+            .map((option) => option.textContent),
+        ).toEqual(['France', 'Spain', 'United Kingdom', 'United States']);
+        expect(select).toHaveValue('FR');
+      });
+
+      it('should say when another is chosen', async () => {
+        await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Country' }), 'Spain');
+
+        expect(onChange).toHaveBeenCalledWith('ES');
+      });
+    });
+
+    describe('when another country is loading', () => {
+      beforeEach(() => {
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice('US')}
+            options={options({ subscription: [prime] })}
+            updating
+          />,
+        );
+      });
+
+      it("should dim the last country's services, out of reach, and say what is loading", () => {
+        expect(panel()).toHaveAttribute('aria-busy', 'true');
+        expect(screen.getByRole('link', { name: /^Watch on/ }).closest('[inert]')).not.toBeNull();
+        expect(screen.getByRole('status')).toHaveTextContent('Loading United States…');
+      });
+    });
+
+    describe('when another country could not be loaded', () => {
+      let onRetry: ReturnType<typeof vi.fn<() => void>>;
+
+      beforeEach(async () => {
+        onRetry = vi.fn<() => void>();
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice('US')}
+            options={options({ subscription: [prime] })}
+            problem={{ message: 'Too many requests.', onRetry }}
+          />,
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+
+      it("should say why in the panel, without the last country's services, and try again when asked", () => {
+        expect(within(panel()).getByRole('alert')).toHaveTextContent('Too many requests.');
+        expect(screen.queryByRole('link', { name: /^Watch on/ })).toBeNull();
+        expect(onRetry).toHaveBeenCalledOnce();
       });
     });
 

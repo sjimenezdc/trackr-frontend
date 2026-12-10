@@ -7,7 +7,7 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-1) var(--space-2);
   margin-bottom: var(--space-3);
 }
@@ -17,9 +17,31 @@
   font-weight: 800;
 }
 
-.country {
+/* The country, as a quiet chip beside the heading: a native select, so it works everywhere. */
+.select {
+  min-height: var(--target);
+  max-width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
   color: var(--text-2);
+  font: inherit;
   font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The last country's services, while another loads. */
+.updating {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .updating {
+    transition: none;
+  }
 }
 
 .main {

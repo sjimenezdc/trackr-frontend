@@ -384,6 +384,112 @@ describe('TitlePage', () => {
   });
 
   describe('where to watch', () => {
+    const offers = (country: string, service: string) => ({
+      country,
+      link: `https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=${country}`,
+      subscription: [{ id: service.length, name: service, logoUrl: null, url: null }],
+      free: [],
+      ads: [],
+      rent: [],
+      buy: [],
+      fetchedAt: '2026-12-09T12:00:00.000Z',
+      countries: ['ES', 'US'],
+    });
+    const countrySelect = () => screen.getByRole('combobox', { name: 'Country' });
+    const askedCountries = () =>
+      vi.mocked(getWatchOptions).mock.calls.map(([, country]) => country);
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    describe.each([
+      ['GB', 'GB'],
+      ['es', 'ES'],
+      ['ZZ', 'ES'],
+      ['Spain', 'ES'],
+    ])('when "%s" was chosen in this browser before', (stored, asked) => {
+      beforeEach(async () => {
+        localStorage.setItem('trackr-country', stored);
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-ES']);
+        vi.mocked(getWatchOptions).mockResolvedValue(offers(asked, 'Netflix'));
+        await open('/title/bb');
+      });
+
+      it(`should ask for ${asked}`, () => {
+        expect(askedCountries()).toEqual([asked]);
+      });
+    });
+
+    describe('when another country is chosen', () => {
+      let release: () => void;
+
+      beforeEach(async () => {
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-ES']);
+        vi.mocked(getWatchOptions).mockImplementation(async (_, country) => {
+          if (country === 'US') await new Promise<void>((resolve) => (release = resolve));
+          return offers(country, country === 'US' ? 'Hulu' : 'Netflix');
+        });
+        await open('/title/bb');
+        await user.selectOptions(countrySelect(), 'United States');
+      });
+
+      it("should ask for it, and keep showing the last country's services until it comes", () => {
+        expect(askedCountries()).toEqual(['ES', 'US']);
+        expect(screen.getByRole('region', { name: 'Where to watch' })).toHaveAttribute(
+          'aria-busy',
+          'true',
+        );
+        expect(screen.getByText('Loading United States…')).toBeInTheDocument();
+      });
+
+      it('should show its services when they come, with the focus still on the select', async () => {
+        await act(async () => release());
+
+        expect(screen.getByRole('link', { name: /^Watch on Hulu/ })).toBeVisible();
+        expect(countrySelect()).toHaveValue('US');
+        expect(countrySelect()).toHaveFocus();
+      });
+
+      it('should remember it in this browser', () => {
+        expect(localStorage.getItem('trackr-country')).toBe('US');
+      });
+    });
+
+    describe('when another title is opened while its answer is coming', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockImplementation(async (id) => ({ ...breakingBad, id }));
+        vi.mocked(getWatchOptions).mockImplementation((id, country) =>
+          id === 'bb' ? Promise.resolve(offers(country, 'Netflix')) : new Promise(() => {}),
+        );
+        await open('/title/bb');
+        await act(() => router.navigate('/title/other'));
+      });
+
+      it("should not show the first title's services for it", () => {
+        expect(screen.queryByRole('link', { name: /^Watch on/ })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Where to watch' })).toBeNull();
+      });
+    });
+
+    describe('when another country cannot be loaded', () => {
+      beforeEach(async () => {
+        vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-ES']);
+        vi.mocked(getWatchOptions).mockImplementation(async (_, country) => {
+          if (country === 'US') throw new ApiError(429, null);
+          return offers(country, 'Netflix');
+        });
+        await open('/title/bb');
+        await user.selectOptions(countrySelect(), 'United States');
+      });
+
+      it('should say why in the panel, with the focus still on the select', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.');
+        expect(screen.queryByRole('link', { name: /^Watch on/ })).toBeNull();
+        expect(countrySelect()).toHaveFocus();
+      });
+    });
+
     describe('when a series is opened in a Spanish browser', () => {
       beforeEach(async () => {
         vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['es-ES', 'en']);
@@ -396,6 +502,7 @@ describe('TitlePage', () => {
           rent: [],
           buy: [],
           fetchedAt: '2026-12-09T12:00:00.000Z',
+          countries: ['ES'],
         });
         await open('/title/bb');
       });

@@ -536,7 +536,7 @@ test.describe('Journey', () => {
       });
 
       test('should say for which country, and credit JustWatch', async ({ page }) => {
-        await expect(panel(page)).toContainText('United States');
+        await expect(panel(page).getByRole('combobox', { name: 'Country' })).toHaveValue('US');
         await expect(panel(page)).toContainText('Availability from JustWatch');
       });
 
@@ -563,6 +563,41 @@ test.describe('Journey', () => {
           'https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=US',
         );
         await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toBeVisible();
+      });
+    });
+
+    test.describe('when Spain is chosen for a film', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto(`/title/${FILM.id}`);
+        const select = panel(page).getByRole('combobox', { name: 'Country' });
+        // As a person reaches it: selectOption alone doesn't focus it.
+        await select.focus();
+        await select.selectOption('Spain');
+      });
+
+      test("should show Spain's services, with the focus still on the select", async ({ page }) => {
+        await expect(
+          panel(page).getByRole('link', { name: /^Watch on Amazon Prime Video/ }),
+        ).toBeVisible();
+        await expect(panel(page).getByRole('combobox', { name: 'Country' })).toBeFocused();
+      });
+
+      test('should still be Spain after a reload', async ({ page, api }) => {
+        await expect(
+          panel(page).getByRole('link', { name: /^Watch on Amazon Prime Video/ }),
+        ).toBeVisible();
+
+        await page.reload();
+
+        await expect(panel(page).getByRole('combobox', { name: 'Country' })).toHaveValue('ES');
+        await expect(
+          panel(page).getByRole('link', { name: /^Watch on Amazon Prime Video/ }),
+        ).toBeVisible();
+        expect(api.requests.filter((path) => path.includes('/watch'))).toEqual([
+          `/v1/titles/${FILM.id}/watch?country=US`,
+          `/v1/titles/${FILM.id}/watch?country=ES`,
+          `/v1/titles/${FILM.id}/watch?country=ES`,
+        ]);
       });
     });
 

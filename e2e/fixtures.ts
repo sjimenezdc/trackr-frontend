@@ -107,7 +107,7 @@ export const FILM: Extract<TitleDetail, { mediaType: 'movie' }> = {
 export const MERGED_ID = '00000000-0000-4000-8000-00000000e4ad';
 
 /** What a country offers, as `getTitleWatchOptions` answers it, less the country and the date. */
-type CountryOffers = Omit<WatchOptions, 'country' | 'fetchedAt'>;
+type CountryOffers = Omit<WatchOptions, 'country' | 'fetchedAt' | 'countries'>;
 
 const LOGOS = 'https://image.tmdb.org/t/p/w92';
 const service = (
@@ -492,6 +492,7 @@ async function fakeApi(page: Page): Promise<Api> {
           ...there,
           link: there.link || null,
           fetchedAt: '2026-12-09T12:00:00.000Z',
+          countries: Object.keys(api.watch[titleId] ?? {}).sort(),
         } satisfies WatchOptions,
       });
     } else {

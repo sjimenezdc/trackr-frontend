@@ -1,14 +1,29 @@
 import { useId } from 'react';
 import type { WatchOptions as Options, WatchService } from '../../api/types';
+import { countryName } from '../../lib/country';
 import button from '../../ui/button.module.css';
 import panel from '../../ui/panel.module.css';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './WatchOptions.module.css';
 
+/** The country it is shown for, and how to choose another (P6). */
+export interface CountryChoice {
+  country: string;
+  onChange: (country: string) => void;
+}
+
 export type WatchOptionsState =
   | { state: 'loading' }
   | { state: 'error'; message: string; onRetry: () => void }
-  | { state: 'ready'; options: Options };
+  | {
+      state: 'ready';
+      options: Options;
+      choice: CountryChoice;
+      /** Another country is loading: `options` are the last ones, shown until it comes. */
+      updating?: boolean;
+      /** Another country couldn't be loaded. The panel stays, so the choice keeps its focus. */
+      problem?: { message: string; onRetry: () => void };
+    };
 
 const JUSTWATCH = 'https://www.justwatch.com';
 
@@ -31,11 +46,82 @@ export function WatchOptions(props: WatchOptionsState) {
       </div>
     );
   }
-  return <Ready options={props.options} />;
+  return <Ready {...props} />;
 }
 
-function Ready({ options }: { options: Options }) {
+function Ready({
+  options,
+  choice,
+  updating = false,
+  problem,
+}: Extract<WatchOptionsState, { state: 'ready' }>) {
   const id = useId();
+
+  return (
+    <section className={`${panel.panel} ${styles.panel}`} aria-labelledby={id} aria-busy={updating}>
+      <div className={styles.head}>
+        <h2 id={id} className={styles.heading}>
+          Where to watch
+        </h2>
+        <CountrySelect choice={choice} known={options.countries} />
+      </div>
+      <p className="visually-hidden" role="status">
+        {updating ? `Loading ${countryName(choice.country)}…` : ''}
+      </p>
+      {problem ? (
+        <div className={styles.failed} role="alert">
+          <p className={styles.message}>{problem.message}</p>
+          <button type="button" className={styles.retry} onClick={problem.onRetry}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <div className={updating ? styles.updating : undefined} inert={updating}>
+          <Offers id={id} options={options} />
+        </div>
+      )}
+      <p className={styles.credit}>
+        Availability from{' '}
+        <a href={JUSTWATCH} target="_blank" rel="noopener">
+          JustWatch <span className="visually-hidden">(opens in a new tab)</span>
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Every country something is known in for this title, and the chosen one, by name. A native
+ * select: it keeps the focus while the panel changes under it.
+ */
+function CountrySelect({ choice, known }: { choice: CountryChoice; known: readonly string[] }) {
+  const id = useId();
+  const countries = [...new Set([...known, choice.country])]
+    .map((code) => ({ code, name: countryName(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  return (
+    <>
+      <label htmlFor={id} className="visually-hidden">
+        Country
+      </label>
+      <select
+        id={id}
+        className={styles.select}
+        value={choice.country}
+        onChange={(event) => choice.onChange(event.target.value)}
+      >
+        {countries.map(({ code, name }) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+/** The services and rent or buy, for the country the answer is for. */
+function Offers({ id, options }: { id: string; options: Options }) {
   const { link } = options;
   // Subscription first, then free, then with ads (P12); a service in two of them once, and only
   // those there is somewhere to send to.
@@ -49,13 +135,7 @@ function Ready({ options }: { options: Options }) {
   const rentOrBuy = link !== null && options.rent.length + options.buy.length > 0;
 
   return (
-    <section className={`${panel.panel} ${styles.panel}`} aria-labelledby={id}>
-      <div className={styles.head}>
-        <h2 id={id} className={styles.heading}>
-          Where to watch
-        </h2>
-        <span className={styles.country}>{countryName(options.country)}</span>
-      </div>
+    <>
       {main ? (
         <a
           className={`${button.button} ${styles.main}`}
@@ -93,13 +173,7 @@ function Ready({ options }: { options: Options }) {
           <NewTab />
         </a>
       )}
-      <p className={styles.credit}>
-        Availability from{' '}
-        <a href={JUSTWATCH} target="_blank" rel="noopener">
-          JustWatch <span className="visually-hidden">(opens in a new tab)</span>
-        </a>
-      </p>
-    </section>
+    </>
   );
 }
 
@@ -121,15 +195,4 @@ function NewTab() {
 function unique(services: readonly WatchService[]): WatchService[] {
   const seen = new Set<number>();
   return services.filter(({ id }) => !seen.has(id) && seen.add(id));
-}
-
-const REGIONS = new Intl.DisplayNames(['en'], { type: 'region' });
-
-/** "Spain" for `ES`; the code itself if the browser doesn't know it. */
-function countryName(code: string): string {
-  try {
-    return REGIONS.of(code) ?? code;
-  } catch {
-    return code;
-  }
 }
