@@ -30,3 +30,4 @@ export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omi
 export type TitlePreview = Pick<Title, 'id' | 'mediaType' | 'name' | 'year' | 'coverUrl'>;
 export type WatchOptions = components['schemas']['WatchOptions'];
 export type WatchService = components['schemas']['WatchService'];
+export type WatchProvider = components['schemas']['WatchProvider'];

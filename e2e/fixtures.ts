@@ -7,6 +7,7 @@ import type {
   Title,
   TitleDetail,
   WatchOptions,
+  WatchProvider,
 } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
@@ -157,6 +158,34 @@ export const WATCH: Record<string, Record<string, CountryOffers>> = {
   },
 };
 
+/** What GET /v1/watch-providers answers, by country, as the API orders them. */
+const provider = (id: number, name: string): WatchProvider => ({
+  id,
+  name,
+  logoUrl: `${LOGOS}/${id}.png`,
+});
+export const PROVIDERS: Record<string, WatchProvider[]> = {
+  ES: [
+    provider(8, 'Netflix'),
+    provider(119, 'Amazon Prime Video'),
+    provider(350, 'Apple TV'),
+    provider(337, 'Disney Plus'),
+    provider(149, 'Movistar Plus+ Ficción Total'),
+    provider(1899, 'HBO Max'),
+    provider(63, 'Filmin'),
+  ],
+  // More than the page shows before "Show all".
+  US: [
+    provider(8, 'Netflix'),
+    provider(9, 'Amazon Prime Video'),
+    provider(350, 'Apple TV'),
+    provider(337, 'Disney Plus'),
+    provider(15, 'Hulu'),
+    provider(191, 'Kanopy'),
+    ...Array.from({ length: 24 }, (_, i) => provider(5000 + i, `Channel ${i + 1}`)),
+  ],
+};
+
 /** A book, to read: its page and the pages of the reader's edition go through progress. */
 export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
   ...(aTitleOf(4, 'book') as Extract<Title, { mediaType: 'book' }>),
@@ -286,6 +315,10 @@ export interface Api {
   book: TitleDetail;
   /** What GET /v1/titles/{id}/watch answers from, by title and country. */
   watch: Record<string, Record<string, CountryOffers>>;
+  /** What GET /v1/watch-providers answers from, by country. */
+  providers: Record<string, WatchProvider[]>;
+  /** The user's services, as PUT /v1/me/services saved them. */
+  myServices: number[];
   /** Where the user is in BOOK. */
   reading: { currentPage: number | null; pageTotal: number | null };
   /** The sessions it started and hasn't ended: what the cookie holds. */
@@ -305,6 +338,8 @@ async function fakeApi(page: Page): Promise<Api> {
     watched: new Set(),
     book: BOOK,
     watch: WATCH,
+    providers: PROVIDERS,
+    myServices: [],
     reading: { currentPage: null, pageTotal: null },
     sessions: new Set(),
     authorizations: [],
@@ -472,6 +507,15 @@ async function fakeApi(page: Page): Promise<Api> {
           nextCursor: end < matching.length ? String(end) : null,
         },
       });
+    } else if (pathname === '/v1/me/services') {
+      if (request.method() === 'PUT') {
+        const { services } = request.postDataJSON() as { services: number[] };
+        api.myServices = [...services];
+      }
+      await route.fulfill({ json: { services: [...api.myServices].sort((a, b) => a - b) } });
+    } else if (pathname === '/v1/watch-providers') {
+      const country = new URL(request.url()).searchParams.get('country') ?? '';
+      await route.fulfill({ json: { country, services: api.providers[country] ?? [] } });
     } else if (pathname === '/v1/me/continue') {
       await route.fulfill({ json: { items: api.continue } });
     } else if (pathname === '/v1/search') {
@@ -617,6 +661,8 @@ export const SCREENS: {
   recent?: string[];
   /** Signed in as Ana earlier: the browser has the cookie of a session. */
   signedIn?: boolean;
+  /** The country this browser chose for where to watch. The browser's own if left out. */
+  country?: string;
 }[] = [
   { name: 'Home', path: '/' },
   { name: 'Home, signed in', path: '/', signedIn: true },
@@ -655,6 +701,13 @@ export const SCREENS: {
   },
   { name: 'Film, signed in', path: `/title/${FILM.id}`, signedIn: true },
   { name: 'Film, streaming nowhere', path: `/title/${FILM.id}`, api: { watch: {} } },
+  {
+    name: 'Film, signed in, on two of your services',
+    path: `/title/${FILM.id}`,
+    signedIn: true,
+    country: 'ES',
+    api: { myServices: [149, 1899] },
+  },
   {
     name: 'Film, signed in, on the list',
     path: `/title/${FILM.id}`,
@@ -697,6 +750,21 @@ export const SCREENS: {
   { name: 'Library, signed in, empty', path: '/library', signedIn: true, api: { entries: [] } },
   { name: 'Library', path: '/library' },
   { name: 'Discover', path: '/discover' },
+  { name: 'My services', path: '/services' },
+  { name: 'My services, signed in', path: '/services', signedIn: true },
+  {
+    name: 'My services, signed in, some chosen',
+    path: '/services',
+    signedIn: true,
+    api: { myServices: [8, 5020] },
+  },
+  {
+    name: 'My services, signed in, in Spain',
+    path: '/services',
+    signedIn: true,
+    country: 'ES',
+    api: { myServices: [1899] },
+  },
   { name: 'Page not found', path: '/nowhere' },
 ];
 
@@ -707,6 +775,11 @@ export async function openScreen(page: Page, api: Api, screen: (typeof SCREENS)[
     await page.addInitScript((recent) => {
       localStorage.setItem('trackr-recent-searches', JSON.stringify(recent));
     }, screen.recent);
+  }
+  if (screen.country) {
+    await page.addInitScript((country) => {
+      localStorage.setItem('trackr-country', country);
+    }, screen.country);
   }
   if (screen.signedIn) {
     await fakeGoogle(page);

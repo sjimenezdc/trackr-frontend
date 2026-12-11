@@ -1,8 +1,10 @@
 import { useId } from 'react';
 import type { WatchOptions as Options, WatchService } from '../../api/types';
 import { countryName } from '../../lib/country';
+import { arrangeServices } from '../../lib/myServices';
 import button from '../../ui/button.module.css';
 import panel from '../../ui/panel.module.css';
+import { CountrySelect } from '../../ui/CountrySelect';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './WatchOptions.module.css';
 
@@ -19,6 +21,8 @@ export type WatchOptionsState =
       state: 'ready';
       options: Options;
       choice: CountryChoice;
+      /** TMDB's ids of the user's services; null when signed out or not known (P12). */
+      mine?: ReadonlySet<number> | null;
       /** Another country is loading: `options` are the last ones, shown until it comes. */
       updating?: boolean;
       /** Another country couldn't be loaded. The panel stays, so the choice keeps its focus. */
@@ -52,6 +56,7 @@ export function WatchOptions(props: WatchOptionsState) {
 function Ready({
   options,
   choice,
+  mine = null,
   updating = false,
   problem,
 }: Extract<WatchOptionsState, { state: 'ready' }>) {
@@ -63,7 +68,11 @@ function Ready({
         <h2 id={id} className={styles.heading}>
           Where to watch
         </h2>
-        <CountrySelect choice={choice} known={options.countries} />
+        <CountrySelect
+          country={choice.country}
+          countries={options.countries}
+          onChange={choice.onChange}
+        />
       </div>
       <p className="visually-hidden" role="status">
         {updating ? `Loading ${countryName(choice.country)}…` : ''}
@@ -77,7 +86,7 @@ function Ready({
         </div>
       ) : (
         <div className={updating ? styles.updating : undefined} inert={updating}>
-          <Offers id={id} options={options} />
+          <Offers id={id} options={options} mine={mine} />
         </div>
       )}
       <p className={styles.credit}>
@@ -90,38 +99,16 @@ function Ready({
   );
 }
 
-/**
- * Every country something is known in for this title, and the chosen one, by name. A native
- * select: it keeps the focus while the panel changes under it.
- */
-function CountrySelect({ choice, known }: { choice: CountryChoice; known: readonly string[] }) {
-  const id = useId();
-  const countries = [...new Set([...known, choice.country])]
-    .map((code) => ({ code, name: countryName(code) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
-  return (
-    <>
-      <label htmlFor={id} className="visually-hidden">
-        Country
-      </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={choice.country}
-        onChange={(event) => choice.onChange(event.target.value)}
-      >
-        {countries.map(({ code, name }) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </>
-  );
-}
-
 /** The services and rent or buy, for the country the answer is for. */
-function Offers({ id, options }: { id: string; options: Options }) {
+function Offers({
+  id,
+  options,
+  mine,
+}: {
+  id: string;
+  options: Options;
+  mine: ReadonlySet<number> | null;
+}) {
   const { link } = options;
   // Subscription first, then free, then with ads (P12); a service in two of them once, and only
   // those there is somewhere to send to.
@@ -131,7 +118,11 @@ function Offers({ id, options }: { id: string; options: Options }) {
       return href === null ? [] : [{ service, href }];
     },
   );
-  const [main, ...others] = streaming;
+  const { main, yours, others, othersLabel } = arrangeServices(
+    streaming,
+    ({ service }) => service.id,
+    mine,
+  );
   const rentOrBuy = link !== null && options.rent.length + options.buy.length > 0;
 
   return (
@@ -150,23 +141,8 @@ function Offers({ id, options }: { id: string; options: Options }) {
       ) : (
         <p className={styles.none}>Not streaming right now.</p>
       )}
-      {others.length > 0 && (
-        <div className={styles.also}>
-          <span id={`${id}-also`} className={styles.label}>
-            Also on
-          </span>
-          <ul className={styles.services} aria-labelledby={`${id}-also`}>
-            {others.map(({ service, href }) => (
-              <li key={service.id}>
-                <a className={styles.service} href={href} target="_blank" rel="noopener">
-                  <Logo service={service} />
-                  {service.name} <span className="visually-hidden">(opens in a new tab)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <Services id={`${id}-yours`} label="Also yours" services={yours} />
+      <Services id={`${id}-others`} label={othersLabel} services={others} />
       {rentOrBuy && link && (
         <a className={styles.quiet} href={link} target="_blank" rel="noopener">
           Rent or buy
@@ -174,6 +150,36 @@ function Offers({ id, options }: { id: string; options: Options }) {
         </a>
       )}
     </>
+  );
+}
+
+/** A row of services under a label. Nothing if there are none. */
+function Services({
+  id,
+  label,
+  services,
+}: {
+  id: string;
+  label: string;
+  services: readonly { service: WatchService; href: string }[];
+}) {
+  if (services.length === 0) return null;
+  return (
+    <div className={styles.also}>
+      <span id={id} className={styles.label}>
+        {label}
+      </span>
+      <ul className={styles.services} aria-labelledby={id}>
+        {services.map(({ service, href }) => (
+          <li key={service.id}>
+            <a className={styles.service} href={href} target="_blank" rel="noopener">
+              <Logo service={service} />
+              {service.name} <span className="visually-hidden">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

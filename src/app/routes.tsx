@@ -5,6 +5,7 @@ import { HomePage } from '../pages/home/HomePage';
 import { LibraryPage } from '../pages/library/LibraryPage';
 import { NotFoundPage } from '../pages/notFound/NotFoundPage';
 import { SearchPage } from '../pages/search/SearchPage';
+import { MyServicesPage } from '../pages/services/MyServicesPage';
 import { TitlePage } from '../pages/title/TitlePage';
 import { CrashScreen } from './CrashScreen';
 import { AppShell } from './shell/AppShell';
@@ -19,6 +20,7 @@ const pages: RouteObject[] = [
   { path: 'feed', element: <FeedPage /> },
   { path: 'library', element: <LibraryPage /> },
   { path: 'discover', element: <DiscoverPage /> },
+  { path: 'services', element: <MyServicesPage />, handle: withBack },
   { path: '*', element: <NotFoundPage /> },
 ];
 

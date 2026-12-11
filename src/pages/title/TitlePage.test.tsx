@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getTitle } from '../../api/catalog';
+import { getMyServices } from '../../api/services';
 import { getWatchOptions } from '../../api/watch';
 import { ApiError } from '../../api/client';
 import type { TitleDetail } from '../../api/types';
@@ -12,6 +13,7 @@ import { TitlePage } from './TitlePage';
 vi.mock('../../api/catalog');
 // Where to watch is tested on its own; here it stays loading.
 vi.mock('../../api/watch');
+vi.mock('../../api/services');
 
 describe('TitlePage', () => {
   let router: ReturnType<typeof createMemoryRouter>;
@@ -418,6 +420,59 @@ describe('TitlePage', () => {
 
       it(`should ask for ${asked}`, () => {
         expect(askedCountries()).toEqual([asked]);
+      });
+    });
+
+    describe('when someone signed in has services', () => {
+      beforeEach(async () => {
+        const session = createSessionStore();
+        session.signIn({ id: '1', name: 'Ana', picture: null });
+        // Their entry and progress: none.
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async (url: string) => {
+            const body = url.startsWith('/v1/me/progress/')
+              ? { watched: [], watchedCount: 0, airedCount: 0, next: null }
+              : {};
+            return new Response(JSON.stringify(body), {
+              headers: { 'content-type': 'application/json' },
+            });
+          }),
+        );
+        vi.mocked(getMyServices).mockResolvedValue([4]);
+        vi.mocked(getWatchOptions).mockResolvedValue({
+          ...offers('US', 'Netflix'),
+          subscription: [
+            { id: 7, name: 'Netflix', logoUrl: null, url: null },
+            { id: 4, name: 'Hulu', logoUrl: null, url: null },
+          ],
+        });
+        router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
+          initialEntries: ['/title/bb'],
+        });
+        render(
+          <SessionContext value={{ store: session, signInOffered: true }}>
+            <RouterProvider router={router} />
+          </SessionContext>,
+        );
+        await screen.findByRole('link', { name: /^Watch on/ });
+      });
+
+      it('should start with theirs', () => {
+        expect(screen.getByRole('link', { name: /^Watch on Hulu/ })).toBeVisible();
+        expect(screen.getByRole('list', { name: 'Elsewhere' })).toHaveTextContent('Netflix');
+      });
+    });
+
+    describe('when nobody is signed in', () => {
+      beforeEach(async () => {
+        vi.mocked(getWatchOptions).mockResolvedValue(offers('US', 'Netflix'));
+        await open('/title/bb');
+        await screen.findByRole('link', { name: /^Watch on/ });
+      });
+
+      it("should not ask for anyone's services", () => {
+        expect(getMyServices).not.toHaveBeenCalled();
       });
     });
 

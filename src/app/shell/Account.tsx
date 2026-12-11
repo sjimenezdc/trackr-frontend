@@ -1,4 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
+import { Link } from 'react-router';
 import { useSession, type SessionStore, type SignedInUser } from '../../lib/session';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import { useTheme } from '../../lib/theme';
@@ -78,6 +79,14 @@ function AccountMenu({ user, flow }: { user: SignedInUser; flow: SignInFlow }) {
       </button>
       <div id="account" popover="auto" className={styles.panel}>
         {user.name && <p className={styles.name}>{user.name}</p>}
+        <Link
+          to="/services"
+          className={styles.item}
+          // A link doesn't close the menu it is in: going to the page does.
+          onClick={() => document.getElementById('account')?.hidePopover()}
+        >
+          My services
+        </Link>
         <button
           type="button"
           className={styles.signOut}

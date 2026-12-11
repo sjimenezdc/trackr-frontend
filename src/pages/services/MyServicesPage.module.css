@@ -1,0 +1,26 @@
+.lead {
+  max-width: 40rem;
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.status {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.error {
+  margin: 0 0 var(--space-4);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}

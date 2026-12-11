@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { getMyServices } from '../../api/services';
 import { getWatchOptions } from '../../api/watch';
 import type { MediaType, WatchOptions } from '../../api/types';
-import { chooseCountry, readCountry, saveCountry } from '../../lib/country';
+import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync, type Async } from '../../lib/useAsync';
+import { useCountry } from '../../lib/useCountry';
 
 /** Only films, series and anime can be watched somewhere. */
 const WATCHED: readonly MediaType[] = ['movie', 'tv', 'anime'];
@@ -15,6 +17,8 @@ export interface WatchOptionsLoad {
   changeCountry: (country: string) => void;
   /** The title's last answer, for any country: shown while another country loads. */
   previous: WatchOptions | null;
+  /** TMDB's ids of the user's services (P12). Null signed out, until they load, or if they fail. */
+  mine: ReadonlySet<number> | null;
 }
 
 /**
@@ -22,11 +26,16 @@ export interface WatchOptionsLoad {
  * (P6). Idle for books and manga.
  */
 export function useWatchOptions(titleId: string, mediaType: MediaType | null): WatchOptionsLoad {
-  const [country, setCountry] = useState(() =>
-    chooseCountry(readCountry(localStorage), navigator.languages),
-  );
+  const [country, changeCountry] = useCountry();
   const key = mediaType !== null && WATCHED.includes(mediaType) ? `${titleId} ${country}` : null;
   const watch = useAsync(key, (signal) => getWatchOptions(titleId, country, signal));
+
+  // Only to order the panel: without them it is as signed out, so a failure says nothing.
+  const { session } = useCurrentSession();
+  const yoursKey = key !== null && session.status === 'signedIn' ? session.user.id : null;
+  const yours = useAsync(yoursKey, (signal) => getMyServices(signal));
+  const yoursData = yours.status === 'success' ? yours.data : null;
+  const mine = useMemo(() => (yoursData === null ? null : new Set(yoursData)), [yoursData]);
 
   // The last answer for this title, kept during the render as useAsync's own state is.
   const [last, setLast] = useState<{ titleId: string; data: WatchOptions } | null>(null);
@@ -37,10 +46,8 @@ export function useWatchOptions(titleId: string, mediaType: MediaType | null): W
   return {
     watch,
     country,
-    changeCountry(next) {
-      saveCountry(localStorage, next);
-      setCountry(next);
-    },
+    changeCountry,
     previous: last?.titleId === titleId ? last.data : null,
+    mine,
   };
 }

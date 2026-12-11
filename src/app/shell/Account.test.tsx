@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import type { SignInFlow, SignInStatus } from '../signInFlow';
 import { Account } from './Account';
@@ -29,7 +30,12 @@ describe('Account', () => {
       fireEvent(panel, toggle);
     });
   };
-  const show = () => render(<Account flow={flow as unknown as SignInFlow} session={session} />);
+  const show = () =>
+    render(
+      <MemoryRouter>
+        <Account flow={flow as unknown as SignInFlow} session={session} />
+      </MemoryRouter>,
+    );
   const setStatus = (next: SignInStatus) =>
     act(() => {
       status = next;

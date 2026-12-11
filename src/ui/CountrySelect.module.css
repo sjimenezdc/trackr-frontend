@@ -1,0 +1,14 @@
+/* The country, as a quiet chip: a native select, so it works everywhere. */
+.select {
+  min-height: var(--target);
+  max-width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}

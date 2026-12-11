@@ -118,19 +118,19 @@ export function TitlePage() {
 
 /** Where to watch it, for films, series and anime. */
 function Watch({
-  watch: { watch, country, changeCountry, previous },
+  watch: { watch, country, changeCountry, previous, mine },
 }: {
   watch: WatchOptionsLoad;
 }) {
   const choice = { country, onChange: changeCountry };
   if (watch.status === 'idle') return null;
   if (watch.status === 'success') {
-    return <WatchOptions state="ready" options={watch.data} choice={choice} />;
+    return <WatchOptions state="ready" options={watch.data} choice={choice} mine={mine} />;
   }
   if (watch.status === 'loading') {
     // Another country: the panel stays, so the select keeps the focus.
     return previous ? (
-      <WatchOptions state="ready" options={previous} choice={choice} updating />
+      <WatchOptions state="ready" options={previous} choice={choice} mine={mine} updating />
     ) : (
       <WatchOptions state="loading" />
     );
@@ -144,6 +144,7 @@ function Watch({
       state="ready"
       options={previous}
       choice={choice}
+      mine={mine}
       problem={{ message, onRetry: watch.retry }}
     />
   ) : (

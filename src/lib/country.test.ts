@@ -1,4 +1,5 @@
 import {
+  allCountries,
   chooseCountry,
   countryFromLanguages,
   countryName,
@@ -112,6 +113,19 @@ describe('country', () => {
         };
 
         expect(() => saveCountry(storage, 'GB')).not.toThrow();
+      });
+    });
+  });
+
+  describe('allCountries', () => {
+    describe('when asked', () => {
+      it('should return every country the browser knows, and nothing that is not one', () => {
+        const countries = allCountries();
+
+        expect(countries).toEqual(expect.arrayContaining(['ES', 'GB', 'JP', 'US']));
+        expect(countries).not.toContain('ZZ');
+        expect(countries).not.toContain('EU');
+        expect(countries.length).toBeGreaterThan(200);
       });
     });
   });

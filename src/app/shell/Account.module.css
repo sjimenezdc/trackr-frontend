@@ -78,6 +78,23 @@
   font-size: var(--text-sm);
 }
 
+/* A page of the account, above "Sign out". */
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--chip);
+}
+
 .signOut {
   width: 100%;
   min-height: var(--target);

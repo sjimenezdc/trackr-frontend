@@ -233,6 +233,49 @@ describe('WatchOptions', () => {
       });
     });
 
+    describe('when the user has two of the services that stream it', () => {
+      beforeEach(() => {
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ subscription: [prime, movistar, max], free: [kanopy] })}
+            mine={new Set([1899, 191, 8])}
+          />,
+        );
+      });
+
+      it('should start with the first of theirs, then theirs, then the rest', () => {
+        expect(screen.getByRole('link', { name: /^Watch on HBO Max/ })).toBeVisible();
+        expect(
+          within(screen.getByRole('list', { name: 'Also yours' })).getAllByRole('link'),
+        ).toHaveLength(1);
+        expect(screen.getByRole('list', { name: 'Also yours' })).toHaveTextContent('Kanopy');
+        expect(screen.getByRole('list', { name: 'Elsewhere' })).toHaveTextContent(
+          /^Amazon Prime Video.*Movistar Plus\+ Ficción Total/,
+        );
+      });
+    });
+
+    describe("when none of the user's services stream it", () => {
+      beforeEach(() => {
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ subscription: [prime, movistar] })}
+            mine={new Set([8])}
+          />,
+        );
+      });
+
+      it('should be as signed out', () => {
+        expect(screen.getByRole('link', { name: /^Watch on Amazon Prime Video/ })).toBeVisible();
+        expect(screen.queryByRole('list', { name: 'Also yours' })).toBeNull();
+        expect(screen.getByRole('list', { name: 'Also on' })).toHaveTextContent('Movistar');
+      });
+    });
+
     describe('when it is known in several countries', () => {
       let onChange: ReturnType<typeof vi.fn<(country: string) => void>>;
 

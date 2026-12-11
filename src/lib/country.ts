@@ -66,3 +66,12 @@ export function saveCountry(storage: Pick<Storage, 'setItem'>, code: string): vo
     // Nothing to do.
   }
 }
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Every country the browser knows, by code. Worked out once, when first asked for. */
+export function allCountries(): readonly string[] {
+  every ??= [...LETTERS].flatMap((a) => [...LETTERS].map((b) => a + b)).filter(isCountry);
+  return every;
+}
+let every: readonly string[] | undefined;

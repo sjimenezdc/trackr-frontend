@@ -1,0 +1,93 @@
+/* Wraps: a country has dozens, too many to scroll sideways. */
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  max-width: 100%;
+  padding: 0 var(--space-4) 0 var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--accent-grad);
+  background-origin: border-box;
+  color: var(--on-accent);
+}
+
+/* Saving: the focus stays on it, but nothing else changes until the server answers. */
+.toggle[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 0.3rem;
+}
+
+/* Where a logo would be, so names line up when one has none. */
+.noLogo {
+  flex: none;
+  width: 28px;
+}
+
+.mark {
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
+.skeleton {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.skeletonChip {
+  width: 9rem;
+  height: var(--target);
+  border-radius: var(--radius-full);
+}
+
+@media (forced-colors: active) {
+  .toggle[aria-pressed='true'] {
+    border: 3px solid Highlight;
+  }
+}
+
+@media (hover: hover) {
+  .toggle[aria-pressed='false']:not([aria-disabled='true']):hover {
+    color: var(--text);
+  }
+}
