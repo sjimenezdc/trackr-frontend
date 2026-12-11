@@ -33,6 +33,19 @@ Signing in starts a session on the API, kept in a cookie that scripts can't read
 across reloads and tabs until you sign out, or don't use Trackr for 30 days. The API needs its
 migrations run (`npm run db:migrate` in `../backend`).
 
+### Languages
+
+Titles can come in more than one language when the API lists them in its `CATALOG_LANGUAGES`. List the
+same ones, the default first, in `.env.local`, then restart `npm run dev`:
+
+```bash
+VITE_CATALOG_LANGUAGES=en-US,es-ES
+```
+
+With two or more, the account menu offers them, each named in itself ("English", "Español"); choosing one
+saves it to the account and shows the page again in it. Signed out, titles come in the browser's language
+when the API has it. Unset, the website lists `en-US` only and offers no choice.
+
 ## Title pages
 
 A title's page shows what the API knows, and leaves out what it doesn't. Every title has a header (name,

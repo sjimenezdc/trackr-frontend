@@ -110,3 +110,39 @@
   cursor: progress;
   opacity: 0.7;
 }
+
+/* Which language titles come in: one radio per language, each a full-size target. */
+.languages {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) 0 0;
+  border: 0;
+  border-top: 1px solid var(--glass-border);
+}
+
+.languages:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.legend {
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.language {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--accent);
+}

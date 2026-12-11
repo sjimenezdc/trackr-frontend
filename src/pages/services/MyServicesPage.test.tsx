@@ -26,7 +26,7 @@ describe('MyServicesPage', () => {
   const list = () => screen.getByRole('list', { name: /^Services in/ });
 
   function open(signedIn = true): void {
-    if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null });
+    if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
     const router = createMemoryRouter([{ path: '/services', element: <MyServicesPage /> }], {
       initialEntries: ['/services'],
     });

@@ -1,20 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { ApiError } from '../../api/client';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import type { SignInFlow, SignInStatus } from '../signInFlow';
-import { Account } from './Account';
+import { Account, type LanguageChoice } from './Account';
 
 describe('Account', () => {
   const sandra = {
     id: 'a1',
     name: 'Sandra Jiménez',
     picture: 'https://lh3.googleusercontent.com/a/photo',
+    language: 'en-US',
   };
   let user: ReturnType<typeof userEvent.setup>;
   let session: SessionStore;
   let status: SignInStatus;
   let notify: () => void;
+  let language: { languages: string[]; change: ReturnType<typeof vi.fn<LanguageChoice['change']>> };
   let flow: {
     -readonly [K in keyof SignInFlow]: K extends 'offered' ? boolean : ReturnType<typeof vi.fn>;
   };
@@ -33,7 +36,7 @@ describe('Account', () => {
   const show = () =>
     render(
       <MemoryRouter>
-        <Account flow={flow as unknown as SignInFlow} session={session} />
+        <Account flow={flow as unknown as SignInFlow} session={session} language={language} />
       </MemoryRouter>,
     );
   const setStatus = (next: SignInStatus) =>
@@ -47,6 +50,7 @@ describe('Account', () => {
     session = createSessionStore();
     status = { state: 'idle' };
     notify = () => {};
+    language = { languages: ['en-US'], change: vi.fn(async () => {}) };
     flow = {
       offered: true,
       status: vi.fn(() => status),
@@ -221,11 +225,112 @@ describe('Account', () => {
       });
     });
 
+    describe('when the catalogue has one language', () => {
+      beforeEach(() => {
+        show();
+        act(() => {
+          session.signIn(sandra);
+        });
+      });
+
+      it('should offer no choice of language', () => {
+        expect(
+          screen.queryByRole('group', { name: 'Language of titles', hidden: true }),
+        ).toBeNull();
+      });
+    });
+
+    describe('when the catalogue has two languages, and the account is in the second', () => {
+      beforeEach(() => {
+        language.languages = ['en-US', 'es-ES'];
+        show();
+        act(() => {
+          session.signIn({ ...sandra, language: 'es-ES' });
+        });
+      });
+
+      it('should offer each, named in itself and marked with it, the account’s chosen', () => {
+        const choices = screen.getAllByRole('radio', { hidden: true });
+
+        expect(
+          choices.map((choice) => [
+            choice.closest('label')?.textContent,
+            choice.closest('label')?.lang,
+            (choice as HTMLInputElement).checked,
+          ]),
+        ).toEqual([
+          ['English', 'en-US', false],
+          ['Español', 'es-ES', true],
+        ]);
+      });
+    });
+
+    describe('when another language is chosen', () => {
+      beforeEach(async () => {
+        language.languages = ['en-US', 'es-ES'];
+        show();
+        act(() => {
+          session.signIn(sandra);
+        });
+        await user.click(screen.getByRole('radio', { name: 'Español', hidden: true }));
+      });
+
+      it('should change to it', () => {
+        expect(language.change).toHaveBeenCalledWith('es-ES');
+      });
+    });
+
+    describe('when changing the language is waiting for Trackr', () => {
+      beforeEach(async () => {
+        language.languages = ['en-US', 'es-ES'];
+        language.change.mockReturnValue(new Promise(() => {}));
+        show();
+        act(() => {
+          session.signIn(sandra);
+        });
+        await user.click(screen.getByRole('radio', { name: 'Español', hidden: true }));
+      });
+
+      it('should say so, and not change it twice', () => {
+        expect(
+          screen.getByRole('group', { name: 'Language of titles', hidden: true }),
+        ).toBeDisabled();
+        expect(screen.getByText('Changing the language…')).toBeInTheDocument();
+      });
+    });
+
+    describe('when changing the language failed', () => {
+      beforeEach(async () => {
+        language.languages = ['en-US', 'es-ES'];
+        language.change.mockRejectedValue(new ApiError(500));
+        show();
+        act(() => {
+          session.signIn(sandra);
+        });
+        await user.click(screen.getByRole('radio', { name: 'Español', hidden: true }));
+      });
+
+      it('should say so, keep the language, and let them try again', () => {
+        expect(
+          screen.getByText('The language couldn’t be changed. Try again.'),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'English', hidden: true })).toBeChecked();
+        expect(
+          screen.getByRole('group', { name: 'Language of titles', hidden: true }),
+        ).toBeEnabled();
+      });
+    });
+
     describe('when their picture fails to load', () => {
       beforeEach(() => {
         show();
         act(() => {
-          session.signIn({ id: 'a1', name: 'ana', picture: 'https://lh3.googleusercontent.com/x' });
+          session.signIn({
+            id: 'a1',
+            name: 'ana',
+            picture: 'https://lh3.googleusercontent.com/x',
+            language: 'en-US',
+          });
         });
         act(() => {
           screen
@@ -244,7 +349,7 @@ describe('Account', () => {
       beforeEach(() => {
         show();
         act(() => {
-          session.signIn({ id: 'a1', name: null, picture: null });
+          session.signIn({ id: 'a1', name: null, picture: null, language: 'en-US' });
         });
       });
 

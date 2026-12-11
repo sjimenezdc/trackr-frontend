@@ -286,8 +286,14 @@ const READING_ENTRY: LibraryItem['entry'] = {
   pageTotal: 640,
 };
 
-/** Who the fake Google and API sign in. */
+/** Who the fake Google and API sign in. Their language is the API's `language`. */
 export const ANA = { id: '00000000-0000-4000-8000-0000000000a1', name: 'Ana', picture: null };
+
+/** The catalogue's languages, as the website's build lists them (playwright.config.ts). */
+export const LANGUAGES = ['en-US', 'es-ES'];
+
+/** BOOK's name when the API is asked in Spanish. */
+export const BOOK_IN_SPANISH = 'Ana Karenina';
 
 /** The cookie of a session, as Trackr's. */
 export const SESSION_COOKIE = '__Host-trackr_session';
@@ -325,6 +331,10 @@ export interface Api {
   sessions: Set<string>;
   /** Each Authorization header it was sent. The website must send none. */
   authorizations: string[];
+  /** The account's language, as PATCH /v1/me saved it. */
+  language: string;
+  /** Each Accept-Language header it was sent, as path and header. */
+  languages: string[];
 }
 
 async function fakeApi(page: Page): Promise<Api> {
@@ -343,6 +353,8 @@ async function fakeApi(page: Page): Promise<Api> {
     reading: { currentPage: null, pageTotal: null },
     sessions: new Set(),
     authorizations: [],
+    language: 'en-US',
+    languages: [],
     searches: () => api.requests.filter((request) => request.startsWith('/v1/search')),
   };
 
@@ -364,9 +376,13 @@ async function fakeApi(page: Page): Promise<Api> {
     api.requests.push(pathname + search);
     const authorization = await request.headerValue('authorization');
     if (authorization !== null) api.authorizations.push(authorization);
+    // As the API (L2, L5): the account's language when signed in, else the header's.
+    const header = (await request.headerValue('accept-language')) ?? '';
+    api.languages.push(`${pathname} ${header}`);
     // As the API: the browser sends the cookie, which says whose session it is.
     const cookie = await sessionCookie(page, request);
     const signedIn = cookie !== undefined && api.sessions.has(cookie);
+    const spanish = signedIn ? api.language === 'es-ES' : /^es\b/.test(header);
     const problem = (status: number) =>
       route.fulfill({ status, json: { type: 'about:blank', title: 'Problem', status } });
 
@@ -383,7 +399,7 @@ async function fakeApi(page: Page): Promise<Api> {
         headers: {
           'set-cookie': `${SESSION_COOKIE}=${session}; Path=/; Max-Age=15552000; HttpOnly; Secure; SameSite=Lax`,
         },
-        json: { user: ANA },
+        json: { user: { ...ANA, language: api.language } },
       });
     } else if (pathname === '/v1/sessions/current') {
       if (cookie !== undefined) api.sessions.delete(cookie);
@@ -397,7 +413,12 @@ async function fakeApi(page: Page): Promise<Api> {
     } else if (pathname.startsWith('/v1/me') && !signedIn) {
       await problem(401);
     } else if (pathname === '/v1/me') {
-      await route.fulfill({ json: ANA });
+      if (request.method() === 'PATCH') {
+        const { language } = request.postDataJSON() as { language: string };
+        if (!LANGUAGES.includes(language)) return problem(422);
+        api.language = language;
+      }
+      await route.fulfill({ json: { ...ANA, language: api.language } });
     } else if (pathname === `/v1/me/progress/${BOOK.id}`) {
       if (route.request().method() === 'GET') {
         await route.fulfill({ json: { kind: 'pages', ...api.reading, pageCount: BOOK.pageCount } });
@@ -520,8 +541,10 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ json: { items: api.continue } });
     } else if (pathname === '/v1/search') {
       // As the API: each with who made it, known here for books only.
+      // Asked in Spanish, its own titles are named in Spanish: Title 0 is Título 0.
       const items: SearchItem[] = api.titles.map((title) => ({
         ...title,
+        ...(spanish && { name: title.name.replace(/^Title /, 'Título ') }),
         creators: title.mediaType === 'book' ? [{ name: `Author ${title.name}` }] : null,
       }));
       await route.fulfill({ json: { items } });
@@ -542,7 +565,7 @@ async function fakeApi(page: Page): Promise<Api> {
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
       const detail: Record<string, TitleDetail> = {
-        [`/v1/titles/${BOOK.id}`]: api.book,
+        [`/v1/titles/${BOOK.id}`]: spanish ? { ...api.book, name: BOOK_IN_SPANISH } : api.book,
         [`/v1/titles/${MERGED_ID}`]: api.book,
         [`/v1/titles/${FILM.id}`]: FILM,
       };

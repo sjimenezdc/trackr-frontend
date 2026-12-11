@@ -6,6 +6,8 @@ export interface SignedInUser {
   readonly name: string | null;
   /** An https URL, or null. */
   readonly picture: string | null;
+  /** The account's catalogue language, e.g. es-ES: the API answers in it. */
+  readonly language: string;
 }
 
 export type Session =

@@ -355,7 +355,7 @@ describe('TitlePage', () => {
     describe('when someone is signed in', () => {
       beforeEach(async () => {
         const session = createSessionStore();
-        session.signIn({ id: '1', name: 'Ana', picture: null });
+        session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
         // No entry, and nothing watched.
         vi.stubGlobal(
           'fetch',
@@ -426,7 +426,7 @@ describe('TitlePage', () => {
     describe('when someone signed in has services', () => {
       beforeEach(async () => {
         const session = createSessionStore();
-        session.signIn({ id: '1', name: 'Ana', picture: null });
+        session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
         // Their entry and progress: none.
         vi.stubGlobal(
           'fetch',

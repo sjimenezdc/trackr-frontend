@@ -1,4 +1,13 @@
-import { ApiError, deleteJson, getJson, onUnauthorized, postJson, putJson } from './client';
+import {
+  ApiError,
+  deleteJson,
+  getJson,
+  onUnauthorized,
+  patchJson,
+  postJson,
+  putJson,
+  setRequestLanguage,
+} from './client';
 
 describe('client', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
@@ -198,6 +207,60 @@ describe('client', () => {
           name: 'ApiError',
           status: 401,
         });
+      });
+    });
+  });
+
+  describe('setRequestLanguage', () => {
+    afterEach(() => {
+      setRequestLanguage(null);
+    });
+
+    describe('when a language is set', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setRequestLanguage('es-ES');
+      });
+
+      it('should ask the API in it, reading and writing', async () => {
+        await getJson('/v1/any', {});
+        await putJson('/v1/any', { a: 1 });
+
+        expect(
+          fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('accept-language')),
+        ).toEqual(['es-ES', 'es-ES']);
+      });
+    });
+
+    describe('when it is set back to none', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setRequestLanguage('es-ES');
+        setRequestLanguage(null);
+      });
+
+      it("should leave the header to the browser's", async () => {
+        await getJson('/v1/any', {});
+
+        expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has('accept-language')).toBe(false);
+      });
+    });
+  });
+
+  describe('patchJson', () => {
+    describe('when the API answers with a body', () => {
+      beforeEach(() => {
+        reply(200, '{"language":"es-ES"}');
+      });
+
+      it('should PATCH the body as JSON, and return the answer', async () => {
+        const result = await patchJson('/v1/me', { language: 'es-ES' });
+
+        expect([result, fetch.mock.calls[0]?.[1]?.method, fetch.mock.calls[0]?.[1]?.body]).toEqual([
+          { language: 'es-ES' },
+          'PATCH',
+          '{"language":"es-ES"}',
+        ]);
       });
     });
   });

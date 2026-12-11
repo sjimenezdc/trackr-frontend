@@ -1,0 +1,83 @@
+import type { Page } from '@playwright/test';
+import { BOOK, BOOK_IN_SPANISH, expect, fakeGoogle, haveSession, test } from './fixtures';
+
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const openMenu = (page: Page) => page.getByRole('button', { name: /^Account of/ }).click();
+const choice = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Language of titles' }).getByRole('radio', { name });
+
+test.describe('Language of titles', () => {
+  test.describe('when signed in, on a title', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${BOOK.id}`);
+      await expect(heading(page)).toHaveText(BOOK.name);
+      await openMenu(page);
+    });
+
+    test('should offer each language, named in itself, with the account’s chosen', async ({
+      page,
+    }) => {
+      await expect(choice(page, 'English')).toBeChecked();
+      await expect(choice(page, 'Español')).not.toBeChecked();
+    });
+
+    test('should show the title in Spanish when Español is chosen, and keep it', async ({
+      page,
+      api,
+    }) => {
+      await choice(page, 'Español').click();
+
+      await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+      expect(api.language).toBe('es-ES');
+      await page.reload();
+      await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+    });
+
+    test('should show it in English again when English is chosen', async ({ page }) => {
+      await choice(page, 'Español').click();
+      await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+
+      await choice(page, 'English').click();
+
+      await expect(heading(page)).toHaveText(BOOK.name);
+    });
+
+    test('should ask in the account’s language, whatever the browser’s', async ({ page, api }) => {
+      await choice(page, 'Español').click();
+      await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+
+      expect(api.languages.filter((line) => line.startsWith('/v1/titles/')).pop()).toBe(
+        `/v1/titles/${BOOK.id} es-ES`,
+      );
+    });
+  });
+
+  test.describe('when signed in, on search results', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto('/search?q=title');
+      await expect(page.getByRole('link', { name: /^Title 0\b/ })).toBeVisible();
+      await openMenu(page);
+    });
+
+    test('should search again in Spanish when Español is chosen', async ({ page }) => {
+      await choice(page, 'Español').click();
+
+      await expect(page.getByRole('link', { name: /^Título 0\b/ })).toBeVisible();
+    });
+  });
+
+  test.describe('when signed out, in a Spanish browser', () => {
+    // Playwright's WebKit doesn't turn the locale into the header, so it is set as a browser would.
+    test.use({ locale: 'es-ES', extraHTTPHeaders: { 'accept-language': 'es-ES,es;q=0.9' } });
+
+    test('should show the title in Spanish', async ({ page }) => {
+      await page.goto(`/title/${BOOK.id}`);
+
+      await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+    });
+  });
+});

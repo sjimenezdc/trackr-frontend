@@ -77,7 +77,7 @@ describe('useYourReading', () => {
 
   async function open(title: TitleDetail = book, signedIn = true): Promise<void> {
     vi.mocked(getTitle).mockResolvedValue(title);
-    if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null });
+    if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
     const router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
       initialEntries: [`/title/${title.id}`],
     });

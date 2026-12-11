@@ -23,7 +23,11 @@ export default defineConfig({
     command: `npm run build && npm run preview -- --port ${port} --strictPort`,
     // A client id of its own, so the build never depends on someone's .env.local. Google itself
     // is faked in the tests: see e2e/signIn.spec.ts.
-    env: { VITE_GOOGLE_CLIENT_ID: 'e2e-test.apps.googleusercontent.com' },
+    // Two languages, as e2e/fixtures.ts's LANGUAGES, so the account menu offers the choice.
+    env: {
+      VITE_GOOGLE_CLIENT_ID: 'e2e-test.apps.googleusercontent.com',
+      VITE_CATALOG_LANGUAGES: 'en-US,es-ES',
+    },
     port,
     timeout: 120_000,
     reuseExistingServer: false,

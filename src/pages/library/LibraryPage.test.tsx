@@ -15,7 +15,7 @@ describe('LibraryPage', () => {
   /** What the API answers, by the query it gets, in order. */
   let pages: Record<string, Page | number>;
 
-  const person = { id: '1', name: 'Ana', picture: null };
+  const person = { id: '1', name: 'Ana', picture: null, language: 'en-US' };
   const item = (
     index: number,
     status: LibraryItem['entry']['status'] = 'planned',

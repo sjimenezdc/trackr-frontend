@@ -1,4 +1,4 @@
-import { deleteJson, getJson, postJson } from './client';
+import { deleteJson, getJson, patchJson, postJson } from './client';
 import type { Me } from './types';
 
 /**
@@ -13,6 +13,14 @@ export async function startSession(idToken: string): Promise<Me> {
 /** Who the session cookie belongs to. Throws ApiError 401 if there is no session. */
 export function getMe(signal?: AbortSignal): Promise<Me> {
   return getJson<Me>('/v1/me', {}, { signal });
+}
+
+/**
+ * Sets the account's catalogue language, one of those the API lists. Answers the account as
+ * changed. Throws ApiError 422 for one it doesn't list.
+ */
+export function updateMe(language: string): Promise<Me> {
+  return patchJson<Me>('/v1/me', { language });
 }
 
 /** Ends this browser's session and clears its cookie. Other devices stay signed in. */

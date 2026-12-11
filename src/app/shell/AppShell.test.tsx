@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { App } from '../App';
+import { pageReloads } from '../language';
 import { routes, withShell } from '../routes';
 import { sessionStore } from '../sessionStore';
 import { themeStore } from '../themeStore';
@@ -380,6 +382,28 @@ describe('AppShell', () => {
         await act(() => router.navigate('/two'));
 
         expect(screen.getByRole('main')).toHaveFocus();
+      });
+    });
+  });
+
+  describe('reloads', () => {
+    describe('when the page must load again, e.g. in another language', () => {
+      let mounts: number;
+
+      beforeEach(async () => {
+        mounts = 0;
+        const Counted = () => {
+          useEffect(() => {
+            mounts += 1;
+          }, []);
+          return <h1>Counted</h1>;
+        };
+        await act(async () => open('/', withShell([{ index: true, element: <Counted /> }])));
+        act(() => pageReloads.reload());
+      });
+
+      it('should show the page anew', () => {
+        expect(mounts).toBe(2);
       });
     });
   });

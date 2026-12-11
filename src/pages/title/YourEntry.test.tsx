@@ -26,7 +26,7 @@ describe('YourEntry', () => {
     pageTotal: null,
   };
   /** Who Trackr says is signed in. */
-  const person = (id = '1') => ({ id, name: 'Ana', picture: null });
+  const person = (id = '1') => ({ id, name: 'Ana', picture: null, language: 'en-US' });
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,

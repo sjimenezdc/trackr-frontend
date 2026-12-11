@@ -1,7 +1,12 @@
-import { endSession, getMe, startSession } from './session';
+import { endSession, getMe, startSession, updateMe } from './session';
 
 describe('session', () => {
-  const me = { id: '00000000-0000-4000-8000-0000000000a1', name: 'Ana', picture: null };
+  const me = {
+    id: '00000000-0000-4000-8000-0000000000a1',
+    name: 'Ana',
+    picture: null,
+    language: 'en-US',
+  };
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
 
   const reply = (status: number, body?: unknown) =>
@@ -31,6 +36,19 @@ describe('session', () => {
           method: 'POST',
           body: '{"idToken":"google-token"}',
         });
+      });
+    });
+  });
+
+  describe('updateMe', () => {
+    beforeEach(() => {
+      reply(200, { ...me, language: 'es-ES' });
+    });
+
+    describe('when a language is chosen', () => {
+      it('should save it as the account’s, and return the account', async () => {
+        expect(await updateMe('es-ES')).toEqual({ ...me, language: 'es-ES' });
+        expect(asked()).toEqual({ url: '/v1/me', method: 'PATCH', body: '{"language":"es-ES"}' });
       });
     });
   });

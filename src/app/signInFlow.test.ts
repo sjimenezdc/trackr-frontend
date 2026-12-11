@@ -5,8 +5,8 @@ import { createSessionStore, type SessionStore, type SignedInUser } from '../lib
 import { createSignInFlow, type SessionApi, type SignInFlow } from './signInFlow';
 
 describe('signInFlow', () => {
-  const ana: SignedInUser = { id: 'a1', name: 'Ana', picture: null };
-  const bea: SignedInUser = { id: 'b2', name: 'Bea', picture: null };
+  const ana: SignedInUser = { id: 'a1', name: 'Ana', picture: null, language: 'en-US' };
+  const bea: SignedInUser = { id: 'b2', name: 'Bea', picture: null, language: 'en-US' };
   let google: { [K in keyof GoogleSignIn]: ReturnType<typeof vi.fn> };
   let session: SessionStore;
   let api: { [K in keyof SessionApi]: ReturnType<typeof vi.fn> };

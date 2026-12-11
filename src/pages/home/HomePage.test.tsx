@@ -13,7 +13,7 @@ describe('HomePage', () => {
   let session: SessionStore;
 
   /** Who Trackr says is signed in. */
-  const person = (id = '1') => ({ id, name: 'Ana', picture: null });
+  const person = (id = '1') => ({ id, name: 'Ana', picture: null, language: 'en-US' });
   const series = (id: string, name: string) => ({
     kind: 'episodes',
     title: {

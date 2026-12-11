@@ -6,6 +6,7 @@ import '../styles/base.css';
 import { App } from './App';
 import { routes } from './routes';
 import { signInFlow } from './signIn';
+import './language';
 import './themeStore';
 
 const root = document.getElementById('root');

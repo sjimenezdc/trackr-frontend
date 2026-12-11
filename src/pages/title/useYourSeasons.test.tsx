@@ -63,7 +63,7 @@ describe('useYourSeasons', () => {
       status,
       headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
     });
-  const person = { id: '1', name: 'Ana', picture: null };
+  const person = { id: '1', name: 'Ana', picture: null, language: 'en-US' };
   const sent = (method: string, path: string) =>
     fetch.mock.calls
       .filter(([url, init]) => url === path && (init?.method ?? 'GET') === method)

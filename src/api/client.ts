@@ -32,6 +32,16 @@ export function onUnauthorized(listener: (path: string) => void): () => void {
   return () => unauthorized.delete(listener);
 }
 
+let requestLanguage: string | null = null;
+
+/**
+ * Asks the API for the catalogue in `language` from now on (`Accept-Language`), or, with null,
+ * in the browser's own languages, which the browser sends by itself.
+ */
+export function setRequestLanguage(language: string | null): void {
+  requestLanguage = language;
+}
+
 /**
  * Who is signed in goes with every request as the session cookie, which the browser sends to its
  * own origin: nothing here adds it.
@@ -45,7 +55,7 @@ export interface RequestOptions {
  * aborted, as that isn't a failure.
  */
 export function getJson<T>(path: string, query: Query, options: RequestOptions = {}): Promise<T> {
-  return send<T>(withQuery(path, query), { headers: HEADERS }, options.signal);
+  return send<T>(withQuery(path, query), { headers: headers() }, options.signal);
 }
 
 /** POSTs a JSON body. Returns as putJson, and throws as getJson. */
@@ -55,6 +65,15 @@ export function postJson<T = undefined>(
   options: RequestOptions = {},
 ): Promise<T> {
   return write<T>('POST', path, body, options);
+}
+
+/** PATCHes a JSON body. Returns as putJson, and throws as getJson. */
+export function patchJson<T = undefined>(
+  path: string,
+  body: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  return write<T>('PATCH', path, body, options);
 }
 
 /** PUTs a JSON body. Returns the answer, or undefined if there is none (204). Throws as getJson. */
@@ -80,7 +99,7 @@ export function deleteJson<T = undefined>(
 }
 
 function write<T>(
-  method: 'POST' | 'PUT' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body: unknown,
   { signal }: RequestOptions,
@@ -90,14 +109,19 @@ function write<T>(
     path,
     {
       method,
-      headers: { ...HEADERS, ...(withBody && { 'content-type': 'application/json' }) },
+      headers: { ...headers(), ...(withBody && { 'content-type': 'application/json' }) },
       body: withBody ? JSON.stringify(body) : undefined,
     },
     signal,
   );
 }
 
-const HEADERS = { accept: 'application/json' };
+function headers(): Record<string, string> {
+  return {
+    accept: 'application/json',
+    ...(requestLanguage !== null && { 'accept-language': requestLanguage }),
+  };
+}
 
 async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
   let response: Response;

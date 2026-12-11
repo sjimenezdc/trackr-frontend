@@ -1,28 +1,40 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
+import { errorMessage } from '../../api/errorMessage';
+import { languageName } from '../../lib/catalogLanguages';
 import { useSession, type SessionStore, type SignedInUser } from '../../lib/session';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import { useTheme } from '../../lib/theme';
 import { sessionStore } from '../sessionStore';
 import { signInFlow } from '../signIn';
 import type { SignInFlow } from '../signInFlow';
+import { catalogLanguages, changeLanguage } from '../language';
 import { themeStore } from '../themeStore';
 import styles from './Account.module.css';
+
+/** Choosing the catalogue's language: those it can be read in, and how to change it. */
+export interface LanguageChoice {
+  languages: readonly string[];
+  change(language: string): Promise<void>;
+}
 
 interface Props {
   flow?: SignInFlow;
   session?: SessionStore;
+  language?: LanguageChoice;
 }
+
+const LANGUAGE: LanguageChoice = { languages: catalogLanguages, change: changeLanguage };
 
 /**
  * Sign in, or who is signed in and sign out. Nothing if the website has no Google client, nor
  * until Trackr says whether there is a session: "Sign in" would flash before the account.
  */
-export function Account({ flow = signInFlow, session = sessionStore }: Props) {
+export function Account({ flow = signInFlow, session = sessionStore, language = LANGUAGE }: Props) {
   const current = useSession(session);
   if (!flow.offered || current.status === 'unknown') return null;
   return current.status === 'signedIn' ? (
-    <AccountMenu user={current.user} flow={flow} />
+    <AccountMenu user={current.user} flow={flow} language={language} />
   ) : (
     <SignIn flow={flow} />
   );
@@ -64,7 +76,15 @@ function SignIn({ flow }: { flow: SignInFlow }) {
   );
 }
 
-function AccountMenu({ user, flow }: { user: SignedInUser; flow: SignInFlow }) {
+function AccountMenu({
+  user,
+  flow,
+  language,
+}: {
+  user: SignedInUser;
+  flow: SignInFlow;
+  language: LanguageChoice;
+}) {
   const status = useSyncExternalStore(flow.subscribe, flow.status);
 
   return (
@@ -87,6 +107,7 @@ function AccountMenu({ user, flow }: { user: SignedInUser; flow: SignInFlow }) {
         >
           My services
         </Link>
+        {language.languages.length > 1 && <Languages user={user} choice={language} />}
         <button
           type="button"
           className={styles.signOut}
@@ -102,6 +123,55 @@ function AccountMenu({ user, flow }: { user: SignedInUser; flow: SignInFlow }) {
         </p>
       </div>
     </>
+  );
+}
+
+/**
+ * The languages of titles, each named in itself. Choosing one makes it the account's; what is on
+ * screen then loads again in it.
+ */
+function Languages({ user, choice }: { user: SignedInUser; choice: LanguageChoice }) {
+  const [state, setState] = useState<{ busy: boolean; error: string | null }>({
+    busy: false,
+    error: null,
+  });
+
+  const change = async (language: string) => {
+    setState({ busy: true, error: null });
+    try {
+      await choice.change(language);
+      setState({ busy: false, error: null });
+    } catch (error) {
+      setState({
+        busy: false,
+        error: errorMessage(error, {
+          tooMany: 'Too many changes at once.',
+          other: 'The language couldn’t be changed. Try again.',
+        }),
+      });
+    }
+  };
+
+  return (
+    <fieldset className={styles.languages} disabled={state.busy}>
+      <legend className={styles.legend}>Language of titles</legend>
+      {choice.languages.map((language) => (
+        <label key={language} className={styles.language} lang={language}>
+          <input
+            type="radio"
+            name="catalogue-language"
+            value={language}
+            checked={user.language === language}
+            onChange={() => void change(language)}
+          />
+          {languageName(language, choice.languages)}
+        </label>
+      ))}
+      <p role="status" className={styles.status}>
+        {state.busy && 'Changing the language…'}
+        {state.error}
+      </p>
+    </fieldset>
   );
 }
 

@@ -6,6 +6,7 @@ describe('session', () => {
     id: '00000000-0000-4000-8000-0000000000a1',
     name: 'Ana García',
     picture: 'https://lh3.googleusercontent.com/a/photo',
+    language: 'en-US',
   };
   let store: SessionStore;
   let listener: ReturnType<typeof vi.fn<() => void>>;
