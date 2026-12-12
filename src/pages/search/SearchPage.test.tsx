@@ -8,10 +8,13 @@ import { SearchPage } from './SearchPage';
 
 vi.mock('../../api/catalog');
 
+/** An answer as the API gives it, in English. */
+const inEnglish = <T,>(data: T) => ({ data, language: 'en-US' });
+
 describe('SearchPage', () => {
   let router: ReturnType<typeof createMemoryRouter>;
 
-  const title = (name: string): Awaited<ReturnType<typeof searchTitles>>[number] => ({
+  const title = (name: string): Awaited<ReturnType<typeof searchTitles>>['data'][number] => ({
     id: `id-${name}`,
     mediaType: 'movie',
     name,
@@ -76,7 +79,7 @@ describe('SearchPage', () => {
     resultsCache.clear();
     recentSearches.clear();
     vi.mocked(searchTitles).mockReset();
-    vi.mocked(searchTitles).mockImplementation(async ({ q }) => [title(q)]);
+    vi.mocked(searchTitles).mockImplementation(async ({ q }) => inEnglish([title(q)]));
   });
 
   afterEach(() => {
@@ -84,6 +87,17 @@ describe('SearchPage', () => {
   });
 
   describe('opening', () => {
+    describe('when the results are in Spanish', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockResolvedValue({ data: [title('duna')], language: 'es-ES' });
+        await open('/search?q=duna');
+      });
+
+      it('should mark their names with it, for screen readers', () => {
+        expect(screen.getByRole('link', { name: /^duna/ })).toHaveAttribute('lang', 'es-ES');
+      });
+    });
+
     describe('when there is a text in the address', () => {
       beforeEach(async () => {
         await open('/search?q=dune');
@@ -700,7 +714,7 @@ describe('SearchPage', () => {
       [2, '2 titles'],
     ])('when there are results (%i)', (count, text) => {
       beforeEach(async () => {
-        vi.mocked(searchTitles).mockResolvedValue(['a', 'b'].slice(0, count).map(title));
+        vi.mocked(searchTitles).mockResolvedValue(inEnglish(['a', 'b'].slice(0, count).map(title)));
         await open('/search?q=dune');
       });
 
@@ -717,7 +731,7 @@ describe('SearchPage', () => {
 
     describe('when nothing matches', () => {
       beforeEach(async () => {
-        vi.mocked(searchTitles).mockResolvedValue([]);
+        vi.mocked(searchTitles).mockResolvedValue(inEnglish([]));
         await open('/search?q=dune');
       });
 

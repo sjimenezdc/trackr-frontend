@@ -118,7 +118,7 @@ describe('ContinueSection', () => {
 
     describe('when there is nothing to continue', () => {
       beforeEach(() => {
-        show({ status: 'ready', items: [] });
+        show({ status: 'ready', items: [], language: 'en-US' });
       });
 
       it('should say when series show up', () => {
@@ -132,7 +132,7 @@ describe('ContinueSection', () => {
 
     describe('when there are series', () => {
       beforeEach(() => {
-        show({ status: 'ready', items: [breakingBad, severance] });
+        show({ status: 'ready', items: [breakingBad, severance], language: 'en-US' });
       });
 
       it('should list them in order', () => {
@@ -154,9 +154,22 @@ describe('ContinueSection', () => {
   });
 
   describe('ContinueCard', () => {
+    describe('when the names are in Spanish', () => {
+      beforeEach(() => {
+        show({ status: 'ready', items: [breakingBad], language: 'es-ES' });
+      });
+
+      it('should mark the name with it, for screen readers', () => {
+        expect(section().getByRole('link', { name: 'Breaking Bad' })).toHaveAttribute(
+          'lang',
+          'es-ES',
+        );
+      });
+    });
+
     describe('when the next episode has a name', () => {
       beforeEach(() => {
-        show({ status: 'ready', items: [breakingBad] });
+        show({ status: 'ready', items: [breakingBad], language: 'en-US' });
       });
 
       it('should say what it is, and which episode is next', () => {
@@ -185,7 +198,7 @@ describe('ContinueSection', () => {
 
     describe('when the next episode has no name', () => {
       beforeEach(() => {
-        show({ status: 'ready', items: [severance] });
+        show({ status: 'ready', items: [severance], language: 'en-US' });
       });
 
       it('should say only where it is', () => {
@@ -204,6 +217,7 @@ describe('ContinueSection', () => {
               title: { ...anime.title, mediaType: 'anime', format: 'series', runtimeMinutes: null },
             },
           ],
+          language: 'en-US',
         });
       });
 
@@ -231,7 +245,7 @@ describe('ContinueSection', () => {
           currentPage,
           pageTotal,
         };
-        show({ status: 'ready', items: [book] });
+        show({ status: 'ready', items: [book], language: 'en-US' });
       });
 
       it(`should say "${text}"`, () => {
@@ -261,7 +275,7 @@ describe('ContinueSection', () => {
           currentPage: 120,
           pageTotal: 605,
         };
-        show({ status: 'ready', items: [book] });
+        show({ status: 'ready', items: [book], language: 'en-US' });
       });
 
       it('should say on the bar how far it is read', () => {

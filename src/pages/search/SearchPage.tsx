@@ -9,7 +9,7 @@ import { SearchForm } from '../../features/search/SearchForm';
 import { SearchResults, SearchResultsSkeleton } from '../../features/search/SearchResults';
 import { TypeFilter } from '../../features/search/TypeFilter';
 import { isMediaType, type MediaTypeName } from '../../lib/mediaType';
-import { useAsync, type AsyncState } from '../../lib/useAsync';
+import { languageOf, mapAsync, useAsync, type AsyncState } from '../../lib/useAsync';
 import { useRecentSearches } from '../../lib/recentSearches';
 import { useDebounced } from '../../lib/useDebounced';
 import { EmptyState } from '../../ui/EmptyState';
@@ -34,11 +34,12 @@ export function SearchPage() {
   const typed = useDebounced(wanted, TYPING_PAUSE_MS);
   const isLongEnough = [...query].length >= MIN_QUERY_LENGTH;
 
-  const results = useAsync(
+  const answer = useAsync(
     isLongEnough ? JSON.stringify([query, type]) : null,
     (signal) => searchTitles({ q: query, type: type ?? undefined }, signal),
     resultsCache,
   );
+  const results = mapAsync(answer, ({ data }) => data);
   const resultsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const recent = useRecentSearches(recentSearches);
@@ -128,6 +129,7 @@ export function SearchPage() {
         {results.status === 'success' && results.data.length > 0 && (
           <SearchResults
             titles={results.data}
+            language={languageOf(answer)}
             query={query}
             onOpen={() => recentSearches.add(query)}
           />

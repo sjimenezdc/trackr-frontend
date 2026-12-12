@@ -23,6 +23,27 @@ describe('TitleHeader', () => {
   const facts = () => container.querySelector('p:last-of-type')?.textContent;
 
   describe('render', () => {
+    describe('when the name is in Spanish', () => {
+      beforeEach(() => {
+        render(<TitleHeader title={{ ...shogun, name: 'Shōgun: la serie' }} language="es-ES" />);
+      });
+
+      it('should mark the name with it, and not the original name', () => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByText('将軍')).not.toHaveAttribute('lang');
+      });
+    });
+
+    describe('when its language is not known', () => {
+      beforeEach(() => {
+        show();
+      });
+
+      it("should leave the name in the page's language", () => {
+        expect(screen.getByRole('heading', { level: 1 })).not.toHaveAttribute('lang');
+      });
+    });
+
     describe('when the title has everything', () => {
       beforeEach(() => {
         show({

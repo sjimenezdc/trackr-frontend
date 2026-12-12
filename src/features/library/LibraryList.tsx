@@ -14,10 +14,12 @@ interface Props {
   items: readonly LibraryItem[];
   /** Says each one's status: when the list shows all of them. */
   withStatus: boolean;
+  /** What the names are in (`Content-Language`), for screen readers; null if unknown. */
+  language?: string | null;
 }
 
 /** Titles on the user's list, as rows. */
-export function LibraryList({ items, withStatus }: Props) {
+export function LibraryList({ items, withStatus, language = null }: Props) {
   return (
     <ul className={`${panel.panel} ${styles.list}`}>
       {items.map(({ entry, title }) => (
@@ -32,6 +34,7 @@ export function LibraryList({ items, withStatus }: Props) {
                 className={styles.link}
                 to={`/title/${title.id}`}
                 state={{ preview: previewOf(title) }}
+                lang={language ?? undefined}
               >
                 {title.name}
               </Link>

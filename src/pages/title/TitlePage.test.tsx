@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { getMyServices } from '../../api/services';
 import { getWatchOptions } from '../../api/watch';
-import { ApiError } from '../../api/client';
+import { ApiError, type InLanguage } from '../../api/client';
 import type { TitleDetail } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
@@ -14,6 +14,9 @@ vi.mock('../../api/catalog');
 // Where to watch is tested on its own; here it stays loading.
 vi.mock('../../api/watch');
 vi.mock('../../api/services');
+
+/** An answer as the API gives it, in English. */
+const inEnglish = <T,>(data: T) => ({ data, language: 'en-US' });
 
 describe('TitlePage', () => {
   let router: ReturnType<typeof createMemoryRouter>;
@@ -72,10 +75,34 @@ describe('TitlePage', () => {
     user = userEvent.setup();
     vi.mocked(getTitle).mockReset();
     vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
-    vi.mocked(getTitle).mockResolvedValue(breakingBad);
+    vi.mocked(getTitle).mockResolvedValue(inEnglish(breakingBad));
   });
 
   describe('title', () => {
+    describe('when it is in Spanish', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue({
+          data: {
+            ...breakingBad,
+            name: 'Breaking Bad: Spanish',
+            seasons: [{ ...breakingBad.seasons[0]!, name: 'Temporada 1' }],
+          },
+          language: 'es-ES',
+        });
+        await open('/title/bb');
+      });
+
+      it('should mark its names and synopsis with it, for screen readers', () => {
+        expect(heading()).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByRole('status')).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByText('Temporada 1')).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByRole('region', { name: 'Synopsis' }).querySelector('p')).toHaveAttribute(
+          'lang',
+          'es-ES',
+        );
+      });
+    });
+
     describe('when it has everything', () => {
       beforeEach(async () => {
         await open('/title/bb');
@@ -109,7 +136,7 @@ describe('TitlePage', () => {
 
     describe('when it is a stub', () => {
       beforeEach(async () => {
-        vi.mocked(getTitle).mockResolvedValue(stub);
+        vi.mocked(getTitle).mockResolvedValue(inEnglish(stub));
         await open('/title/bb');
       });
 
@@ -125,7 +152,7 @@ describe('TitlePage', () => {
 
     describe('when it was merged into another', () => {
       beforeEach(async () => {
-        vi.mocked(getTitle).mockResolvedValue({ ...breakingBad, id: 'kept' });
+        vi.mocked(getTitle).mockResolvedValue(inEnglish({ ...breakingBad, id: 'kept' }));
         await open('/', '/title/merged');
       });
 
@@ -149,7 +176,7 @@ describe('TitlePage', () => {
     describe('when it was merged into another, which takes a while to load', () => {
       beforeEach(async () => {
         vi.mocked(getTitle)
-          .mockResolvedValueOnce({ ...breakingBad, id: 'kept' })
+          .mockResolvedValueOnce(inEnglish({ ...breakingBad, id: 'kept' }))
           .mockReturnValue(new Promise(() => {}));
         await open('/title/merged');
       });
@@ -239,11 +266,11 @@ describe('TitlePage', () => {
       let shownHeading: HTMLElement;
 
       beforeEach(async () => {
-        let resolve: (title: TitleDetail) => void = () => {};
+        let resolve: (title: InLanguage<TitleDetail>) => void = () => {};
         vi.mocked(getTitle).mockReturnValue(new Promise((done) => (resolve = done)));
         await open(fromLink({ preview }));
         shownHeading = heading();
-        await act(async () => resolve(breakingBad));
+        await act(async () => resolve(inEnglish(breakingBad)));
       });
 
       it('should replace it with the title', () => {
@@ -513,7 +540,7 @@ describe('TitlePage', () => {
 
     describe('when another title is opened while its answer is coming', () => {
       beforeEach(async () => {
-        vi.mocked(getTitle).mockImplementation(async (id) => ({ ...breakingBad, id }));
+        vi.mocked(getTitle).mockImplementation(async (id) => inEnglish({ ...breakingBad, id }));
         vi.mocked(getWatchOptions).mockImplementation((id, country) =>
           id === 'bb' ? Promise.resolve(offers(country, 'Netflix')) : new Promise(() => {}),
         );
@@ -581,31 +608,33 @@ describe('TitlePage', () => {
 
     describe('when a book is opened', () => {
       beforeEach(async () => {
-        vi.mocked(getTitle).mockResolvedValue({
-          id: 'ak',
-          mediaType: 'book',
-          name: 'Anna Karenina',
-          originalName: null,
-          year: 1876,
-          status: null,
-          synopsis: null,
-          coverUrl: null,
-          genres: [],
-          score: null,
-          completeness: 'basic',
-          externalIds: {},
-          credits: null,
-          pageCount: 660,
-          series: null,
-          otherNames: [],
-          originalLanguage: 'ru',
-          editionCount: null,
-          readers: null,
-          characters: [],
-          places: [],
-          wikipedia: null,
-          authors: [],
-        });
+        vi.mocked(getTitle).mockResolvedValue(
+          inEnglish({
+            id: 'ak',
+            mediaType: 'book',
+            name: 'Anna Karenina',
+            originalName: null,
+            year: 1876,
+            status: null,
+            synopsis: null,
+            coverUrl: null,
+            genres: [],
+            score: null,
+            completeness: 'basic',
+            externalIds: {},
+            credits: null,
+            pageCount: 660,
+            series: null,
+            otherNames: [],
+            originalLanguage: 'ru',
+            editionCount: null,
+            readers: null,
+            characters: [],
+            places: [],
+            wikipedia: null,
+            authors: [],
+          }),
+        );
         await open('/title/bb');
       });
 

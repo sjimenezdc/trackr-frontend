@@ -34,13 +34,14 @@ describe('HomePage', () => {
     airedCount: 62,
     next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
   });
-  const answer = (status: number, body: unknown) =>
+  const answer = (status: number, body: unknown, language?: string) =>
     fetch.mockImplementation(
       async () =>
         new Response(JSON.stringify(body), {
           status,
           headers: {
             'content-type': status < 300 ? 'application/json' : 'application/problem+json',
+            ...(language && { 'content-language': language }),
           },
         }),
     );
@@ -90,6 +91,22 @@ describe('HomePage', () => {
   });
 
   describe('Continue', () => {
+    describe('when what someone is watching is in Spanish', () => {
+      beforeEach(async () => {
+        answer(200, { items: [series('bb', 'Breaking Bad')] }, 'es-ES');
+        session.signIn(person());
+        open();
+        await continueSection().findAllByRole('article');
+      });
+
+      it('should mark the names with it, for screen readers', () => {
+        expect(continueSection().getByRole('link', { name: 'Breaking Bad' })).toHaveAttribute(
+          'lang',
+          'es-ES',
+        );
+      });
+    });
+
     describe('when it is not known yet whether someone is signed in', () => {
       beforeEach(() => {
         session = createSessionStore({ status: 'unknown' });

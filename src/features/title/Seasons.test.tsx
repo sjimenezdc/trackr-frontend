@@ -22,6 +22,27 @@ describe('Seasons', () => {
     [...container.querySelectorAll('ol > li')].map((episode) => episode.textContent);
 
   describe('render', () => {
+    describe('when the names are in Spanish', () => {
+      beforeEach(() => {
+        ({ container } = render(
+          <Seasons
+            seasons={[
+              { ...first, name: 'Temporada 1', episodes: [{ ...pilot, name: 'Piloto' }] },
+              { ...first, number: 2, name: null, episodes: [{ ...pilot, name: null }] },
+            ]}
+            language="es-ES"
+          />,
+        ));
+      });
+
+      it("should mark the API's names with it, and not those Trackr makes up in English", () => {
+        expect(screen.getByText('Temporada 1')).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByText('1. Piloto')).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByText('Season 2')).not.toHaveAttribute('lang');
+        expect(screen.getByText('Episode 1')).not.toHaveAttribute('lang');
+      });
+    });
+
     describe('when there are seasons', () => {
       beforeEach(() => {
         show(

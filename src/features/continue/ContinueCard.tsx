@@ -8,7 +8,14 @@ import { Skeleton } from '../../ui/Skeleton';
 import styles from './ContinueCard.module.css';
 
 /** A series and the episode to watch next, or a book and the page you are on. */
-export function ContinueCard({ item }: { item: ContinueItem }) {
+/** `language`: the title's name is in it, for screen readers. */
+export function ContinueCard({
+  item,
+  language = null,
+}: {
+  item: ContinueItem;
+  language?: string | null;
+}) {
   const { title } = item;
   const position =
     item.kind === 'episodes'
@@ -24,7 +31,7 @@ export function ContinueCard({ item }: { item: ContinueItem }) {
       <Badge>{MEDIA_TYPES[title.mediaType].one}</Badge>
       <h3 className={styles.name}>
         {/* Covers the whole card, so all of it can be clicked. */}
-        <Link className={styles.link} to={`/title/${title.id}`}>
+        <Link className={styles.link} to={`/title/${title.id}`} lang={language ?? undefined}>
           {title.name}
         </Link>
       </h3>

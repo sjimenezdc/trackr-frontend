@@ -9,6 +9,9 @@ import { TitlePage } from './TitlePage';
 
 vi.mock('../../api/catalog');
 
+/** An answer as the API gives it, in English. */
+const inEnglish = <T,>(data: T) => ({ data, language: 'en-US' });
+
 describe('useYourReading', () => {
   let user: ReturnType<typeof userEvent.setup>;
   let session: SessionStore;
@@ -76,7 +79,7 @@ describe('useYourReading', () => {
     });
 
   async function open(title: TitleDetail = book, signedIn = true): Promise<void> {
-    vi.mocked(getTitle).mockResolvedValue(title);
+    vi.mocked(getTitle).mockResolvedValue(inEnglish(title));
     if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
     const router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
       initialEntries: [`/title/${title.id}`],

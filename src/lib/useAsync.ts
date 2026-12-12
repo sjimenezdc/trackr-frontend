@@ -66,3 +66,13 @@ export function useAsync<T>(
   if (run.key === key && settled?.run === run) return { ...settled.state, retry };
   return { status: 'loading', retry };
 }
+
+/** The same state, with its data changed by `pick`: e.g. an answer without its language. */
+export function mapAsync<T, U>(state: Async<T>, pick: (data: T) => U): Async<U> {
+  return state.status === 'success' ? { ...state, data: pick(state.data) } : state;
+}
+
+/** The language of what loaded (`Content-Language`), or null if nothing has, or it didn't say. */
+export function languageOf(state: Async<{ language: string | null }>): string | null {
+  return state.status === 'success' ? state.data.language : null;
+}

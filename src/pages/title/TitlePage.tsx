@@ -9,7 +9,7 @@ import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { WatchOptions } from '../../features/title/WatchOptions';
-import { useAsync } from '../../lib/useAsync';
+import { languageOf, mapAsync, useAsync } from '../../lib/useAsync';
 import { useTabTitle } from '../../lib/useTabTitle';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
@@ -24,7 +24,9 @@ import { YourEntry } from './YourEntry';
 
 export function TitlePage() {
   const { titleId = '' } = useParams();
-  const title = useAsync(titleId, (signal) => getTitle(titleId, signal));
+  const answer = useAsync(titleId, (signal) => getTitle(titleId, signal));
+  const title = mapAsync(answer, ({ data }) => data);
+  const language = languageOf(answer);
   const content = useRef<HTMLDivElement>(null);
   const isSeries =
     title.status === 'success' &&
@@ -59,7 +61,7 @@ export function TitlePage() {
   return (
     <>
       {/* Always there, or screen readers miss what appears in it. */}
-      <p className="visually-hidden" role="status">
+      <p className="visually-hidden" role="status" lang={language ?? undefined}>
         {title.status === 'loading' && 'Loading…'}
         {title.status === 'success' && title.data.name}
       </p>
@@ -67,7 +69,7 @@ export function TitlePage() {
         {title.status === 'loading' && !shown && <Loading />}
         {/* One layout while loading and after, so that the heading stays the same element. */}
         {shown && (
-          <TitleLayout title={shown}>
+          <TitleLayout title={shown} language={language}>
             {title.status === 'success' ? (
               <>
                 {/* Marking episodes or saving a page can change the status: it loads again. */}
@@ -79,11 +81,12 @@ export function TitlePage() {
                 />
                 {reading.reading && <ReadingPage progress={reading.reading} />}
                 <Watch watch={watch} />
-                <Synopsis text={title.data.synopsis} />
+                <Synopsis text={title.data.synopsis} language={language} />
                 <Credits credits={title.data.credits} />
                 <Seasons
                   seasons={'seasons' in title.data ? title.data.seasons : []}
                   progress={yours.progress}
+                  language={language}
                 />
               </>
             ) : (

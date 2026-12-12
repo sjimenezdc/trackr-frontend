@@ -33,7 +33,7 @@ function Continue() {
   } else if (userId === null) {
     state = { status: 'signedOut', canSignIn: signInOffered };
   } else if (items.status === 'success') {
-    state = { status: 'ready', items: items.data };
+    state = { status: 'ready', items: items.data.data, language: items.data.language };
   } else if (items.status === 'error') {
     state = {
       status: 'error',

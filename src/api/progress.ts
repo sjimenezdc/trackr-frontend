@@ -1,4 +1,4 @@
-import { deleteJson, getJson, putJson } from './client';
+import { deleteJson, getJson, getJsonInLanguage, putJson, type InLanguage } from './client';
 import type { operations } from './generated/openapi';
 import type {
   BookProgress,
@@ -10,12 +10,19 @@ import type {
 
 type ContinueList = operations['listContinue']['responses']['200']['content']['application/json'];
 
-/** The series the user is watching that have an episode next, and the books they are reading. */
+/**
+ * The series the user is watching that have an episode next, and the books they are reading, and
+ * the language their titles are in.
+ */
 export async function listContinue({ signal }: { signal?: AbortSignal } = {}): Promise<
-  ContinueItem[]
+  InLanguage<ContinueItem[]>
 > {
-  const { items } = await getJson<ContinueList>('/v1/me/continue', {}, { signal });
-  return items;
+  const { data, language } = await getJsonInLanguage<ContinueList>(
+    '/v1/me/continue',
+    {},
+    { signal },
+  );
+  return { data: data.items, language };
 }
 
 const path = (titleId: string) => `/v1/me/progress/${encodeURIComponent(titleId)}`;

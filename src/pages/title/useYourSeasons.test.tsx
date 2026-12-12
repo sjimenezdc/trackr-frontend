@@ -12,6 +12,9 @@ vi.mock('../../api/catalog');
 // Where to watch is tested on its own; here it stays loading.
 vi.mock('../../api/watch');
 
+/** An answer as the API gives it, in English. */
+const inEnglish = <T,>(data: T) => ({ data, language: 'en-US' });
+
 describe('useYourSeasons', () => {
   const NOW = Date.parse('2026-12-05T12:00:00Z');
   let user: ReturnType<typeof userEvent.setup>;
@@ -78,7 +81,7 @@ describe('useYourSeasons', () => {
     });
 
   async function open(title: TitleDetail = series, signedIn = true): Promise<void> {
-    vi.mocked(getTitle).mockResolvedValue(title);
+    vi.mocked(getTitle).mockResolvedValue(inEnglish(title));
     if (signedIn) session.signIn(person);
     const router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
       initialEntries: [`/title/${title.id}`],

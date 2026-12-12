@@ -14,6 +14,8 @@ describe('LibraryPage', () => {
   let session: SessionStore;
   /** What the API answers, by the query it gets, in order. */
   let pages: Record<string, Page | number>;
+  /** Content-Language of the answers, if any. */
+  let language: string | undefined;
 
   const person = { id: '1', name: 'Ana', picture: null, language: 'en-US' };
   const item = (
@@ -72,6 +74,7 @@ describe('LibraryPage', () => {
     user = userEvent.setup();
     session = createSessionStore();
     pages = { '': { items: [item(1, 'in_progress'), item(2, 'completed')], nextCursor: null } };
+    language = undefined;
     fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
       const query = new URL(String(input), 'http://x').search.replace(/^\?/, '');
       const answer = pages[query];
@@ -81,7 +84,12 @@ describe('LibraryPage', () => {
             status: answer,
             headers: { 'content-type': 'application/problem+json' },
           })
-        : new Response(JSON.stringify(answer), { headers: { 'content-type': 'application/json' } });
+        : new Response(JSON.stringify(answer), {
+            headers: {
+              'content-type': 'application/json',
+              ...(language && { 'content-language': language }),
+            },
+          });
     });
     vi.stubGlobal('fetch', fetch);
   });
@@ -91,6 +99,20 @@ describe('LibraryPage', () => {
   });
 
   describe('LibraryPage', () => {
+    describe('when the list is in Spanish', () => {
+      beforeEach(async () => {
+        language = 'es-ES';
+        open();
+        await screen.findAllByRole('link', { name: /^Title/ });
+      });
+
+      it('should mark the names with it, for screen readers', () => {
+        expect(
+          screen.getAllByRole('link', { name: /^Title/ }).map((link) => link.getAttribute('lang')),
+        ).toEqual(['es-ES', 'es-ES']);
+      });
+    });
+
     describe('when nobody is signed in', () => {
       beforeEach(() => {
         open('/library', false);

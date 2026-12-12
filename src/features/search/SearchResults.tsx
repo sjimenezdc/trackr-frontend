@@ -16,10 +16,12 @@ interface Props {
   query: string;
   /** A title is about to be opened. */
   onOpen?: () => void;
+  /** What the names are in (`Content-Language`), for screen readers; null if unknown. */
+  language?: string | null;
 }
 
 /** One list at every width, as in design v3. */
-export function SearchResults({ titles, query, onOpen }: Props) {
+export function SearchResults({ titles, query, onOpen, language = null }: Props) {
   return (
     <ul className={`${panel.panel} ${styles.results}`}>
       {titles.map((title) => (
@@ -35,6 +37,7 @@ export function SearchResults({ titles, query, onOpen }: Props) {
                 to={`/title/${title.id}`}
                 state={{ preview: previewOf(title) }}
                 onClick={onOpen}
+                lang={language ?? undefined}
               >
                 {highlight(title.name, query).map(({ text, isMatch }, index) =>
                   isMatch ? <mark key={index}>{text}</mark> : text,

@@ -383,6 +383,8 @@ async function fakeApi(page: Page): Promise<Api> {
     const cookie = await sessionCookie(page, request);
     const signedIn = cookie !== undefined && api.sessions.has(cookie);
     const spanish = signedIn ? api.language === 'es-ES' : /^es\b/.test(header);
+    // As the API's catalogue answers: the language they are in.
+    const inLanguage = { 'content-language': spanish ? 'es-ES' : 'en-US' };
     const problem = (status: number) =>
       route.fulfill({ status, json: { type: 'about:blank', title: 'Problem', status } });
 
@@ -523,6 +525,7 @@ async function fakeApi(page: Page): Promise<Api> {
       const start = Number(query.get('cursor') ?? 0);
       const end = start + PAGE;
       await route.fulfill({
+        headers: inLanguage,
         json: {
           items: matching.slice(start, end),
           nextCursor: end < matching.length ? String(end) : null,
@@ -538,7 +541,7 @@ async function fakeApi(page: Page): Promise<Api> {
       const country = new URL(request.url()).searchParams.get('country') ?? '';
       await route.fulfill({ json: { country, services: api.providers[country] ?? [] } });
     } else if (pathname === '/v1/me/continue') {
-      await route.fulfill({ json: { items: api.continue } });
+      await route.fulfill({ headers: inLanguage, json: { items: api.continue } });
     } else if (pathname === '/v1/search') {
       // As the API: each with who made it, known here for books only.
       // Asked in Spanish, its own titles are named in Spanish: Title 0 is Título 0.
@@ -547,7 +550,7 @@ async function fakeApi(page: Page): Promise<Api> {
         ...(spanish && { name: title.name.replace(/^Title /, 'Título ') }),
         creators: title.mediaType === 'book' ? [{ name: `Author ${title.name}` }] : null,
       }));
-      await route.fulfill({ json: { items } });
+      await route.fulfill({ headers: inLanguage, json: { items } });
     } else if (pathname.endsWith('/watch')) {
       // As the API: empty lists and no link where nothing is known.
       const titleId = pathname.split('/')[3] ?? '';
@@ -569,7 +572,7 @@ async function fakeApi(page: Page): Promise<Api> {
         [`/v1/titles/${MERGED_ID}`]: api.book,
         [`/v1/titles/${FILM.id}`]: FILM,
       };
-      await route.fulfill({ json: detail[pathname] ?? DETAIL });
+      await route.fulfill({ headers: inLanguage, json: detail[pathname] ?? DETAIL });
     }
   });
   return api;

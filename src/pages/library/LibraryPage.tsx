@@ -7,7 +7,7 @@ import { LibraryList, LibraryListSkeleton } from '../../features/library/Library
 import { StatusFilter } from '../../features/library/StatusFilter';
 import { ENTRY_STATUSES, isEntryStatus } from '../../lib/entryStatus';
 import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
-import { useAsync } from '../../lib/useAsync';
+import { languageOf, useAsync } from '../../lib/useAsync';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
@@ -95,7 +95,7 @@ function Entries({ userId, status }: { userId: string; status: EntryStatus | nul
   }
   return (
     <>
-      <LibraryList items={entries.items} withStatus={status === null} />
+      <LibraryList items={entries.items} withStatus={status === null} language={entries.language} />
       {entries.more === 'error' && (
         <p role="alert" className={styles.moreError}>
           The rest of your list couldn’t be loaded.
@@ -139,7 +139,7 @@ function useEntries(userId: string, status: EntryStatus | null) {
 
   useEffect(() => () => loading.current?.abort(), [key]);
 
-  const pages = first.status === 'success' ? [first.data, ...current.pages] : [];
+  const pages = first.status === 'success' ? [first.data.data, ...current.pages] : [];
   const cursor = pages.at(-1)?.nextCursor ?? null;
 
   const loadMore = async () => {
@@ -149,7 +149,7 @@ function useEntries(userId: string, status: EntryStatus | null) {
     loading.current = controller;
     setMore({ ...current, state: 'loading' });
     try {
-      const page = await listEntries({
+      const { data: page } = await listEntries({
         status: status ?? undefined,
         cursor,
         signal: controller.signal,
@@ -166,6 +166,8 @@ function useEntries(userId: string, status: EntryStatus | null) {
   return {
     first,
     items: pages.flatMap((page) => page.items),
+    // One list is in one language: choosing another loads it all again.
+    language: languageOf(first),
     hasMore: cursor !== null,
     more: current.state,
     loadMore: () => void loadMore(),

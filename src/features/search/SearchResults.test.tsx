@@ -39,6 +39,30 @@ describe('SearchResults', () => {
   const marks = () => [...document.querySelectorAll('mark')].map((mark) => mark.textContent);
 
   describe('render', () => {
+    describe('when the names are in Spanish', () => {
+      beforeEach(() => {
+        render(
+          <MemoryRouter>
+            <SearchResults titles={[{ ...dune, name: 'Duna' }]} query="duna" language="es-ES" />
+          </MemoryRouter>,
+        );
+      });
+
+      it('should mark each name with it, for screen readers', () => {
+        expect(row().getByRole('link', { name: /^Duna/ })).toHaveAttribute('lang', 'es-ES');
+      });
+    });
+
+    describe('when their language is not known', () => {
+      beforeEach(() => {
+        show('dune', dune);
+      });
+
+      it("should leave the names in the page's language", () => {
+        expect(row().getByRole('link', { name: /^Dune/ })).not.toHaveAttribute('lang');
+      });
+    });
+
     describe('when there are several titles', () => {
       beforeEach(() => {
         show('a', dune, { ...dune, id: 'alien-1', name: 'Alien' });

@@ -13,7 +13,8 @@ export type ContinueState =
   | { status: 'signedOut'; canSignIn: boolean }
   | { status: 'loading' }
   | { status: 'error'; message: string; onRetry: () => void }
-  | { status: 'ready'; items: readonly ContinueItem[] };
+  /** `language`: what the titles are in (`Content-Language`), if the API said. */
+  | { status: 'ready'; items: readonly ContinueItem[]; language: string | null };
 
 export function ContinueSection({ state }: { state: ContinueState }) {
   return (
@@ -65,7 +66,7 @@ function Content({ state }: { state: ContinueState }) {
         <ul className={row.row}>
           {state.items.map((item) => (
             <li key={item.title.id}>
-              <ContinueCard item={item} />
+              <ContinueCard item={item} language={state.language} />
             </li>
           ))}
         </ul>

@@ -22,9 +22,11 @@ interface Props {
   seasons: readonly Season[];
   /** Without it, there is nothing to check or change. */
   progress?: SeasonsProgress;
+  /** What the names from the API are in (`Content-Language`), for screen readers. */
+  language?: string | null;
 }
 
-export function Seasons({ seasons, progress }: Props) {
+export function Seasons({ seasons, progress, language = null }: Props) {
   if (seasons.length === 0) return null;
   return (
     <Section title="Seasons">
@@ -38,11 +40,17 @@ export function Seasons({ seasons, progress }: Props) {
           <li key={season.number}>
             <details className={`${panel.panel} ${styles.season}`}>
               <summary className={styles.summary}>
-                <h3 className={styles.name}>{nameOf(season)}</h3>
+                {/* "Season 1" is the website's own, in English. */}
+                <h3
+                  className={styles.name}
+                  lang={season.name !== null ? (language ?? undefined) : undefined}
+                >
+                  {nameOf(season)}
+                </h3>
                 <span className={styles.facts}>{factsOf(season, progress)}</span>
               </summary>
               {progress && <SeasonButton season={season} progress={progress} />}
-              <Episodes season={season} progress={progress} />
+              <Episodes season={season} progress={progress} language={language} />
             </details>
           </li>
         ))}
@@ -72,7 +80,15 @@ function SeasonButton({ season, progress }: { season: Season; progress: SeasonsP
   );
 }
 
-function Episodes({ season, progress }: { season: Season; progress?: SeasonsProgress }) {
+function Episodes({
+  season,
+  progress,
+  language,
+}: {
+  season: Season;
+  progress?: SeasonsProgress;
+  language: string | null;
+}) {
   const { episodes } = season;
   if (episodes === null) {
     return <p className={styles.note}>The episodes of this season are not available yet.</p>;
@@ -105,7 +121,10 @@ function Episodes({ season, progress }: { season: Season; progress?: SeasonsProg
                 />
               </label>
             )}
-            <span className={styles.episodeName}>
+            <span
+              className={styles.episodeName}
+              lang={episode.name !== null ? (language ?? undefined) : undefined}
+            >
               {episode.name === null
                 ? `Episode ${episode.number}`
                 : `${episode.number}. ${episode.name}`}

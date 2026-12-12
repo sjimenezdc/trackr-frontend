@@ -4,7 +4,12 @@ describe('catalog', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
   let controller: AbortController;
 
-  const reply = (body: unknown) => fetch.mockResolvedValue(new Response(JSON.stringify(body)));
+  const reply = (body: unknown, language?: string) =>
+    fetch.mockResolvedValue(
+      new Response(JSON.stringify(body), {
+        headers: language ? { 'content-language': language } : {},
+      }),
+    );
   const asked = () => [fetch.mock.calls[0]?.[0], fetch.mock.calls[0]?.[1]?.signal];
 
   beforeEach(() => {
@@ -15,12 +20,15 @@ describe('catalog', () => {
 
   describe('searchTitles', () => {
     beforeEach(() => {
-      reply({ items: [{ id: '1', name: 'Dune' }] });
+      reply({ items: [{ id: '1', name: 'Dune' }] }, 'es-ES');
     });
 
     describe('when there are results', () => {
-      it('should return them', async () => {
-        expect(await searchTitles({ q: 'dune' })).toEqual([{ id: '1', name: 'Dune' }]);
+      it('should return them, and the language they are in', async () => {
+        expect(await searchTitles({ q: 'dune' })).toEqual({
+          data: [{ id: '1', name: 'Dune' }],
+          language: 'es-ES',
+        });
       });
     });
 
@@ -39,12 +47,22 @@ describe('catalog', () => {
 
   describe('getTitle', () => {
     beforeEach(() => {
-      reply({ id: '1', name: 'Dune' });
+      reply({ id: '1', name: 'Dune' }, 'es-ES');
     });
 
     describe('when the title exists', () => {
-      it('should return it', async () => {
-        expect(await getTitle('1')).toEqual({ id: '1', name: 'Dune' });
+      it('should return it, and the language it is in', async () => {
+        expect(await getTitle('1')).toEqual({ data: { id: '1', name: 'Dune' }, language: 'es-ES' });
+      });
+    });
+
+    describe('when the API says no language', () => {
+      beforeEach(() => {
+        reply({ id: '1', name: 'Dune' });
+      });
+
+      it('should say none', async () => {
+        expect((await getTitle('1')).language).toBeNull();
       });
     });
 

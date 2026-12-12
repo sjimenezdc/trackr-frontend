@@ -12,16 +12,18 @@ interface Props {
   title: TitleDetail;
   /** The blocks under the header. */
   children: ReactNode;
+  /** What the name is in (`Content-Language`), for screen readers; null if unknown. */
+  language?: string | null;
 }
 
-export function TitleLayout({ title, children }: Props) {
+export function TitleLayout({ title, children, language = null }: Props) {
   return (
     <article className={styles.layout} data-wide={isWide(title.mediaType) || undefined}>
       <div className={styles.poster}>
         <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />
       </div>
       <div className={styles.header}>
-        <TitleHeader title={title} />
+        <TitleHeader title={title} language={language} />
       </div>
       <div className={styles.body}>{children}</div>
     </article>

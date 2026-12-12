@@ -55,7 +55,28 @@ export interface RequestOptions {
  * aborted, as that isn't a failure.
  */
 export function getJson<T>(path: string, query: Query, options: RequestOptions = {}): Promise<T> {
-  return send<T>(withQuery(path, query), { headers: headers() }, options.signal);
+  return send<T>(withQuery(path, query), { headers: requestHeaders() }, options.signal);
+}
+
+/** An answer, and the language its catalogue text is in, as `Content-Language` says. */
+export interface InLanguage<T> {
+  data: T;
+  /** E.g. es-ES; null if the API didn't say. */
+  language: string | null;
+}
+
+/** GETs JSON as getJson, with the language it is in. Throws as getJson. */
+export async function getJsonInLanguage<T>(
+  path: string,
+  query: Query,
+  options: RequestOptions = {},
+): Promise<InLanguage<T>> {
+  const { body, headers } = await exchange<T>(
+    withQuery(path, query),
+    { headers: requestHeaders() },
+    options.signal,
+  );
+  return { data: body, language: headers.get('content-language') };
 }
 
 /** POSTs a JSON body. Returns as putJson, and throws as getJson. */
@@ -109,14 +130,14 @@ function write<T>(
     path,
     {
       method,
-      headers: { ...headers(), ...(withBody && { 'content-type': 'application/json' }) },
+      headers: { ...requestHeaders(), ...(withBody && { 'content-type': 'application/json' }) },
       body: withBody ? JSON.stringify(body) : undefined,
     },
     signal,
   );
 }
 
-function headers(): Record<string, string> {
+function requestHeaders(): Record<string, string> {
   return {
     accept: 'application/json',
     ...(requestLanguage !== null && { 'accept-language': requestLanguage }),
@@ -124,6 +145,14 @@ function headers(): Record<string, string> {
 }
 
 async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Promise<T> {
+  return (await exchange<T>(url, init, signal)).body;
+}
+
+async function exchange<T>(
+  url: string,
+  init: RequestInit,
+  signal?: AbortSignal,
+): Promise<{ body: T; headers: Headers }> {
   let response: Response;
   try {
     response = await fetch(url, { ...init, signal });
@@ -136,7 +165,7 @@ async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Pr
     unauthorized.forEach((listener) => listener(path));
   }
   if (response.status === 204) {
-    return undefined as T;
+    return { body: undefined as T, headers: response.headers };
   }
 
   let body: unknown;
@@ -150,7 +179,7 @@ async function send<T>(url: string, init: RequestInit, signal?: AbortSignal): Pr
   if (!response.ok) {
     throw new ApiError(response.status, isProblem(body) ? body : null);
   }
-  return body as T;
+  return { body: body as T, headers: response.headers };
 }
 
 function withQuery(path: string, query: Query): string {

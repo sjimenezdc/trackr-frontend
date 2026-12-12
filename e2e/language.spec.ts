@@ -30,6 +30,7 @@ test.describe('Language of titles', () => {
       await choice(page, 'Español').click();
 
       await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+      await expect(heading(page)).toHaveAttribute('lang', 'es-ES');
       expect(api.language).toBe('es-ES');
       await page.reload();
       await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
@@ -42,6 +43,7 @@ test.describe('Language of titles', () => {
       await choice(page, 'English').click();
 
       await expect(heading(page)).toHaveText(BOOK.name);
+      await expect(heading(page)).toHaveAttribute('lang', 'en-US');
     });
 
     test('should ask in the account’s language, whatever the browser’s', async ({ page, api }) => {
@@ -66,7 +68,10 @@ test.describe('Language of titles', () => {
     test('should search again in Spanish when Español is chosen', async ({ page }) => {
       await choice(page, 'Español').click();
 
-      await expect(page.getByRole('link', { name: /^Título 0\b/ })).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Título 0\b/ })).toHaveAttribute(
+        'lang',
+        'es-ES',
+      );
     });
   });
 
@@ -78,6 +83,7 @@ test.describe('Language of titles', () => {
       await page.goto(`/title/${BOOK.id}`);
 
       await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+      await expect(heading(page)).toHaveAttribute('lang', 'es-ES');
     });
   });
 });

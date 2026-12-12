@@ -15,7 +15,14 @@ type Shown = DistributiveOmit<
   'id' | 'synopsis' | 'coverUrl' | 'completeness' | 'externalIds' | 'seasons'
 >;
 
-export function TitleHeader({ title }: { title: Shown }) {
+/** `language`: what the name is in (`Content-Language`), for screen readers; null if unknown. */
+export function TitleHeader({
+  title,
+  language = null,
+}: {
+  title: Shown;
+  language?: string | null;
+}) {
   const { mediaType, name, originalName, score, genres, credits } = title;
   // Only movies and anime films have a length, and only books pages (their typical count).
   const runtimeMinutes = 'runtimeMinutes' in title ? title.runtimeMinutes : null;
@@ -32,7 +39,8 @@ export function TitleHeader({ title }: { title: Shown }) {
     <div className={styles.header}>
       {/* The badge is outside the heading, so that the heading is only the name. */}
       <div className={styles.name}>
-        <PageTitle>{name}</PageTitle> <Badge>{MEDIA_TYPES[mediaType].one}</Badge>
+        <PageTitle lang={language ?? undefined}>{name}</PageTitle>{' '}
+        <Badge>{MEDIA_TYPES[mediaType].one}</Badge>
       </div>
       {originalName !== null && !isSameName(originalName, name) && (
         <p className={styles.originalName}>

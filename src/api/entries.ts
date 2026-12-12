@@ -1,4 +1,4 @@
-import { deleteJson, getJson, putJson } from './client';
+import { deleteJson, getJson, getJsonInLanguage, putJson, type InLanguage } from './client';
 import type { EntryStatus, LibraryEntry, LibraryEntryInput, LibraryPage } from './types';
 
 export interface ListEntriesOptions {
@@ -9,13 +9,11 @@ export interface ListEntriesOptions {
   signal?: AbortSignal;
 }
 
-/** One page of the user's list, with titles, most recently added first. */
-export function listEntries({
-  status,
-  cursor,
-  signal,
-}: ListEntriesOptions = {}): Promise<LibraryPage> {
-  return getJson<LibraryPage>('/v1/me/entries', { status, cursor }, { signal });
+/** One page of the user's list, with titles, most recently added first, and their language. */
+export function listEntries({ status, cursor, signal }: ListEntriesOptions = {}): Promise<
+  InLanguage<LibraryPage>
+> {
+  return getJsonInLanguage<LibraryPage>('/v1/me/entries', { status, cursor }, { signal });
 }
 
 const path = (titleId: string) => `/v1/me/entries/${encodeURIComponent(titleId)}`;
