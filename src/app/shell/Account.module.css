@@ -68,6 +68,13 @@
   min-height: 2.75rem;
 }
 
+/* Google's frame is a light page. In a dark theme the frame would inherit "dark", and a frame
+   whose scheme differs from its page's is painted on an opaque white backdrop: a white box around
+   the pill. "normal" matches its page, so the frame stays transparent. */
+.google iframe {
+  color-scheme: normal;
+}
+
 .status:empty {
   display: none;
 }
