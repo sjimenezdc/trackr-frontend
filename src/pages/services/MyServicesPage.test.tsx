@@ -6,6 +6,8 @@ import { getMyServices, listWatchProviders, setMyServices } from '../../api/serv
 import type { WatchProvider } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { MyServicesPage } from './MyServicesPage';
 
 vi.mock('../../api/services');
@@ -24,6 +26,20 @@ describe('MyServicesPage', () => {
 
   const toggle = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
   const list = () => screen.getByRole('list', { name: /^Services in/ });
+
+  function openInSpanish(signedIn = true): void {
+    if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null, language: 'es-ES' });
+    const router = createMemoryRouter([{ path: '/services', element: <MyServicesPage /> }], {
+      initialEntries: ['/services'],
+    });
+    render(
+      <WordsContext value={es}>
+        <SessionContext value={{ store: session, signInOffered: true }}>
+          <RouterProvider router={router} />
+        </SessionContext>
+      </WordsContext>,
+    );
+  }
 
   function open(signedIn = true): void {
     if (signedIn) session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
@@ -192,6 +208,93 @@ describe('MyServicesPage', () => {
       it('should say so, and load them again when asked', async () => {
         expect(await screen.findByRole('list', { name: 'Services in Spain' })).toBeVisible();
         expect(listWatchProviders).toHaveBeenCalledTimes(2);
+      });
+    });
+  });
+
+  describe('words', () => {
+    describe('when the website is in Spanish and nobody is signed in', () => {
+      beforeEach(() => {
+        openInSpanish(false);
+      });
+
+      it('should offer to sign in, in Spanish', () => {
+        expect(screen.getByRole('heading', { level: 1, name: 'Mis servicios' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
+        expect(screen.getByText(/^Inicia sesión para elegir tus servicios/)).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and someone is signed in', () => {
+      beforeEach(async () => {
+        openInSpanish();
+        await screen.findByRole('list', { name: 'Servicios en España' });
+      });
+
+      it('should show the page in Spanish, the country too', () => {
+        expect(screen.getByText(/^Elige los servicios que tienes/)).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and the country has more services than shown', () => {
+      beforeEach(async () => {
+        localStorage.setItem('trackr-country', 'US');
+        openInSpanish();
+        await screen.findByRole('list', { name: 'Servicios en Estados Unidos' });
+      });
+
+      it('should offer to show all, in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Mostrar todos (6 más)' })).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and a change is being saved', () => {
+      beforeEach(async () => {
+        vi.mocked(setMyServices).mockReturnValue(new Promise(() => {}));
+        openInSpanish();
+        await user.click(await screen.findByRole('button', { name: /^HBO Max/ }));
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('status')).toHaveTextContent('Guardando…');
+      });
+    });
+
+    describe('when the website is in Spanish and a change fails', () => {
+      beforeEach(async () => {
+        vi.mocked(setMyServices).mockRejectedValue(new ApiError(500));
+        openInSpanish();
+        await user.click(await screen.findByRole('button', { name: /^HBO Max/ }));
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'No se pudieron cambiar tus servicios. Inténtalo de nuevo.',
+        );
+      });
+    });
+
+    describe('when the website is in Spanish and the services fail to load', () => {
+      beforeEach(async () => {
+        vi.mocked(listWatchProviders).mockRejectedValueOnce(new ApiError(503));
+        openInSpanish();
+        await screen.findByRole('alert');
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent('No se pudieron cargar los servicios.');
+      });
+    });
+
+    describe('when the website is in Spanish and the country has no services', () => {
+      beforeEach(async () => {
+        localStorage.setItem('trackr-country', 'FR');
+        openInSpanish();
+        await screen.findByText('No se conocen servicios en este país.');
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByText('No se conocen servicios en este país.')).toBeVisible();
       });
     });
   });

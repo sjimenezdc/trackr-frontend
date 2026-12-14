@@ -119,6 +119,15 @@ test.describe('Language of titles', () => {
       await expect(page.getByText(/^Valoración de 8,6 sobre 10/)).toBeAttached();
     });
 
+    test('should say in Spanish that a page is not found', async ({ page }) => {
+      await page.goto('/nowhere');
+
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Página no encontrada' }),
+      ).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Ir a Inicio' })).toBeVisible();
+    });
+
     test('should show Home in Spanish', async ({ page }) => {
       await page.goto('/');
 
@@ -142,6 +151,15 @@ test.describe('Language of titles', () => {
       await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
       await expect(page.locator('html')).toHaveAttribute('lang', 'es');
       await expect(choice(page, 'English')).toBeVisible();
+    });
+
+    test('should show My services in Spanish', async ({ page }) => {
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+
+      await page.getByRole('link', { name: 'Mis servicios' }).click();
+
+      await expect(page.getByRole('heading', { level: 1, name: 'Mis servicios' })).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Servicios en Estados Unidos' })).toBeVisible();
     });
 
     test('should go back to English when English is chosen', async ({ page }) => {

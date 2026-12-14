@@ -1,3 +1,4 @@
+import { useWords } from '../lib/words/context';
 import button from '../ui/button.module.css';
 import { EmptyState } from '../ui/EmptyState';
 import { PageTitle } from '../ui/PageTitle';
@@ -8,17 +9,18 @@ interface Props {
 
 /** Shown instead of a page that crashed. Going to another page leaves it. */
 export function CrashScreen({ onReload = () => window.location.reload() }: Props) {
+  const { pages } = useWords();
   return (
     <>
-      <PageTitle>Something went wrong</PageTitle>
+      <PageTitle>{pages.crashed}</PageTitle>
       <EmptyState
         action={
           <button type="button" className={button.button} onClick={onReload}>
-            Reload
+            {pages.reload}
           </button>
         }
       >
-        This page could not be shown.
+        {pages.crashedLead}
       </EmptyState>
     </>
   );

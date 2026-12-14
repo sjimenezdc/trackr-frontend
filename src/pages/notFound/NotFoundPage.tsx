@@ -1,20 +1,22 @@
 import { Link } from 'react-router';
+import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { PageTitle } from '../../ui/PageTitle';
 
 export function NotFoundPage() {
+  const { pages } = useWords();
   return (
     <>
-      <PageTitle>Page not found</PageTitle>
+      <PageTitle>{pages.notFound}</PageTitle>
       <EmptyState
         action={
           <Link className={button.button} to="/">
-            Go to Home
+            {pages.goHome}
           </Link>
         }
       >
-        There is nothing at this address.
+        {pages.notFoundLead}
       </EmptyState>
     </>
   );

@@ -1,4 +1,6 @@
 import type { WatchProvider } from '../../api/types';
+import { formatNumber } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './ServiceToggles.module.css';
@@ -27,6 +29,7 @@ export function ServiceToggles({
   hidden,
   onShowAll,
 }: Props) {
+  const words = useWords();
   return (
     <>
       <ul className={styles.services} aria-label={label}>
@@ -67,7 +70,7 @@ export function ServiceToggles({
       {hidden > 0 && (
         <div className={styles.more}>
           <button type="button" className={button.button} onClick={onShowAll}>
-            Show all ({hidden} more)
+            {words.services.showAll(formatNumber(hidden, words))}
           </button>
         </div>
       )}

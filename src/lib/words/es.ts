@@ -88,6 +88,28 @@ export const es: Words = {
     otherEdition: '¿Otra edición?',
     editionPages: 'Páginas de tu edición',
   },
+  services: {
+    lead: 'Elige los servicios que tienes: dónde ver un título empezará por los tuyos.',
+    signedOut:
+      'Inicia sesión para elegir tus servicios de streaming, y dónde ver empezará por ellos.',
+    inCountry: (country) => `Servicios en ${country}`,
+    tooMany: 'Demasiadas solicitudes.',
+    loadFailed: 'No se pudieron cargar los servicios.',
+    changeFailed: 'No se pudieron cambiar tus servicios. Inténtalo de nuevo.',
+    none: 'No se conocen servicios en este país.',
+    showAll: (more) => `Mostrar todos (${more} más)`,
+  },
+  pages: {
+    crashed: 'Algo salió mal',
+    crashedLead: 'No se pudo mostrar esta página.',
+    reload: 'Recargar',
+    notFound: 'Página no encontrada',
+    notFoundLead: 'No hay nada en esta dirección.',
+    goHome: 'Ir a Inicio',
+    feedEmpty: 'Aún no hay nada aquí. Lo que lean y vean tus amigos aparecerá aquí.',
+    discoverEmpty:
+      'Aún no hay nada aquí. Los títulos en tendencia y las personas a las que seguir aparecerán aquí.',
+  },
   errors: {
     wait: 'Espera un momento y vuelve a intentarlo.',
     unreachable: 'No se puede conectar con Trackr. Revisa tu conexión y vuelve a intentarlo.',

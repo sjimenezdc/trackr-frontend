@@ -7,6 +7,7 @@ import { shownServices } from '../../lib/myServices';
 import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 import { useCountry } from '../../lib/useCountry';
+import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
 import { CountrySelect } from '../../ui/CountrySelect';
 import { EmptyState } from '../../ui/EmptyState';
@@ -14,16 +15,15 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import styles from './MyServicesPage.module.css';
 
-const LEAD = 'Choose the services you have: where to watch a title then starts with yours.';
-
 /** The streaming services the user has, chosen from those of their country (`watch-providers.md` W9). */
 export function MyServicesPage() {
+  const { account, services } = useWords();
   const { session, signInOffered } = useCurrentSession();
 
   if (session.status === 'unknown') {
     return (
       <>
-        <PageTitle>My services</PageTitle>
+        <PageTitle>{account.myServices}</PageTitle>
         <ServiceTogglesSkeleton />
       </>
     );
@@ -31,17 +31,17 @@ export function MyServicesPage() {
   if (session.status !== 'signedIn') {
     return (
       <>
-        <PageTitle>My services</PageTitle>
+        <PageTitle>{account.myServices}</PageTitle>
         <EmptyState
           action={
             signInOffered && (
               <button type="button" className={button.button} popoverTarget={SIGN_IN_PANEL_ID}>
-                Sign in
+                {account.signIn}
               </button>
             )
           }
         >
-          Sign in to choose your streaming services, so where to watch starts with them.
+          {services.signedOut}
         </EmptyState>
       </>
     );
@@ -54,10 +54,13 @@ interface Saved {
   /** What the API answered to the last change, which replaces what was loaded. */
   ids?: number[];
   saving: boolean;
-  error: string | null;
+  /** Worded when shown, so that it follows the language. */
+  error: unknown;
 }
 
 function Services() {
+  const words = useWords();
+  const { services } = words;
   const [country, changeCountry] = useCountry();
   const providers = useAsync(country, (signal) => listWatchProviders(country, signal));
   const loaded = useAsync('mine', (signal) => getMyServices(signal));
@@ -66,8 +69,8 @@ function Services() {
 
   const head = (
     <>
-      <PageTitle>My services</PageTitle>
-      <p className={styles.lead}>{LEAD}</p>
+      <PageTitle>{words.account.myServices}</PageTitle>
+      <p className={styles.lead}>{services.lead}</p>
       <div className={styles.bar}>
         <CountrySelect
           country={country}
@@ -78,7 +81,7 @@ function Services() {
           }}
         />
         <p className={styles.status} role="status">
-          {saved.saving ? 'Saving…' : ''}
+          {saved.saving ? words.title.saving : ''}
         </p>
       </div>
     </>
@@ -91,10 +94,11 @@ function Services() {
       <>
         {head}
         <ErrorState onRetry={failed.retry}>
-          {errorMessage(failed.error, {
-            tooMany: 'Too many requests.',
-            other: 'The services couldn’t be loaded.',
-          })}
+          {errorMessage(
+            failed.error,
+            { tooMany: services.tooMany, other: services.loadFailed },
+            words,
+          )}
         </ErrorState>
       </>
     );
@@ -119,30 +123,27 @@ function Services() {
     try {
       setSaved({ ids: await setMyServices(next), saving: false, error: null });
     } catch (error) {
-      setSaved({
-        ids,
-        saving: false,
-        error: errorMessage(error, {
-          tooMany: 'Too many requests.',
-          other: 'Your services couldn’t be changed. Try again.',
-        }),
-      });
+      setSaved({ ids, saving: false, error });
     }
   };
 
   return (
     <>
       {head}
-      {saved.error && (
+      {saved.error !== null && (
         <p className={styles.error} role="alert">
-          {saved.error}
+          {errorMessage(
+            saved.error,
+            { tooMany: services.tooMany, other: services.changeFailed },
+            words,
+          )}
         </p>
       )}
       {providers.data.length === 0 ? (
-        <EmptyState>No services are known in this country.</EmptyState>
+        <EmptyState>{services.none}</EmptyState>
       ) : (
         <ServiceToggles
-          label={`Services in ${countryName(country)}`}
+          label={services.inCountry(countryName(country, words.language))}
           services={shown}
           mine={mine}
           saving={saved.saving}
