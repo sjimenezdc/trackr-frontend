@@ -657,7 +657,10 @@ function sessionCookieOf(session: string): Parameters<BrowserContext['addCookies
 
 /**
  * Errors in the page and its console, as they happen. Not the 401 that, on load, says there is no
- * session: Chrome logs it, but it is how the website finds out.
+ * session: Chrome logs it, but it is how the website finds out. Nor WebKit's "… due to access
+ * control checks." about a request to the page's own origin: WebKit reports it when a reload
+ * cancels a fetch still on its way (found 2026-12-13, about 1 reload in 10), though nothing failed;
+ * a same-origin request has no access control to fail. One to another origin still counts.
  */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -667,7 +670,13 @@ export function collectErrors(page: Page): string[] {
       new URL(message.location().url || 'about:blank').pathname === '/v1/me';
     if (message.type() === 'error' && !noSession) errors.push(message.text());
   });
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', ({ message }) => {
+    // WebKit shortens the URL to "/localhost:4174/v1/…"; the slashes keep :41745 apart.
+    const ownHost = `/${new URL(page.url()).host}/`;
+    const cancelled =
+      message.endsWith('due to access control checks.') && message.includes(ownHost);
+    if (!cancelled) errors.push(message);
+  });
   return errors;
 }
 
