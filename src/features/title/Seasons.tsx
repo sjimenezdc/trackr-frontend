@@ -1,5 +1,5 @@
 import type { Episode, Season } from '../../api/types';
-import { formatDate, formatRuntime } from '../../lib/format';
+import { formatDate, formatPlural, formatRuntime } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
 import type { Words } from '../../lib/words/index';
 import panel from '../../ui/panel.module.css';
@@ -29,12 +29,13 @@ interface Props {
 }
 
 export function Seasons({ seasons, progress, language = null }: Props) {
+  const words = useWords();
   if (seasons.length === 0) return null;
   return (
-    <Section title="Seasons">
+    <Section title={words.title.seasons}>
       {progress && (
         <p role="status" className={styles.message}>
-          {progress.saving ? 'Saving…' : progress.error}
+          {progress.saving ? words.title.saving : progress.error}
         </p>
       )}
       <ul className={styles.seasons}>
@@ -42,14 +43,14 @@ export function Seasons({ seasons, progress, language = null }: Props) {
           <li key={season.number}>
             <details className={`${panel.panel} ${styles.season}`}>
               <summary className={styles.summary}>
-                {/* "Season 1" is the website's own, in English. */}
+                {/* "Season 1" is the website's own, in the page's language. */}
                 <h3
                   className={styles.name}
                   lang={season.name !== null ? (language ?? undefined) : undefined}
                 >
-                  {nameOf(season)}
+                  {nameOf(season, words)}
                 </h3>
-                <span className={styles.facts}>{factsOf(season, progress)}</span>
+                <span className={styles.facts}>{factsOf(season, words, progress)}</span>
               </summary>
               {progress && <SeasonButton season={season} progress={progress} />}
               <Episodes season={season} progress={progress} language={language} />
@@ -62,12 +63,13 @@ export function Seasons({ seasons, progress, language = null }: Props) {
 }
 
 function SeasonButton({ season, progress }: { season: Season; progress: SeasonsProgress }) {
+  const words = useWords();
   const aired = (season.episodes ?? []).filter(({ airDate }) => hasAired(airDate, progress.today));
   if (aired.length === 0) return null;
   const allWatched = aired.every(({ number }) =>
     progress.watched.has(`${season.number}x${number}`),
   );
-  const name = nameOf(season);
+  const name = nameOf(season, words);
   return (
     <div className={styles.seasonActions}>
       <button
@@ -76,7 +78,7 @@ function SeasonButton({ season, progress }: { season: Season; progress: SeasonsP
         disabled={progress.saving}
         onClick={() => progress.onSeason(season.number, !allWatched)}
       >
-        {allWatched ? `Unmark ${name}` : `Mark ${name} as watched`}
+        {allWatched ? words.title.unmarkSeason(name) : words.title.markSeason(name)}
       </button>
     </div>
   );
@@ -94,10 +96,10 @@ function Episodes({
   const words = useWords();
   const { episodes } = season;
   if (episodes === null) {
-    return <p className={styles.note}>The episodes of this season are not available yet.</p>;
+    return <p className={styles.note}>{words.title.episodesNotYet}</p>;
   }
   if (episodes.length === 0) {
-    return <p className={styles.note}>This season has no episodes yet.</p>;
+    return <p className={styles.note}>{words.title.noEpisodes}</p>;
   }
   return (
     <ol className={styles.episodes}>
@@ -115,7 +117,10 @@ function Episodes({
                 <input
                   type="checkbox"
                   className={styles.check}
-                  aria-label={`Watched: ${nameOf(season)}, episode ${episode.number}`}
+                  aria-label={words.title.episodeWatched(
+                    nameOf(season, words),
+                    String(episode.number),
+                  )}
                   checked={progress.watched.has(key)}
                   disabled={progress.saving}
                   onChange={(event) =>
@@ -129,7 +134,7 @@ function Episodes({
               lang={episode.name !== null ? (language ?? undefined) : undefined}
             >
               {episode.name === null
-                ? `Episode ${episode.number}`
+                ? words.title.episode(String(episode.number))
                 : `${episode.number}. ${episode.name}`}
             </span>{' '}
             <span className={styles.facts}>{episodeFactsOf(episode, words)}</span>
@@ -144,21 +149,22 @@ function hasAired(airDate: string | null, today: string): boolean {
   return airDate !== null && airDate <= today;
 }
 
-function nameOf({ name, number }: Season): string {
-  return name ?? (number === 0 ? 'Specials' : `Season ${number}`);
+function nameOf({ name, number }: Season, { title }: Words): string {
+  return name ?? (number === 0 ? title.specials : title.season(String(number)));
 }
 
 function factsOf(
   { number, episodeCount, airDate, episodes }: Season,
+  words: Words,
   progress?: SeasonsProgress,
 ): string {
-  const facts = [`${episodeCount} ${episodeCount === 1 ? 'episode' : 'episodes'}`];
+  const facts = [formatPlural(episodeCount, words.title.episodes, words)];
   if (airDate !== null) facts.push(airDate.slice(0, 4));
   if (progress && episodes) {
     const watched = episodes.filter((episode) =>
       progress.watched.has(`${number}x${episode.number}`),
     );
-    if (watched.length > 0) facts.push(`${watched.length} watched`);
+    if (watched.length > 0) facts.push(formatPlural(watched.length, words.title.watched, words));
   }
   return facts.join(' · ');
 }

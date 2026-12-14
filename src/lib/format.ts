@@ -6,7 +6,7 @@ import { en, type Words } from './words/index';
 const numbers = new Map<string, Intl.NumberFormat>();
 
 /** 1200 is "1200", 12000 is "12,000" in English and "12.000" in Spanish. */
-function number(value: number, words: Words): string {
+export function formatNumber(value: number, words: Words): string {
   let format = numbers.get(words.language);
   if (!format) {
     format = new Intl.NumberFormat(words.language, { useGrouping: 'min2' });
@@ -22,7 +22,7 @@ export function formatPlural(
   words: Words,
 ): string {
   const form = new Intl.PluralRules(words.language).select(count) === 'one' ? 'one' : 'other';
-  return forms[form](number(count, words));
+  return forms[form](formatNumber(count, words));
 }
 
 /** 166 is "2h 46m", "2 h 46 min" in Spanish. */
@@ -30,8 +30,8 @@ export function formatRuntime(minutes: number, words: Words = en): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return [
-    hours > 0 && words.format.hours(number(hours, words)),
-    rest > 0 && words.format.minutes(number(rest, words)),
+    hours > 0 && words.format.hours(formatNumber(hours, words)),
+    rest > 0 && words.format.minutes(formatNumber(rest, words)),
   ]
     .filter(Boolean)
     .join(' ');
@@ -48,7 +48,7 @@ export function formatCount(count: number, words: Words = en): string {
 export function formatNames(names: readonly string[], max: number, words: Words = en): string {
   const shown = names.slice(0, max).join(', ');
   const more = names.length - max;
-  return more > 0 ? words.format.andMore(shown, number(more, words)) : shown;
+  return more > 0 ? words.format.andMore(shown, formatNumber(more, words)) : shown;
 }
 
 /** 605 is "605 pages", 1 is "1 page". */
@@ -74,9 +74,9 @@ export function formatReading(
 ): string {
   const { format } = words;
   if (currentPage === null) return format.reading;
-  const page = number(currentPage, words);
-  if (pageTotal !== null) return format.pageOf(page, number(pageTotal, words));
-  if (pageCount !== null) return format.pageOfAbout(page, number(pageCount, words));
+  const page = formatNumber(currentPage, words);
+  if (pageTotal !== null) return format.pageOf(page, formatNumber(pageTotal, words));
+  if (pageCount !== null) return format.pageOfAbout(page, formatNumber(pageCount, words));
   return format.page(page);
 }
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { BOOK, BOOK_IN_SPANISH, expect, fakeGoogle, haveSession, test } from './fixtures';
+import { BOOK, BOOK_IN_SPANISH, DETAIL, expect, fakeGoogle, haveSession, test } from './fixtures';
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 // The menu is in the website's language, which follows the choice (website-language.md W1).
@@ -107,6 +107,16 @@ test.describe('Language of titles', () => {
       await page.getByRole('radio', { name: 'Películas' }).click();
       await expect(page).toHaveURL('/search?q=title&type=movie');
       await expect(page.getByRole('searchbox', { name: 'Buscar títulos' })).toHaveValue('title');
+    });
+
+    test("should show a series' seasons and facts in Spanish", async ({ page }) => {
+      await page.goto(`/title/${DETAIL.id}`);
+
+      await expect(page.getByRole('heading', { level: 2, name: 'Temporadas' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: 'Temporada 2' })).toBeVisible();
+      await expect(page.getByText('13 episodios')).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Géneros' })).toBeVisible();
+      await expect(page.getByText(/^Valoración de 8,6 sobre 10/)).toBeAttached();
     });
 
     test('should show Home in Spanish', async ({ page }) => {

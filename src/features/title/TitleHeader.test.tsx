@@ -266,4 +266,28 @@ describe('TitleHeader', () => {
       });
     });
   });
+
+  describe('render status in Spanish', () => {
+    describe.each([
+      ['ongoing', 2024, '2024 – actualidad'],
+      ['ongoing', null, 'En emisión'],
+      ['upcoming', 2027, '2027 · Próximamente'],
+      ['upcoming', null, 'Próximamente'],
+      ['cancelled', 2019, '2019 · Cancelada'],
+      ['cancelled', null, 'Cancelada'],
+    ])('when it is %s, from %j', (status, year, expected) => {
+      beforeEach(() => {
+        ({ container } = render(
+          <WordsContext value={es}>
+            <TitleHeader title={{ ...shogun, status, year } as Shown} />
+          </WordsContext>,
+        ));
+      });
+
+      it(`should say "${expected}"`, () => {
+        expect(facts()).toBe(expected);
+        expect(screen.getByText('Nombre original:', { exact: false })).toBeInTheDocument();
+      });
+    });
+  });
 });

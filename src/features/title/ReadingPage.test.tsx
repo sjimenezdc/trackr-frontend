@@ -1,3 +1,5 @@
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PageSelection } from '../../api/types';
@@ -161,6 +163,65 @@ describe('ReadingPage', () => {
 
       it('should show what was saved', () => {
         expect(page()).toHaveValue(130);
+      });
+    });
+  });
+
+  describe('render in Spanish', () => {
+    describe.each([
+      ['their edition', { pageTotal: 1200 }, 'de 1200'],
+      ['only the typical count', { pageTotal: null, pageCount: 12000 }, 'de unas 12.000'],
+    ])('when there is %s', (_label, changes, of) => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <ReadingPage
+              progress={{
+                kind: 'pages',
+                currentPage: 120,
+                pageCount: 660,
+                saving: false,
+                error: null,
+                onSave,
+                ...changes,
+              }}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should ask for the page in Spanish', () => {
+        expect(screen.getByRole('spinbutton', { name: 'Página' })).toHaveValue(120);
+        expect(screen.getByText(of)).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Guardar' })).toBeVisible();
+        expect(screen.getByText('¿Otra edición?')).toBeVisible();
+        expect(
+          screen.getByRole('spinbutton', { name: 'Páginas de tu edición', hidden: true }),
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe('when it is being saved', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <ReadingPage
+              progress={{
+                kind: 'pages',
+                currentPage: 120,
+                pageTotal: null,
+                pageCount: 660,
+                saving: true,
+                error: null,
+                onSave,
+              }}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Guardando…' })).toBeDisabled();
       });
     });
   });

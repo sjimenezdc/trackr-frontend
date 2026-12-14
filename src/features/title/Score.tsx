@@ -12,7 +12,9 @@ export function Score({ score }: { score: NonNullable<Title['score']> }) {
   return (
     <span className={styles.score}>
       <span className="visually-hidden">
-        {`Rated ${value} out of 10 by ${votes} ${score.votes === 1 ? 'person' : 'people'}`}
+        {new Intl.PluralRules(words.language).select(score.votes) === 'one'
+          ? words.title.rated.one(value, votes)
+          : words.title.rated.other(value, votes)}
       </span>
       <span aria-hidden="true">
         <span className={styles.star}>★</span> <b>{value}</b> ({votes})

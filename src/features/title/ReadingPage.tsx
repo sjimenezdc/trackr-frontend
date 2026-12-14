@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { BookProgress, PageSelection } from '../../api/types';
+import { formatNumber } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
 import styles from './ReadingPage.module.css';
 
 /** What a page of a book needs to show and change where the user is in it. */
@@ -16,6 +18,8 @@ export interface ReadingProgress extends BookProgress {
  * with the button or Enter; an empty page forgets it.
  */
 export function ReadingPage({ progress }: { progress: ReadingProgress }) {
+  const words = useWords();
+  const { title } = words;
   const id = useId();
   const { currentPage, pageTotal, pageCount, saving, error, onSave } = progress;
   // What is typed, until it is saved; then what was saved shows again.
@@ -29,7 +33,11 @@ export function ReadingPage({ progress }: { progress: ReadingProgress }) {
   }
 
   const of =
-    pageTotal !== null ? `of ${pageTotal}` : pageCount !== null ? `of about ${pageCount}` : null;
+    pageTotal !== null
+      ? title.ofPages(formatNumber(pageTotal, words))
+      : pageCount !== null
+        ? title.ofAboutPages(formatNumber(pageCount, words))
+        : null;
   const save = (event: FormEvent) => {
     event.preventDefault();
     onSave({ currentPage: toPages(page), pageTotal: toPages(total) });
@@ -39,7 +47,7 @@ export function ReadingPage({ progress }: { progress: ReadingProgress }) {
     <form className={styles.reading} onSubmit={save} aria-describedby={`${id}-error`}>
       <div className={styles.page}>
         <label className={styles.label} htmlFor={`${id}-page`}>
-          Page
+          {title.page}
         </label>
         <input
           id={`${id}-page`}
@@ -54,15 +62,15 @@ export function ReadingPage({ progress }: { progress: ReadingProgress }) {
         />
         {of && <span className={styles.of}>{of}</span>}
         <button type="submit" className={styles.save} disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? title.saving : title.save}
         </button>
       </div>
       <details className={styles.edition} open={pageTotal !== null || undefined}>
-        <summary className={styles.summary}>Different edition?</summary>
+        <summary className={styles.summary}>{title.otherEdition}</summary>
         {/* Its own row: a details element's content doesn't take part in its layout. */}
         <div className={styles.page}>
           <label className={styles.label} htmlFor={`${id}-total`}>
-            Pages in your edition
+            {title.editionPages}
           </label>
           <input
             id={`${id}-total`}

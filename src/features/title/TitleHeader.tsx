@@ -31,7 +31,7 @@ export function TitleHeader({
   const pageCount = title.mediaType === 'book' ? title.pageCount : null;
   const series = title.mediaType === 'book' ? title.series : null;
   const facts = [
-    whenOf(title),
+    whenOf(title, words),
     runtimeMinutes && formatRuntime(runtimeMinutes, words),
     creatorsOf(credits?.creators ?? [], words),
     pageCount && formatPages(pageCount, words),
@@ -46,7 +46,7 @@ export function TitleHeader({
       </div>
       {originalName !== null && !isSameName(originalName, name) && (
         <p className={styles.originalName}>
-          <span className="visually-hidden">Original name: </span>
+          <span className="visually-hidden">{words.title.originalName}</span>
           {originalName}
         </p>
       )}
@@ -67,14 +67,14 @@ export function TitleHeader({
  * The year, and the status when it says something the year doesn't. The API has no end year, so a
  * finished series shows only its first one.
  */
-function whenOf({ year, status }: Pick<Shown, 'year' | 'status'>): string | null {
+function whenOf({ year, status }: Pick<Shown, 'year' | 'status'>, { title }: Words): string | null {
   switch (status) {
     case 'ongoing':
-      return year === null ? 'Ongoing' : `${year} – present`;
+      return year === null ? title.ongoing : title.present(String(year));
     case 'upcoming':
-      return year === null ? 'Upcoming' : `${year} · Upcoming`;
+      return year === null ? title.upcoming : `${year} · ${title.upcoming}`;
     case 'cancelled':
-      return year === null ? 'Cancelled' : `${year} · Cancelled`;
+      return year === null ? title.cancelled : `${year} · ${title.cancelled}`;
     default:
       return year === null ? null : String(year);
   }

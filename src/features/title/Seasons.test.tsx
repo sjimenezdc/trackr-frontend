@@ -331,5 +331,123 @@ describe('Seasons', () => {
         expect(episodes()[0]).toContain('20 ene 2008 · 58 min');
       });
     });
+
+    describe('when seasons have no names, and one has an episode without a name', () => {
+      beforeEach(async () => {
+        ({ container } = render(
+          <WordsContext value={es}>
+            <Seasons
+              seasons={[
+                { ...first, number: 0, name: null, episodeCount: 1, episodes: null },
+                {
+                  ...first,
+                  name: null,
+                  episodes: [{ ...pilot, name: null }],
+                },
+                { ...first, number: 2, name: null, episodeCount: 0, episodes: [] },
+              ]}
+            />
+          </WordsContext>,
+        ));
+        for (const summary of container.querySelectorAll('summary')) {
+          await userEvent.click(summary);
+        }
+      });
+
+      it('should name them in Spanish', () => {
+        expect(screen.getByRole('heading', { level: 2, name: 'Temporadas' })).toBeVisible();
+        expect(summaries()).toEqual([
+          'Especiales1 episodio · 2008',
+          'Temporada 17 episodios · 2008',
+          'Temporada 20 episodios · 2008',
+        ]);
+        expect(episodes()[0]).toMatch(/^Episodio 1 /);
+      });
+
+      it('should say in Spanish what is not there', () => {
+        expect(
+          screen.getByText('Los episodios de esta temporada aún no están disponibles.'),
+        ).toBeVisible();
+        expect(screen.getByText('Esta temporada aún no tiene episodios.')).toBeVisible();
+      });
+    });
+
+    describe('when someone follows it, and has watched an episode', () => {
+      beforeEach(async () => {
+        ({ container } = render(
+          <WordsContext value={es}>
+            <Seasons
+              seasons={[{ ...first, name: null }]}
+              progress={{
+                watched: new Set(['1x1']),
+                today: '2026-12-05',
+                saving: false,
+                error: null,
+                onEpisode: vi.fn(),
+                onSeason: vi.fn(),
+              }}
+            />
+          </WordsContext>,
+        ));
+        await userEvent.click(screen.getByText('Temporada 1'));
+      });
+
+      it('should say so, and name its buttons, in Spanish', () => {
+        expect(summaries()).toEqual(['Temporada 17 episodios · 2008 · 1 visto']);
+        expect(
+          screen.getByRole('checkbox', { name: 'Visto: Temporada 1, episodio 1' }),
+        ).toBeChecked();
+        expect(screen.getByRole('button', { name: 'Desmarcar Temporada 1' })).toBeVisible();
+      });
+    });
+
+    describe('when someone follows it, and has watched nothing of it', () => {
+      beforeEach(async () => {
+        render(
+          <WordsContext value={es}>
+            <Seasons
+              seasons={[{ ...first, name: null }]}
+              progress={{
+                watched: new Set(),
+                today: '2026-12-05',
+                saving: false,
+                error: null,
+                onEpisode: vi.fn(),
+                onSeason: vi.fn(),
+              }}
+            />
+          </WordsContext>,
+        );
+        await userEvent.click(screen.getByText('Temporada 1'));
+      });
+
+      it('should offer to mark it, in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Marcar Temporada 1 como vista' })).toBeVisible();
+      });
+    });
+
+    describe('when a change is being saved', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <Seasons
+              seasons={[first]}
+              progress={{
+                watched: new Set(),
+                today: '2026-12-05',
+                saving: true,
+                error: null,
+                onEpisode: vi.fn(),
+                onSeason: vi.fn(),
+              }}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('status')).toHaveTextContent('Guardando…');
+      });
+    });
   });
 });
