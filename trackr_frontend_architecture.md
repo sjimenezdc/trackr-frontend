@@ -96,7 +96,7 @@ frontend/
    │  ├─ search/    SearchForm, SearchLink, TypeFilter, SearchResults, RecentSearches
    │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Seasons, ListStatus (the tracking bar), ReadingPage
    │  ├─ continue/  ContinueSection, ContinueCard
-   │  ├─ library/   LibraryList, StatusFilter
+   │  ├─ library/   LibraryCard, LibraryGrid, LibraryShelves
    │  └─ feed/      FeedPreview, feed.mock.ts
    ├─ ui/         PageTitle, Poster, Badge, Section, EmptyState, ErrorState, Skeleton, icons/; button, panel, row (CSS)
    ├─ api/        client, catalog, entries, progress, session, errorMessage, types, generated/ (git-ignored)
@@ -118,7 +118,7 @@ the app fills with its store.
 | `/search?q=&type=` | Search: box, type, results or recent searches. Back button | Home | `GET /v1/search` |
 | `/title/:titleId` | Title detail. Back button. Signed in: where it is on your list, and episode checks | none | `GET /v1/titles/{titleId}`; signed in: `/v1/me/entries/{titleId}`, `/v1/me/progress/{titleId}` |
 | `/feed` | Empty state | Feed | none |
-| `/library?status=` | Your list, by status, with "Load more". Signed out: an invitation to sign in | Library | Signed in: `GET /v1/me/entries` |
+| `/library?status=` | Your list as a shelf per status, with a bar that jumps to them; with a status, all of it as a grid, with "Load more". Signed out: an invitation to sign in | Library | Signed in: `GET /v1/me/entries`, once per status (`limit=20`) for the shelves, by activity (`sort=activity`) except Planned |
 | `/discover` | Empty state | Discover | none |
 | `*` | Not found | none | none |
 
@@ -206,7 +206,7 @@ Signed out, the website works for everything public. Signing in adds what is you
 | :--- | :--- | :--- |
 | Continue | Empty state with Sign in | The series you are watching that have an episode next |
 | Feed preview | Fixed mock, labelled "Preview", with no working actions | Same |
-| Library tab | Empty state with Sign in | Your list, by status |
+| Library tab | Empty state with Sign in | Your list, a shelf per status |
 | Feed, Discover tabs | Empty states | Same |
 | Avatar | Sign in button, opening a panel with Google's button | Your picture or initial, opening a menu with your name and Sign out |
 | Notifications, profile sheet | Not rendered | Not rendered |

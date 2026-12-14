@@ -298,7 +298,7 @@ export const BOOK_IN_SPANISH = 'Ana Karenina';
 /** The cookie of a session, as Trackr's. */
 export const SESSION_COOKIE = '__Host-trackr_session';
 
-/** Entries per page, as the API would cut them. */
+/** Entries per page, as the API would cut them when not asked for a limit. */
 const PAGE = 8;
 
 export interface Api {
@@ -531,12 +531,27 @@ async function fakeApi(page: Page): Promise<Api> {
       const query = new URL(route.request().url()).searchParams;
       const status = query.get('status');
       const matching = api.entries.filter(({ entry }) => !status || entry.status === status);
+      // By activity, the entry's last change stands in for it; equal times keep the list's order.
+      if (query.get('sort') === 'activity') {
+        matching.sort((a, b) => b.entry.updatedAt.localeCompare(a.entry.updatedAt));
+      }
       const start = Number(query.get('cursor') ?? 0);
-      const end = start + PAGE;
+      const end = start + Number(query.get('limit') ?? PAGE);
       await route.fulfill({
         headers: inLanguage,
         json: {
-          items: matching.slice(start, end),
+          // As the API: series and anime say how far the user is; only DETAIL has episodes here.
+          items: matching.slice(start, end).map((item) =>
+            item.title.mediaType === 'tv' || item.title.mediaType === 'anime'
+              ? {
+                  ...item,
+                  progress:
+                    item.title.id === DETAIL.id
+                      ? progressOf(api)
+                      : { watchedCount: 0, airedCount: 0, next: null },
+                }
+              : item,
+          ),
           nextCursor: end < matching.length ? String(end) : null,
         },
       });

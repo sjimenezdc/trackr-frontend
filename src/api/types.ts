@@ -1,4 +1,4 @@
-import type { components } from './generated/openapi';
+import type { components, operations } from './generated/openapi';
 
 // Names for the generated types, so nothing else depends on how they are generated.
 export type Title = components['schemas']['Title'];
@@ -17,6 +17,9 @@ export type PageSelection = components['schemas']['PageSelection'];
 export type EntryStatus = components['schemas']['EntryStatus'];
 export type LibraryItem = components['schemas']['LibraryItem'];
 export type LibraryPage = components['schemas']['LibraryPage'];
+export type EntrySort = NonNullable<
+  NonNullable<operations['listLibraryEntries']['parameters']['query']>['sort']
+>;
 export type LibraryEntry = components['schemas']['LibraryEntry'];
 export type LibraryEntryInput = components['schemas']['LibraryEntryInput'];
 export type SeriesProgress = components['schemas']['SeriesProgress'];

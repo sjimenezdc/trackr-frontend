@@ -3,9 +3,13 @@ import { Link, useSearchParams } from 'react-router';
 import { listEntries } from '../../api/entries';
 import { errorMessage } from '../../api/errorMessage';
 import type { EntryStatus, LibraryPage as Page } from '../../api/types';
-import { LibraryList, LibraryListSkeleton } from '../../features/library/LibraryList';
-import { StatusFilter } from '../../features/library/StatusFilter';
-import { ENTRY_STATUSES, isEntryStatus } from '../../lib/entryStatus';
+import { LibraryGrid, LibraryGridSkeleton } from '../../features/library/LibraryGrid';
+import {
+  LibraryShelves,
+  LibraryShelvesSkeleton,
+  type Shelves,
+} from '../../features/library/LibraryShelves';
+import { ENTRY_STATUSES, isEntryStatus, sortOf, type EntryStatusName } from '../../lib/entryStatus';
 import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
 import { languageOf, useAsync } from '../../lib/useAsync';
 import button from '../../ui/button.module.css';
@@ -16,7 +20,7 @@ import styles from './LibraryPage.module.css';
 
 export function LibraryPage() {
   const { session, signInOffered } = useCurrentSession();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const wanted = params.get('status');
   const status = isEntryStatus(wanted) ? wanted : null;
 
@@ -24,7 +28,7 @@ export function LibraryPage() {
     return (
       <>
         <PageTitle>Library</PageTitle>
-        <LibraryListSkeleton />
+        <LibraryShelvesSkeleton />
       </>
     );
   }
@@ -50,19 +54,83 @@ export function LibraryPage() {
     );
   }
 
+  if (status === null) {
+    return (
+      <>
+        <PageTitle>Library</PageTitle>
+        <Overview userId={session.user.id} />
+      </>
+    );
+  }
+
+  const name = ENTRY_STATUSES[status];
   return (
     <>
-      <PageTitle>Library</PageTitle>
-      <StatusFilter
-        value={status}
-        onChange={(next) => setParams(next === null ? {} : { status: next }, { replace: true })}
-      />
+      <Link className={styles.back} to="/library">
+        ‹ Library
+      </Link>
+      <PageTitle tab={`${name} · Library · Trackr`}>{name}</PageTitle>
       <Entries userId={session.user.id} status={status} />
     </>
   );
 }
 
-function Entries({ userId, status }: { userId: string; status: EntryStatus | null }) {
+/** Statuses, each with the first titles of its shelf. */
+const SHELF_SIZE = 20;
+
+/** All of the list: a shelf per status. */
+function Overview({ userId }: { userId: string }) {
+  const shelves = useAsync(`shelves ${userId}`, (signal) => listShelves(signal));
+
+  if (shelves.status === 'error') {
+    return (
+      <ErrorState onRetry={shelves.retry}>
+        {errorMessage(shelves.error, {
+          tooMany: 'Too many requests.',
+          other: 'Your list couldn’t be loaded.',
+        })}
+      </ErrorState>
+    );
+  }
+  if (shelves.status !== 'success') {
+    return <LibraryShelvesSkeleton />;
+  }
+  if (Object.values(shelves.data.data).every(({ items }) => items.length === 0)) {
+    return (
+      <EmptyState
+        action={
+          <Link className={button.button} to="/search">
+            Search titles
+          </Link>
+        }
+      >
+        Your list is empty. Find a title to add it.
+      </EmptyState>
+    );
+  }
+  return <LibraryShelves shelves={shelves.data.data} language={shelves.data.language} />;
+}
+
+/** The first page of each status, at once; their language is the first's. */
+async function listShelves(
+  signal: AbortSignal,
+): Promise<{ data: Shelves; language: string | null }> {
+  const statuses = Object.keys(ENTRY_STATUSES) as EntryStatusName[];
+  const pages = await Promise.all(
+    statuses.map((status) =>
+      listEntries({ status, sort: sortOf(status), limit: SHELF_SIZE, signal }),
+    ),
+  );
+  return {
+    data: Object.fromEntries(
+      statuses.map((status, index) => [status, pages[index]!.data]),
+    ) as Shelves,
+    language: pages[0]?.language ?? null,
+  };
+}
+
+/** One status: all of it, as a grid, a page at a time. */
+function Entries({ userId, status }: { userId: string; status: EntryStatus }) {
   const entries = useEntries(userId, status);
 
   if (entries.first.status === 'error') {
@@ -76,26 +144,24 @@ function Entries({ userId, status }: { userId: string; status: EntryStatus | nul
     );
   }
   if (entries.first.status !== 'success') {
-    return <LibraryListSkeleton />;
+    return <LibraryGridSkeleton />;
   }
   if (entries.items.length === 0) {
     return (
       <EmptyState
         action={
-          <Link className={button.button} to="/search">
-            Search titles
+          <Link className={button.button} to="/library">
+            Show all
           </Link>
         }
       >
-        {status === null
-          ? 'Your list is empty. Find a title to add it.'
-          : `Nothing ${ENTRY_STATUSES[status].toLowerCase()} on your list.`}
+        {`Nothing ${ENTRY_STATUSES[status].toLowerCase()} right now.`}
       </EmptyState>
     );
   }
   return (
     <>
-      <LibraryList items={entries.items} withStatus={status === null} language={entries.language} />
+      <LibraryGrid items={entries.items} language={entries.language} />
       {entries.more === 'error' && (
         <p role="alert" className={styles.moreError}>
           The rest of your list couldn’t be loaded.
@@ -129,10 +195,10 @@ interface More {
 }
 
 /** The first page of the list, and those that "Load more" adds to it. */
-function useEntries(userId: string, status: EntryStatus | null) {
+function useEntries(userId: string, status: EntryStatus) {
   // Another user, or another status, is another list: nothing of the old one is kept.
-  const key = `${status ?? 'all'} ${userId}`;
-  const first = useAsync(key, (signal) => listEntries({ status: status ?? undefined, signal }));
+  const key = `${status} ${userId}`;
+  const first = useAsync(key, (signal) => listEntries({ status, sort: sortOf(status), signal }));
   const [more, setMore] = useState<More>({ key, pages: [], state: 'idle' });
   const current: More = more.key === key ? more : { key, pages: [], state: 'idle' };
   const loading = useRef<AbortController | null>(null);
@@ -150,7 +216,8 @@ function useEntries(userId: string, status: EntryStatus | null) {
     setMore({ ...current, state: 'loading' });
     try {
       const { data: page } = await listEntries({
-        status: status ?? undefined,
+        status,
+        sort: sortOf(status),
         cursor,
         signal: controller.signal,
       });

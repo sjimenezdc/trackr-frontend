@@ -1,19 +1,31 @@
 import { deleteJson, getJson, getJsonInLanguage, putJson, type InLanguage } from './client';
-import type { EntryStatus, LibraryEntry, LibraryEntryInput, LibraryPage } from './types';
+import type { EntrySort, EntryStatus, LibraryEntry, LibraryEntryInput, LibraryPage } from './types';
 
 export interface ListEntriesOptions {
   /** Only entries with this status. */
   status?: EntryStatus;
-  /** `nextCursor` of the page before. */
+  /** Most recently added first (the API's default), or most recently active first. */
+  sort?: EntrySort;
+  /** `nextCursor` of the page before, asked with the same status and sort. */
   cursor?: string;
+  /** How many at most; the API's default if left out. */
+  limit?: number;
   signal?: AbortSignal;
 }
 
-/** One page of the user's list, with titles, most recently added first, and their language. */
-export function listEntries({ status, cursor, signal }: ListEntriesOptions = {}): Promise<
-  InLanguage<LibraryPage>
-> {
-  return getJsonInLanguage<LibraryPage>('/v1/me/entries', { status, cursor }, { signal });
+/** One page of the user's list, with titles, in the order asked, and their language. */
+export function listEntries({
+  status,
+  sort,
+  cursor,
+  limit,
+  signal,
+}: ListEntriesOptions = {}): Promise<InLanguage<LibraryPage>> {
+  return getJsonInLanguage<LibraryPage>(
+    '/v1/me/entries',
+    { status, sort, cursor, limit },
+    { signal },
+  );
 }
 
 const path = (titleId: string) => `/v1/me/entries/${encodeURIComponent(titleId)}`;

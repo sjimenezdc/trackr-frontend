@@ -79,6 +79,13 @@ Signed in, "My services" in the account menu (`/services`) lists the services of
 watched first, each a button that adds it to yours or takes it away; the first 24 show, then "Show all". Where
 to watch then starts with the first of yours that has the title, then "Also yours", then "Elsewhere".
 
+The Library (`/library`) shows your list as a shelf per status: In progress, Planned and Completed scroll
+sideways as covers (a book shows its page, a completed title a ✓), then Paused, Dropped and Repeating share
+one list, each saying its status. A series shows its next episode ("Next: S1 · E4") and how much is watched. A bar of statuses with
+their counts jumps to them; each shelf holds 20 titles ("20+" when there are more), the most recently active
+first (Planned: the most recently added), and "See all" opens that status alone (`/library?status=completed`)
+in the same order, as a grid, with "Load more".
+
 ## Checks
 
 ```bash

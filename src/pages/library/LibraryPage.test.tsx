@@ -49,8 +49,29 @@ describe('LibraryPage', () => {
       externalIds: {},
     },
   });
-  const requests = () => fetch.mock.calls.map(([url]) => String(url));
-  const names = () => screen.getAllByRole('heading', { level: 2 }).map((name) => name.textContent);
+  const STATUSES = ['in_progress', 'planned', 'completed', 'paused', 'dropped', 'repeating'];
+  /** A status, and the order it is asked in: by activity, except planned (by added). */
+  const query = (status: string) =>
+    status === 'planned' ? 'status=planned' : `status=${status}&sort=activity`;
+  /** The overview's requests: the first 20 of each status. */
+  const SHELF_QUERIES = STATUSES.map((status) => `${query(status)}&limit=20`);
+  /** What the API answers for the overview: these items, each in its status, the rest empty. */
+  function shelves(items: LibraryItem[], more: string[] = []): Record<string, Page> {
+    return Object.fromEntries(
+      STATUSES.map((status) => [
+        `${query(status)}&limit=20`,
+        {
+          items: items.filter(({ entry }) => entry.status === status),
+          nextCursor: more.includes(status) ? 'more' : null,
+        },
+      ]),
+    );
+  }
+  const requests = () => fetch.mock.calls.map(([url]) => String(url).replace('/v1/me/entries', ''));
+  /** Where the titles shown link to, in order. */
+  const cards = () =>
+    screen.getAllByRole('link', { name: /^Title \d+/ }).map((link) => link.getAttribute('href'));
+  const shelf = (name: string) => screen.getByRole('region', { name });
 
   function open(path = '/library', signedIn = true, signInOffered = true): void {
     if (signedIn) session.signIn(person);
@@ -73,7 +94,12 @@ describe('LibraryPage', () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     user = userEvent.setup();
     session = createSessionStore();
-    pages = { '': { items: [item(1, 'in_progress'), item(2, 'completed')], nextCursor: null } };
+    pages = shelves([
+      item(1, 'in_progress'),
+      item(2, 'completed'),
+      item(3, 'paused'),
+      item(4, 'dropped'),
+    ]);
     language = undefined;
     fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
       const query = new URL(String(input), 'http://x').search.replace(/^\?/, '');
@@ -99,20 +125,6 @@ describe('LibraryPage', () => {
   });
 
   describe('LibraryPage', () => {
-    describe('when the list is in Spanish', () => {
-      beforeEach(async () => {
-        language = 'es-ES';
-        open();
-        await screen.findAllByRole('link', { name: /^Title/ });
-      });
-
-      it('should mark the names with it, for screen readers', () => {
-        expect(
-          screen.getAllByRole('link', { name: /^Title/ }).map((link) => link.getAttribute('lang')),
-        ).toEqual(['es-ES', 'es-ES']);
-      });
-    });
-
     describe('when nobody is signed in', () => {
       beforeEach(() => {
         open('/library', false);
@@ -126,8 +138,8 @@ describe('LibraryPage', () => {
         expect(fetch).not.toHaveBeenCalled();
       });
 
-      it('should have no filter', () => {
-        expect(screen.queryByRole('group', { name: 'Status' })).toBeNull();
+      it('should have no status bar', () => {
+        expect(screen.queryByRole('navigation', { name: 'Statuses' })).toBeNull();
       });
     });
 
@@ -142,13 +154,26 @@ describe('LibraryPage', () => {
       });
     });
 
-    describe('when the list is loading', () => {
+    describe('when it is not known yet whether someone is signed in', () => {
+      beforeEach(() => {
+        session = createSessionStore({ status: 'unknown' });
+        open('/library', false);
+      });
+
+      it('should be loading: no Sign in flashes, and nothing is asked', () => {
+        expect(screen.getByTestId('library-skeleton')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+        expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when the shelves are loading', () => {
       beforeEach(() => {
         pages = {};
         open();
       });
 
-      it('should hold its place', () => {
+      it('should hold their place', () => {
         expect(screen.getByTestId('library-skeleton')).toBeInTheDocument();
       });
     });
@@ -159,33 +184,64 @@ describe('LibraryPage', () => {
         await screen.findAllByRole('heading', { level: 2 });
       });
 
-      it('should ask for the list, with no token: the browser sends the cookie', () => {
-        expect(fetch).toHaveBeenCalledWith('/v1/me/entries', {
-          headers: { accept: 'application/json' },
-          signal: expect.any(AbortSignal),
-        });
+      it('should ask for the first 20 of each status at once, with no token: the browser sends the cookie', () => {
+        expect(requests()).toEqual(SHELF_QUERIES.map((query) => `?${query}`));
+        expect(fetch).toHaveBeenCalledWith(
+          '/v1/me/entries?status=in_progress&sort=activity&limit=20',
+          {
+            headers: { accept: 'application/json' },
+            signal: expect.any(AbortSignal),
+          },
+        );
       });
 
-      it('should show them in order, each with its type, year and status', () => {
-        const rows = screen.getAllByRole('listitem');
+      it('should show a shelf for each main status with titles, then one list for the others', () => {
+        expect(
+          screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+        ).toEqual(['In progress', 'Completed', 'Paused and dropped']);
+      });
+
+      it('should show each title on its shelf, with its type and year, linking to its page', () => {
+        expect(
+          within(shelf('In progress')).getByRole('link', { name: 'Title 1 Film · 2001' }),
+        ).toHaveAttribute('href', '/title/t1');
+        expect(
+          within(shelf('Completed')).getByRole('link', { name: 'Title 2 Series · 2002' }),
+        ).toHaveAttribute('href', '/title/t2');
+      });
+
+      it('should say how many each shelf has', () => {
+        expect(shelf('In progress')).toHaveTextContent('1 title');
+      });
+
+      it('should offer to see all of each shelf', () => {
+        expect(
+          within(shelf('Completed')).getByRole('link', { name: 'See all completed ›' }),
+        ).toHaveAttribute('href', '/library?status=completed');
+      });
+
+      it('should say the status of each in the other list', () => {
+        expect(
+          within(shelf('Paused and dropped')).getByRole('link', { name: 'Title 3 Paused' }),
+        ).toHaveAttribute('href', '/title/t3');
+        expect(
+          within(shelf('Paused and dropped')).getByRole('link', { name: 'Title 4 Dropped' }),
+        ).toHaveAttribute('href', '/title/t4');
+      });
+
+      it('should have a bar that jumps to each status, with its count', () => {
+        const bar = screen.getByRole('navigation', { name: 'Statuses' });
 
         expect(
-          rows.map((row) => [
-            within(row).getByRole('heading').textContent,
-            within(row).getByText(/·/).textContent,
-          ]),
+          within(bar)
+            .getAllByRole('link')
+            .map((link) => [link.textContent, link.getAttribute('href')]),
         ).toEqual([
-          ['Title 1', 'Film · 2001 · In progress'],
-          ['Title 2', 'Series · 2002 · Completed'],
+          ['In progress 1', '#shelf-in_progress'],
+          ['Completed 1', '#shelf-completed'],
+          ['Paused 1', '#shelf-rest'],
+          ['Dropped 1', '#shelf-rest'],
         ]);
-      });
-
-      it('should link each to its page', () => {
-        expect(screen.getByRole('link', { name: 'Title 1' })).toHaveAttribute('href', '/title/t1');
-      });
-
-      it('should have All chosen', () => {
-        expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
       });
 
       it('should not offer more', () => {
@@ -193,14 +249,52 @@ describe('LibraryPage', () => {
       });
     });
 
+    describe('when the list has one status only', () => {
+      beforeEach(async () => {
+        pages = shelves([item(1, 'planned'), item(2, 'planned')]);
+        open();
+        await screen.findByRole('heading', { level: 2 });
+      });
+
+      it('should show its shelf, without the bar', () => {
+        expect(cards()).toEqual(['/title/t1', '/title/t2']);
+        expect(screen.queryByRole('navigation', { name: 'Statuses' })).toBeNull();
+      });
+    });
+
+    describe('when a status has more than came', () => {
+      beforeEach(async () => {
+        pages = shelves(
+          [item(1, 'in_progress'), item(2, 'completed'), item(3, 'paused')],
+          ['completed', 'paused'],
+        );
+        open();
+        await screen.findAllByRole('heading', { level: 2 });
+      });
+
+      it('should say there are more', () => {
+        expect(screen.getByRole('navigation', { name: 'Statuses' })).toHaveTextContent(
+          'Completed 1+',
+        );
+        expect(shelf('Completed')).toHaveTextContent('1+ titles');
+      });
+
+      it('should offer to see all of a status in the other list', () => {
+        expect(screen.getByRole('link', { name: 'See all paused ›' })).toHaveAttribute(
+          'href',
+          '/library?status=paused',
+        );
+      });
+    });
+
     describe.each([
-      ['with the pages of their edition', 120, 864, 'Book · 1876 · Repeating · Page 120 of 864'],
-      ['with only the typical count', 120, null, 'Book · 1876 · Repeating · Page 120 of about 660'],
-      ['without a page', null, null, 'Book · 1876 · Repeating'],
+      ['with the pages of their edition', 120, 864, 'Page 120 of 864'],
+      ['with only the typical count', 120, null, 'Page 120 of about 660'],
+      ['without a page', null, null, 'Book · 1876'],
     ])('when the list has a book %s', (_label, currentPage, pageTotal, facts) => {
       beforeEach(async () => {
         const book: LibraryItem = {
-          entry: { ...item(3).entry, titleId: 'ak', status: 'repeating', currentPage, pageTotal },
+          entry: { ...item(3).entry, titleId: 'ak', status: 'in_progress', currentPage, pageTotal },
           title: {
             id: 'ak',
             mediaType: 'book',
@@ -218,72 +312,82 @@ describe('LibraryPage', () => {
             series: null,
           },
         };
-        pages = { '': { items: [book], nextCursor: null } };
+        pages = shelves([book]);
+        open();
+        await screen.findByRole('heading', { level: 2 });
+      });
+
+      it(`should say "${facts}"`, () => {
+        expect(screen.getByRole('link', { name: /^Anna Karenina/ })).toHaveAccessibleName(
+          `Anna Karenina ${facts}`,
+        );
+      });
+    });
+
+    describe.each([
+      [
+        'started, with a next episode',
+        'in_progress',
+        {
+          watchedCount: 3,
+          airedCount: 62,
+          next: { season: 1, episode: 4, name: null, airDate: '2008-02-10' },
+        },
+        'Next: S1 · E4',
+      ],
+      [
+        'caught up, with nothing aired next',
+        'in_progress',
+        { watchedCount: 8, airedCount: 8, next: null },
+        '8 / 8 episodes',
+      ],
+      ['finished', 'completed', { watchedCount: 62, airedCount: 62, next: null }, 'Series · 2002'],
+      [
+        'not started',
+        'planned',
+        {
+          watchedCount: 0,
+          airedCount: 62,
+          next: { season: 1, episode: 1, name: null, airDate: '2008-01-20' },
+        },
+        'Series · 2002',
+      ],
+    ] as const)('when the list has a series %s', (_label, status, progress, facts) => {
+      beforeEach(async () => {
+        pages = shelves([{ ...item(2, status), progress }]);
         open();
         await screen.findAllByRole('heading', { level: 2 });
       });
 
       it(`should say "${facts}"`, () => {
-        expect(within(screen.getByRole('listitem')).getByText(/·/)).toHaveTextContent(facts);
-      });
-    });
-
-    describe('when a status is in the address', () => {
-      beforeEach(async () => {
-        pages = { 'status=paused': { items: [item(3, 'paused')], nextCursor: null } };
-        open('/library?status=paused');
-        await screen.findByRole('heading', { level: 2 });
-      });
-
-      it('should ask for that status only', () => {
-        expect(requests()).toEqual(['/v1/me/entries?status=paused']);
-      });
-
-      it('should have it chosen, and not repeat it on each row', () => {
-        expect(screen.getByRole('radio', { name: 'Paused' })).toBeChecked();
-        expect(within(screen.getByRole('listitem')).getByText(/·/)).toHaveTextContent(
-          /^Film · 2003$/,
+        expect(screen.getByRole('link', { name: /^Title 2/ })).toHaveAccessibleName(
+          `Title 2 ${facts}`,
         );
       });
     });
 
-    describe('when the status in the address is not one', () => {
+    describe('when the list is in Spanish', () => {
       beforeEach(async () => {
-        open('/library?status=watched');
-        await screen.findAllByRole('heading', { level: 2 });
-      });
-
-      it('should ask for all', () => {
-        expect(requests()).toEqual(['/v1/me/entries']);
-      });
-
-      it('should have All chosen', () => {
-        expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
-      });
-    });
-
-    describe('when a status is chosen', () => {
-      beforeEach(async () => {
-        pages['status=completed'] = { items: [item(2, 'completed')], nextCursor: null };
+        language = 'es-ES';
         open();
         await screen.findAllByRole('heading', { level: 2 });
-        await user.click(screen.getByRole('radio', { name: 'Completed' }));
-        await screen.findByText('Series · 2002');
       });
 
-      it('should show only those', () => {
-        expect(names()).toEqual(['Title 2']);
-      });
-
-      it('should put it in the address, without adding to the history', () => {
-        expect(router.state.location.search).toBe('?status=completed');
-        expect(router.state.historyAction).toBe('REPLACE');
+      it('should mark the names with it, for screen readers', () => {
+        expect(screen.getByText('Title 1', { selector: '[lang]' })).toHaveAttribute(
+          'lang',
+          'es-ES',
+        );
+        expect(screen.getByText('Title 3', { selector: '[lang]' })).toHaveAttribute(
+          'lang',
+          'es-ES',
+        );
       });
     });
 
     describe('when the list is empty', () => {
       beforeEach(() => {
-        pages = { '': { items: [], nextCursor: null } };
+        pages = shelves([]);
         open();
       });
 
@@ -298,21 +402,113 @@ describe('LibraryPage', () => {
       });
     });
 
-    describe('when a status has nothing', () => {
-      beforeEach(() => {
-        pages = { 'status=dropped': { items: [], nextCursor: null } };
-        open('/library?status=dropped');
+    describe('when a status fails to load', () => {
+      beforeEach(async () => {
+        pages['status=completed&sort=activity&limit=20'] = 500;
+        open();
+        await screen.findByRole('alert');
       });
 
-      it('should say so', async () => {
-        expect(await screen.findByText('Nothing dropped on your list.')).toBeVisible();
+      it('should say so, with a way to try again', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent('Your list couldn’t be loaded.');
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+      });
+
+      describe('when Try again is pressed and it works', () => {
+        beforeEach(async () => {
+          pages = shelves([item(1, 'in_progress')]);
+          fetch.mockClear();
+          await user.click(screen.getByRole('button', { name: 'Try again' }));
+          await screen.findByRole('heading', { level: 2 });
+        });
+
+        it('should ask for all of them again, and show them', () => {
+          expect(requests()).toEqual(SHELF_QUERIES.map((query) => `?${query}`));
+          expect(cards()).toEqual(['/title/t1']);
+        });
       });
     });
 
-    describe('when the list fails to load', () => {
-      beforeEach(() => {
-        pages = { '': 500 };
+    describe('when the status in the address is not one', () => {
+      beforeEach(async () => {
+        open('/library?status=watched');
+        await screen.findAllByRole('heading', { level: 2 });
+      });
+
+      it('should show the shelves', () => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Library');
+        expect(requests()).toEqual(SHELF_QUERIES.map((query) => `?${query}`));
+      });
+    });
+
+    describe('when See all is pressed', () => {
+      beforeEach(async () => {
+        pages['status=completed&sort=activity'] = {
+          items: [item(2, 'completed')],
+          nextCursor: null,
+        };
         open();
+        await screen.findAllByRole('heading', { level: 2 });
+        await user.click(screen.getByRole('link', { name: 'See all completed ›' }));
+        await screen.findByRole('heading', { level: 1, name: 'Completed' });
+      });
+
+      it('should open that status, as a page of its own', () => {
+        expect(router.state.location.search).toBe('?status=completed');
+        expect(router.state.historyAction).toBe('PUSH');
+      });
+    });
+
+    describe('when a status is in the address', () => {
+      beforeEach(async () => {
+        pages = {
+          'status=paused&sort=activity': {
+            items: [item(3, 'paused'), item(5, 'paused')],
+            nextCursor: null,
+          },
+        };
+        open('/library?status=paused');
+        await screen.findByRole('link', { name: /^Title 3/ });
+      });
+
+      it('should ask for that status only', () => {
+        expect(requests()).toEqual(['?status=paused&sort=activity']);
+      });
+
+      it('should be named after it', () => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Paused');
+        expect(document.title).toBe('Paused · Library · Trackr');
+      });
+
+      it('should show its titles in order', () => {
+        expect(cards()).toEqual(['/title/t3', '/title/t5']);
+      });
+
+      it('should lead back to the shelves', () => {
+        expect(screen.getByRole('link', { name: '‹ Library' })).toHaveAttribute('href', '/library');
+      });
+
+      it('should have no status bar', () => {
+        expect(screen.queryByRole('navigation', { name: 'Statuses' })).toBeNull();
+      });
+    });
+
+    describe('when a status has nothing', () => {
+      beforeEach(() => {
+        pages = { 'status=dropped&sort=activity': { items: [], nextCursor: null } };
+        open('/library?status=dropped');
+      });
+
+      it('should say so, with a way to see all', async () => {
+        expect(await screen.findByText('Nothing dropped right now.')).toBeVisible();
+        expect(screen.getByRole('link', { name: 'Show all' })).toHaveAttribute('href', '/library');
+      });
+    });
+
+    describe('when the status in the address fails to load', () => {
+      beforeEach(() => {
+        pages = { 'status=dropped&sort=activity': 500 };
+        open('/library?status=dropped');
       });
 
       it('should say so, with a way to try again', async () => {
@@ -321,15 +517,15 @@ describe('LibraryPage', () => {
       });
     });
 
-    describe('when there is more', () => {
+    describe('when a status has more', () => {
       beforeEach(async () => {
         pages = {
-          '': { items: [item(1)], nextCursor: 'c1' },
-          'cursor=c1': { items: [item(2)], nextCursor: 'c2' },
-          'cursor=c2': { items: [item(3)], nextCursor: null },
+          'status=planned': { items: [item(1)], nextCursor: 'c1' },
+          'status=planned&cursor=c1': { items: [item(2)], nextCursor: 'c2' },
+          'status=planned&cursor=c2': { items: [item(3)], nextCursor: null },
         };
-        open();
-        await screen.findByRole('heading', { level: 2 });
+        open('/library?status=planned');
+        await screen.findByRole('link', { name: /^Title 1/ });
       });
 
       it('should offer it', () => {
@@ -339,17 +535,17 @@ describe('LibraryPage', () => {
       describe('when Load more is pressed until the end', () => {
         beforeEach(async () => {
           await user.click(screen.getByRole('button', { name: 'Load more' }));
-          await screen.findByRole('heading', { name: 'Title 2' });
+          await screen.findByRole('link', { name: /^Title 2/ });
           await user.click(screen.getByRole('button', { name: 'Load more' }));
-          await screen.findByRole('heading', { name: 'Title 3' });
+          await screen.findByRole('link', { name: /^Title 3/ });
         });
 
-        it('should add each page after the last, once', () => {
-          expect(names()).toEqual(['Title 1', 'Title 2', 'Title 3']);
+        it('should add each page after the last, once, of that status', () => {
+          expect(cards()).toEqual(['/title/t1', '/title/t2', '/title/t3']);
           expect(requests()).toEqual([
-            '/v1/me/entries',
-            '/v1/me/entries?cursor=c1',
-            '/v1/me/entries?cursor=c2',
+            '?status=planned',
+            '?status=planned&cursor=c1',
+            '?status=planned&cursor=c2',
           ]);
         });
 
@@ -360,7 +556,7 @@ describe('LibraryPage', () => {
 
       describe('when the next page is loading', () => {
         beforeEach(async () => {
-          delete pages['cursor=c1'];
+          delete pages['status=planned&cursor=c1'];
           await user.click(screen.getByRole('button', { name: 'Load more' }));
         });
 
@@ -371,7 +567,7 @@ describe('LibraryPage', () => {
 
       describe('when the next page fails', () => {
         beforeEach(async () => {
-          pages['cursor=c1'] = 500;
+          pages['status=planned&cursor=c1'] = 500;
           await user.click(screen.getByRole('button', { name: 'Load more' }));
           await screen.findByRole('alert');
         });
@@ -380,30 +576,30 @@ describe('LibraryPage', () => {
           expect(screen.getByRole('alert')).toHaveTextContent(
             'The rest of your list couldn’t be loaded.',
           );
-          expect(names()).toEqual(['Title 1']);
+          expect(cards()).toEqual(['/title/t1']);
         });
 
         describe('when Try again is pressed and it works', () => {
           beforeEach(async () => {
-            pages['cursor=c1'] = { items: [item(2)], nextCursor: null };
+            pages['status=planned&cursor=c1'] = { items: [item(2)], nextCursor: null };
             await user.click(screen.getByRole('button', { name: 'Try again' }));
-            await screen.findByRole('heading', { name: 'Title 2' });
+            await screen.findByRole('link', { name: /^Title 2/ });
           });
 
           it('should add the page', () => {
-            expect(names()).toEqual(['Title 1', 'Title 2']);
+            expect(cards()).toEqual(['/title/t1', '/title/t2']);
             expect(screen.queryByRole('alert')).toBeNull();
           });
         });
       });
 
-      describe('when another status is chosen while more is loading', () => {
+      describe('when another status is opened while more is loading', () => {
         beforeEach(async () => {
-          delete pages['cursor=c1'];
+          delete pages['status=planned&cursor=c1'];
           await user.click(screen.getByRole('button', { name: 'Load more' }));
-          pages['status=paused'] = { items: [item(9, 'paused')], nextCursor: null };
-          await user.click(screen.getByRole('radio', { name: 'Paused' }));
-          await screen.findByRole('heading', { name: 'Title 9' });
+          pages['status=paused&sort=activity'] = { items: [item(9, 'paused')], nextCursor: null };
+          await act(() => router.navigate('/library?status=paused'));
+          await screen.findByRole('link', { name: /^Title 9/ });
         });
 
         it('should stop loading the old list', () => {
@@ -413,45 +609,18 @@ describe('LibraryPage', () => {
         });
       });
 
-      describe('when another status is chosen after loading more', () => {
+      describe('when another status is opened after loading more', () => {
         beforeEach(async () => {
           await user.click(screen.getByRole('button', { name: 'Load more' }));
-          await screen.findByRole('heading', { name: 'Title 2' });
-          pages['status=paused'] = { items: [item(9, 'paused')], nextCursor: null };
-          await user.click(screen.getByRole('radio', { name: 'Paused' }));
-          await screen.findByRole('heading', { name: 'Title 9' });
+          await screen.findByRole('link', { name: /^Title 2/ });
+          pages['status=paused&sort=activity'] = { items: [item(9, 'paused')], nextCursor: null };
+          await act(() => router.navigate('/library?status=paused'));
+          await screen.findByRole('link', { name: /^Title 9/ });
         });
 
         it('should show only the new list', () => {
-          expect(names()).toEqual(['Title 9']);
+          expect(cards()).toEqual(['/title/t9']);
         });
-      });
-    });
-
-    describe('when it is not known yet whether someone is signed in', () => {
-      beforeEach(() => {
-        session = createSessionStore({ status: 'unknown' });
-        open('/library', false);
-      });
-
-      it('should be loading: no Sign in flashes, and nothing is asked', () => {
-        expect(screen.getByTestId('library-skeleton')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
-        expect(fetch).not.toHaveBeenCalled();
-      });
-    });
-
-    describe('when All is chosen again', () => {
-      beforeEach(async () => {
-        pages['status=paused'] = { items: [item(3, 'paused')], nextCursor: null };
-        open('/library?status=paused');
-        await screen.findByRole('heading', { name: 'Title 3' });
-        await user.click(screen.getByRole('radio', { name: 'All' }));
-        await screen.findByRole('heading', { name: 'Title 1' });
-      });
-
-      it('should take the status out of the address', () => {
-        expect(router.state.location.search).toBe('');
       });
     });
 
@@ -463,7 +632,7 @@ describe('LibraryPage', () => {
       });
 
       it('should remove the list at once', () => {
-        expect(screen.queryByRole('heading', { name: 'Title 1' })).toBeNull();
+        expect(screen.queryByRole('link', { name: /^Title 1/ })).toBeNull();
         expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
       });
     });

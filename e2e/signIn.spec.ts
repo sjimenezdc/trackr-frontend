@@ -233,32 +233,96 @@ test.describe('Library', () => {
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
     });
 
-    test('should show the first page of their list', async ({ page }) => {
-      await expect(page.locator('main li')).toHaveCount(8);
+    test('should show a shelf per status, and the rarer ones together', async ({ page }) => {
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+        'In progress',
+        'Planned',
+        'Completed',
+        'Paused, dropped and repeating',
+      ]);
     });
 
-    test.describe('when they load more until the end', () => {
+    test.describe('when they jump to a status', () => {
       test.beforeEach(async ({ page }) => {
-        await page.getByRole('button', { name: 'Load more' }).click();
-        await expect(page.locator('main li')).toHaveCount(16);
-        await page.getByRole('button', { name: 'Load more' }).click();
+        await page.setViewportSize({ width: 390, height: 700 });
+        await page
+          .getByRole('navigation', { name: 'Statuses' })
+          .getByRole('link', { name: 'Dropped 3' })
+          .click();
       });
 
-      test('should show all of it, once', async ({ page }) => {
-        await expect(page.locator('main li')).toHaveCount(20);
-        await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
+      test('should show its list', async ({ page }) => {
+        await expect(
+          page.getByRole('region', { name: 'Paused, dropped and repeating' }),
+        ).toBeInViewport();
       });
     });
 
-    test.describe('when they choose a status', () => {
+    test.describe('when they see all of a status', () => {
       test.beforeEach(async ({ page }) => {
-        await page.getByText('Paused', { exact: true }).click();
+        await page.getByRole('link', { name: 'See all completed' }).click();
       });
 
       test('should show only those, and say it in the address', async ({ page }) => {
-        await expect(page).toHaveURL('/library?status=paused');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Completed');
+        await expect(page).toHaveURL('/library?status=completed');
         await expect(page.locator('main li')).toHaveCount(3);
       });
+
+      test.describe('when they go back to the shelves', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('link', { name: '‹ Library' }).click();
+        });
+
+        test('should show the shelves', async ({ page }) => {
+          await expect(page).toHaveURL('/library');
+          await expect(page.getByRole('navigation', { name: 'Statuses' })).toBeVisible();
+        });
+      });
+    });
+  });
+
+  test.describe('when a signed-in user has watched what has aired of a series', () => {
+    test.beforeEach(async ({ page, api }) => {
+      api.watched = new Set(['1x1']);
+      api.entries = api.entries.map(({ entry, title }) =>
+        // The series itself: the list's title of the same id is a film.
+        title.id === DETAIL.id
+          ? { entry: { ...entry, status: 'in_progress' }, title: DETAIL }
+          : { entry, title },
+      );
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto('/library');
+    });
+
+    test('should say how far they are on its cover', async ({ page }) => {
+      await expect(
+        page
+          .getByRole('region', { name: 'In progress' })
+          .getByRole('link', { name: `${DETAIL.name} 1 / 1 episodes` }),
+      ).toHaveAttribute('href', `/title/${DETAIL.id}`);
+    });
+  });
+
+  test.describe('when a signed-in user sees all of a long status, and loads more until the end', () => {
+    test.beforeEach(async ({ page, api }) => {
+      api.entries = api.entries.map(({ entry, title }) => ({
+        entry: { ...entry, status: 'completed' },
+        title,
+      }));
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto('/library?status=completed');
+      await expect(page.locator('main li')).toHaveCount(8);
+      await page.getByRole('button', { name: 'Load more' }).click();
+      await expect(page.locator('main li')).toHaveCount(16);
+      await page.getByRole('button', { name: 'Load more' }).click();
+    });
+
+    test('should show all of it, once', async ({ page }) => {
+      await expect(page.locator('main li')).toHaveCount(20);
+      await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
     });
   });
 });
@@ -522,18 +586,18 @@ test.describe('Session ends', () => {
     await haveSession(page, api);
   });
 
-  test.describe('when it ends while the list is open, and a status is chosen', () => {
+  test.describe('when it ends while the list is open, and a status is opened', () => {
     test.beforeEach(async ({ page, api }) => {
       await page.goto('/library');
       await page.locator('main li').first().waitFor();
       api.sessions.clear();
-      await page.getByText('Paused', { exact: true }).click();
+      await page.getByRole('link', { name: 'See all completed' }).click();
     });
 
     test('should offer to sign in again, on the same page', async ({ page }) => {
       await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
       await expect(page.getByText('Sign in to see your list', { exact: false })).toBeVisible();
-      await expect(page).toHaveURL('/library?status=paused');
+      await expect(page).toHaveURL('/library?status=completed');
     });
   });
 
