@@ -483,6 +483,7 @@ describe('TitlePage', () => {
           </SessionContext>,
         );
         await screen.findByRole('link', { name: /^Watch on/ });
+        await user.click(screen.getByRole('button', { name: '+1 more ways to watch' }));
       });
 
       it('should start with theirs', () => {

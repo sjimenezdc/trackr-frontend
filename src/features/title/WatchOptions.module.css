@@ -1,20 +1,33 @@
-/* "Where to watch", as design v3's availability card. */
-.panel {
+/* "Where to watch" as one bar, the tracking bar's twin (`watch-bar.md`, watch direction A of 2026-12-13):
+   the main service, "+N" for the rest, the country. What "+N" opens goes under it. */
+.watch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   max-width: 30rem;
   margin-block: var(--space-4) var(--space-5);
 }
 
-.head {
+.bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
-  margin-bottom: var(--space-3);
+  gap: 0.375rem;
+  min-height: 3.625rem;
+  box-sizing: border-box;
+  padding: 0.375rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
 }
 
-.heading {
-  font-size: var(--text-sm);
-  font-weight: 800;
+/* Everything but the country, which stays in reach while another country loads. */
+.offers {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
 }
 
 /* The last country's services, while another loads. */
@@ -29,9 +42,18 @@
   }
 }
 
+/* The main button takes what is left; a long name ends in "…" (its accessible name stays whole). */
 .main {
+  flex: 1;
   gap: var(--space-2);
-  width: 100%;
+  min-width: 0;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* On the gradient: a thin light edge, as v3, so a dark logo doesn't vanish. */
@@ -46,20 +68,71 @@
   border-radius: 0.3rem;
 }
 
+.more {
+  flex: none;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.more[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .none {
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: var(--space-3);
   color: var(--text-2);
   font-size: var(--text-sm);
 }
 
-.also {
-  display: flex;
-  flex-wrap: wrap;
+.quiet {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  justify-content: center;
+  gap: 0.3em;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* What "+N" opens, in place under the bar. */
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}
+
+.list[hidden] {
+  display: none;
 }
 
 .label {
+  padding: var(--space-2) var(--space-3) 0.125rem;
   color: var(--text-3);
   font-size: var(--text-xs);
   font-weight: 800;
@@ -68,61 +141,54 @@
 }
 
 .services {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.service {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  background: var(--chip);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .service:hover {
-    color: var(--text);
-  }
-}
-
-.quiet {
+.row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.3em;
+  gap: var(--space-3);
   min-height: var(--target);
-  margin-top: var(--space-2);
-  color: var(--text-2);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text);
   font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;
 }
 
+.list > .row {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--glass-border);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+}
+
 @media (hover: hover) {
-  .quiet:hover {
+  .row:hover {
+    background: var(--chip);
+  }
+
+  .quiet:hover,
+  .more:hover {
     color: var(--text);
-    text-decoration: underline;
   }
 }
 
 .credit {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.3em;
-  margin-top: 0;
+  margin: 0;
+  padding-inline: var(--space-3);
   color: var(--text-3);
   font-size: var(--text-xs);
 }
@@ -139,32 +205,28 @@
 .skeleton {
   display: block;
   max-width: 30rem;
-  height: 9rem;
+  height: 3.625rem;
   margin-block: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md);
-}
-
-.failed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-block: var(--space-4) var(--space-5);
-}
-
-.message {
-  flex-basis: 100%;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.retry {
-  min-height: var(--target);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--glass-strong);
-  color: var(--text);
+}
+
+/* The bar alone, when nothing could be loaded: as far from what is around it as the bar it stands for. */
+.failed {
+  max-width: 30rem;
+  margin-block: var(--space-4) var(--space-5);
+  border-color: var(--danger);
+}
+
+.failedBar {
+  border-color: var(--danger);
+}
+
+.failedText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  color: var(--danger);
+  font-size: var(--text-sm);
   font-weight: 700;
-  cursor: pointer;
 }

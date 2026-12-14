@@ -67,11 +67,12 @@ without a position. Signed in, a book on your list shows the page you are on in 
 page field with the pages of your own edition. The API knows more about books (editions, readers, characters, places, other names, Wikipedia):
 the website doesn't show it yet.
 
-A film, series or anime has "Where to watch", also signed out: a button for the first service that streams it
-("Watch on Netflix ↗"), the others beside it, and "Rent or buy" when it can be. Each goes to the title's own page
-on the service when Wikidata knows it, else to TMDB's page for the country, which links on to every service.
-The country is a select in the panel: at first the one in the browser's language (`es-ES` is Spain), else the
-United States; another choice is remembered in this browser (`trackr-country`). "Availability from JustWatch",
+A film, series or anime has "Where to watch", also signed out: one bar under the tracking bar with a button for
+the first service that streams it ("Watch on Netflix ↗"), "+6" opening the others and "Rent or buy" in a list
+under it, and the country as a code chip ("US"). Each goes to the title's own page on the service when Wikidata
+knows it, else to TMDB's page for the country, which links on to every service. The country chip is a select:
+at first the one in the browser's language (`es-ES` is Spain), else the United States; another choice is
+remembered in this browser (`trackr-country`). "Availability from JustWatch",
 linking to justwatch.com, is always under it, as TMDB's terms ask.
 
 Signed in, "My services" in the account menu (`/services`) lists the services of the chosen country, the most

@@ -515,6 +515,7 @@ test.describe('Journey', () => {
 
   test.describe('where to watch', () => {
     const panel = (page: Page) => page.getByRole('region', { name: 'Where to watch' });
+    const more = (page: Page) => panel(page).getByRole('button', { name: /more ways to watch$/ });
 
     test.describe('when a series that streams is opened', () => {
       test.beforeEach(async ({ page }) => {
@@ -529,6 +530,8 @@ test.describe('Journey', () => {
       });
 
       test("should send renting or buying it to TMDB's page for the US", async ({ page }) => {
+        await more(page).click();
+
         await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toHaveAttribute(
           'href',
           'https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US',
@@ -538,6 +541,18 @@ test.describe('Journey', () => {
       test('should say for which country, and credit JustWatch', async ({ page }) => {
         await expect(panel(page).getByRole('combobox', { name: 'Country' })).toHaveValue('US');
         await expect(panel(page)).toContainText('Availability from JustWatch');
+      });
+
+      test('should open the others under the bar, and close them with Escape', async ({ page }) => {
+        await more(page).click();
+        await panel(page)
+          .getByRole('link', { name: /^Rent or buy/ })
+          .focus();
+        await page.keyboard.press('Escape');
+
+        await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toBeHidden();
+        await expect(more(page)).toBeFocused();
+        await expect(more(page)).toHaveAttribute('aria-expanded', 'false');
       });
 
       test('should show the logo', async ({ page }) => {
@@ -562,6 +577,7 @@ test.describe('Journey', () => {
           'href',
           'https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=US',
         );
+        await more(page).click();
         await expect(panel(page).getByRole('link', { name: /^Rent or buy/ })).toBeVisible();
       });
     });

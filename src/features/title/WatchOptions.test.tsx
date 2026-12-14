@@ -36,6 +36,9 @@ describe('WatchOptions', () => {
     within(panel())
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')]);
+  const more = () => screen.getByRole('button', { name: /more ways to watch$/ });
+  /** Opens the list under the bar, where the other services are. */
+  const openMore = () => userEvent.click(more());
 
   describe('WatchOptions', () => {
     describe('when it streams on several services', () => {
@@ -49,8 +52,34 @@ describe('WatchOptions', () => {
         );
       });
 
-      it('should say for which country', () => {
+      it('should say for which country, by its code', () => {
         expect(screen.getByRole('combobox', { name: 'Country' })).toHaveValue('ES');
+        expect(panel()).toHaveTextContent(/ES/);
+      });
+
+      it('should count the others and rent or buy behind one closed button', () => {
+        expect(more()).toHaveAccessibleName('+3 more ways to watch');
+        expect(more()).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('list')).toBeNull();
+        expect(screen.queryByRole('link', { name: /^Rent or buy/ })).toBeNull();
+      });
+    });
+
+    describe('when the others are opened', () => {
+      beforeEach(async () => {
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ subscription: [prime, movistar, max], rent: [apple] })}
+          />,
+        );
+        await openMore();
+      });
+
+      it('should say it is open', () => {
+        expect(more()).toHaveAttribute('aria-expanded', 'true');
+        expect(document.getElementById(more().getAttribute('aria-controls') ?? '')).toBeVisible();
       });
 
       it('should offer the first one as the main button, with its logo', () => {
@@ -68,8 +97,8 @@ describe('WatchOptions', () => {
             .getAllByRole('listitem')
             .map((item) => item.textContent),
         ).toEqual([
-          'Movistar Plus+ Ficción Total (opens in a new tab)',
-          'HBO Max (opens in a new tab)',
+          'Movistar Plus+ Ficción Total ↗ (opens in a new tab)',
+          'HBO Max ↗ (opens in a new tab)',
         ]);
       });
 
@@ -100,7 +129,7 @@ describe('WatchOptions', () => {
       const NETFLIX = 'https://www.netflix.com/title/81716892';
       const MAX = 'https://www.hbomax.com/feature/urn:hbo:feature:GXdu2UQAP-qXCPQEAADfL';
 
-      beforeEach(() => {
+      beforeEach(async () => {
         render(
           <WatchOptions
             state="ready"
@@ -115,13 +144,14 @@ describe('WatchOptions', () => {
             })}
           />,
         );
+        await openMore();
       });
 
       it("should send each to its own page, the others to TMDB's, and renting to TMDB's", () => {
         expect(links()).toEqual([
           ['Watch on Netflix ↗ (opens in a new tab)', NETFLIX],
-          ['Movistar Plus+ Ficción Total (opens in a new tab)', LINK],
-          ['HBO Max (opens in a new tab)', MAX],
+          ['Movistar Plus+ Ficción Total ↗ (opens in a new tab)', LINK],
+          ['HBO Max ↗ (opens in a new tab)', MAX],
           ['Rent or buy ↗ (opens in a new tab)', LINK],
           ['JustWatch (opens in a new tab)', 'https://www.justwatch.com'],
         ]);
@@ -150,6 +180,7 @@ describe('WatchOptions', () => {
       });
 
       it('should offer it, and leave out the one with nowhere to go', () => {
+        expect(screen.queryByRole('button', { name: /more ways to watch$/ })).toBeNull();
         expect(links().map(([text]) => text)).toEqual([
           'Watch on Netflix ↗ (opens in a new tab)',
           'JustWatch (opens in a new tab)',
@@ -158,7 +189,7 @@ describe('WatchOptions', () => {
     });
 
     describe('when it is free on one service and with a subscription on another', () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         render(
           <WatchOptions
             state="ready"
@@ -166,12 +197,13 @@ describe('WatchOptions', () => {
             options={options({ free: [kanopy], ads: [kanopy], subscription: [max] })}
           />,
         );
+        await openMore();
       });
 
       it('should put the subscription first, and each service once', () => {
         expect(links().map(([text]) => text)).toEqual([
           'Watch on HBO Max ↗ (opens in a new tab)',
-          'Kanopy (opens in a new tab)',
+          'Kanopy ↗ (opens in a new tab)',
           'JustWatch (opens in a new tab)',
         ]);
       });
@@ -188,12 +220,53 @@ describe('WatchOptions', () => {
         );
       });
 
-      it('should say it is not streaming, and offer to rent or buy it', () => {
+      it('should say it is not streaming, and offer to rent or buy it in the bar', () => {
+        expect(screen.queryByRole('button', { name: /more ways to watch$/ })).toBeNull();
         expect(panel()).toHaveTextContent('Not streaming right now.');
         expect(links().map(([text]) => text)).toEqual([
           'Rent or buy ↗ (opens in a new tab)',
           'JustWatch (opens in a new tab)',
         ]);
+      });
+    });
+
+    describe('when Escape is pressed in the open list', () => {
+      beforeEach(async () => {
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ subscription: [prime, movistar] })}
+          />,
+        );
+        await openMore();
+        screen.getByRole('link', { name: /^Movistar/ }).focus();
+        await userEvent.keyboard('{Escape}');
+      });
+
+      it('should close it, and give the focus back to its button', () => {
+        expect(screen.queryByRole('list')).toBeNull();
+        expect(more()).toHaveAttribute('aria-expanded', 'false');
+        expect(more()).toHaveFocus();
+      });
+    });
+
+    describe('when the open list is closed with its button', () => {
+      beforeEach(async () => {
+        render(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ subscription: [prime, movistar] })}
+          />,
+        );
+        await openMore();
+        await openMore();
+      });
+
+      it('should hide the others again', () => {
+        expect(screen.queryByRole('list')).toBeNull();
+        expect(more()).toHaveAttribute('aria-expanded', 'false');
       });
     });
 
@@ -234,7 +307,7 @@ describe('WatchOptions', () => {
     });
 
     describe('when the user has two of the services that stream it', () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         render(
           <WatchOptions
             state="ready"
@@ -243,6 +316,7 @@ describe('WatchOptions', () => {
             mine={new Set([1899, 191, 8])}
           />,
         );
+        await openMore();
       });
 
       it('should start with the first of theirs, then theirs, then the rest', () => {
@@ -258,7 +332,7 @@ describe('WatchOptions', () => {
     });
 
     describe("when none of the user's services stream it", () => {
-      beforeEach(() => {
+      beforeEach(async () => {
         render(
           <WatchOptions
             state="ready"
@@ -267,6 +341,7 @@ describe('WatchOptions', () => {
             mine={new Set([8])}
           />,
         );
+        await openMore();
       });
 
       it('should be as signed out', () => {
@@ -343,9 +418,11 @@ describe('WatchOptions', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
       });
 
-      it("should say why in the panel, without the last country's services, and try again when asked", () => {
+      it("should say why in the bar, without the last country's services, and try again when asked", () => {
         expect(within(panel()).getByRole('alert')).toHaveTextContent('Too many requests.');
         expect(screen.queryByRole('link', { name: /^Watch on/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /more ways to watch$/ })).toBeNull();
+        expect(screen.getByRole('combobox', { name: 'Country' })).toHaveValue('US');
         expect(onRetry).toHaveBeenCalledOnce();
       });
     });

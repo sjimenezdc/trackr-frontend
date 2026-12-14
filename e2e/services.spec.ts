@@ -61,6 +61,9 @@ test.describe('My services', () => {
       await expect(
         panel(page).getByRole('link', { name: /^Watch on Movistar Plus\+ Ficción Total/ }),
       ).toBeVisible();
+      await panel(page)
+        .getByRole('button', { name: /more ways to watch$/ })
+        .click();
       await expect(panel(page).getByRole('list', { name: 'Also yours' })).toHaveText(/HBO Max/);
       await expect(panel(page).getByRole('list', { name: 'Elsewhere' })).toHaveText(
         /Amazon Prime Video/,
