@@ -182,6 +182,27 @@ export const es: Words = {
     notFound: 'Título no encontrado',
     notFoundLead: 'Trackr no tiene ningún título en esta dirección.',
   },
+  library: {
+    statuses: 'Estados',
+    titles: { one: 'título', other: 'títulos' },
+    seeAll: 'Ver todo',
+    and: 'y',
+    next: (season, episode) => `Siguiente: T${season} · E${episode}`,
+    episodesOf: (watched, aired) => `${watched} / ${aired} episodios`,
+    back: '‹ Biblioteca',
+    tab: (status) => `${status} · Biblioteca · Trackr`,
+    signedOut:
+      'Inicia sesión para ver tu lista: lo que tienes pendiente, lo que estás viendo o leyendo, y lo que has terminado.',
+    nothingYet: 'Aún no hay nada. Aquí aparecerán los títulos que sigas.',
+    tooMany: 'Demasiadas solicitudes.',
+    loadFailed: 'No se pudo cargar tu lista.',
+    empty: 'Tu lista está vacía. Busca un título para añadirlo.',
+    showAll: 'Mostrar todo',
+    nothingNow: (status) => `Nada ${status} ahora mismo.`,
+    moreFailed: 'No se pudo cargar el resto de tu lista.',
+    loading: 'Cargando…',
+    loadMore: 'Cargar más',
+  },
   services: {
     lead: 'Elige los servicios que tienes: dónde ver un título empezará por los tuyos.',
     signedOut:

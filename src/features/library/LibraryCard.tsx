@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import type { LibraryItem, TitlePreview } from '../../api/types';
-import { formatReading } from '../../lib/format';
-import { MEDIA_TYPES } from '../../lib/mediaType';
+import { formatNumber, formatReading } from '../../lib/format';
 import { ratingNumber, starsWords } from '../../lib/rating';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './LibraryCard.module.css';
@@ -15,6 +16,7 @@ interface Props {
 
 /** A title on the user's list: its cover, name, and where they are or what it is. */
 export function LibraryCard({ item, language }: Props) {
+  const words = useWords();
   const { entry, title } = item;
   const read = readOf(item) ?? watchedOf(item);
 
@@ -50,10 +52,10 @@ export function LibraryCard({ item, language }: Props) {
       {entry.rating && (
         <>
           {' '}
-          <span className="visually-hidden">{starsWords(entry.rating.value)}</span>
+          <span className="visually-hidden">{starsWords(entry.rating.value, words)}</span>
         </>
       )}{' '}
-      <span className={styles.facts}>{factsOf(item)}</span>
+      <span className={styles.facts}>{factsOf(item, words)}</span>
     </Link>
   );
 }
@@ -73,21 +75,27 @@ export function LibraryCardSkeleton() {
  * "Page 120 of 640" for a book with a page saved; for a series started and not finished, "Next:
  * S1 · E4", or "3 / 62 episodes" when there is no next; else "Series · 2008".
  */
-function factsOf({ entry, title, progress }: LibraryItem): string {
+function factsOf({ entry, title, progress }: LibraryItem, words: Words): string {
   if (title.mediaType === 'book' && entry.currentPage !== null) {
-    return formatReading({
-      currentPage: entry.currentPage,
-      pageTotal: entry.pageTotal,
-      pageCount: title.pageCount,
-    });
+    return formatReading(
+      {
+        currentPage: entry.currentPage,
+        pageTotal: entry.pageTotal,
+        pageCount: title.pageCount,
+      },
+      words,
+    );
   }
   if (progress && progress.watchedCount > 0 && entry.status !== 'completed') {
     const { next, watchedCount, airedCount } = progress;
     return next
-      ? `Next: S${next.season} · E${next.episode}`
-      : `${watchedCount} / ${airedCount} episodes`;
+      ? words.library.next(String(next.season), String(next.episode))
+      : words.library.episodesOf(
+          formatNumber(watchedCount, words),
+          formatNumber(airedCount, words),
+        );
   }
-  return [MEDIA_TYPES[title.mediaType].one, title.year].filter(Boolean).join(' · ');
+  return [words.mediaTypes[title.mediaType].one, title.year].filter(Boolean).join(' · ');
 }
 
 /** How much of a series started and not finished is watched, from 0 to 1; null if none. */

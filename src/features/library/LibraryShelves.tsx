@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import type { LibraryPage } from '../../api/types';
 import { ENTRY_STATUSES, type EntryStatusName } from '../../lib/entryStatus';
 import { ratingNumber, starsWords } from '../../lib/rating';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
 import { LibraryCard, LibraryCardSkeleton } from './LibraryCard';
@@ -26,6 +28,7 @@ interface Props {
 
 /** The user's list, a shelf per status, with a bar that jumps to them. */
 export function LibraryShelves({ shelves, language }: Props) {
+  const { entry, library } = useWords();
   const present = (status: EntryStatusName) => shelves[status].items.length > 0;
   const statuses = (Object.keys(ENTRY_STATUSES) as EntryStatusName[]).filter(present);
   const rest = REST.filter(present);
@@ -33,7 +36,7 @@ export function LibraryShelves({ shelves, language }: Props) {
   return (
     <>
       {statuses.length > 1 && (
-        <nav className={styles.jump} aria-label="Statuses">
+        <nav className={styles.jump} aria-label={library.statuses}>
           {statuses.map((status) => (
             <a
               key={status}
@@ -41,7 +44,7 @@ export function LibraryShelves({ shelves, language }: Props) {
               href={`#${(REST as readonly string[]).includes(status) ? REST_ID : `shelf-${status}`}`}
             >
               <span className={styles.dot} data-status={status} aria-hidden="true" />
-              {ENTRY_STATUSES[status]} <b>{countOf(shelves[status])}</b>
+              {entry.statuses[status]} <b>{countOf(shelves[status])}</b>
             </a>
           ))}
         </nav>
@@ -63,8 +66,10 @@ function Shelf({
   page: LibraryPage;
   language: string | null;
 }) {
+  const { entry, library } = useWords();
   const heading = useId();
-  const name = ENTRY_STATUSES[status];
+  const name = entry.statuses[status];
+  const one = page.items.length === 1 && page.nextCursor === null;
 
   return (
     <section className={styles.shelf} id={`shelf-${status}`} aria-labelledby={heading}>
@@ -73,12 +78,10 @@ function Shelf({
         <h2 id={heading}>{name}</h2>
         <span className={styles.count}>
           {countOf(page)}{' '}
-          <span className="visually-hidden">
-            {page.items.length === 1 && page.nextCursor === null ? 'title' : 'titles'}
-          </span>
+          <span className="visually-hidden">{one ? library.titles.one : library.titles.other}</span>
         </span>
         <Link className={styles.all} to={`?status=${status}`}>
-          See all <span className="visually-hidden">{name.toLowerCase()}</span> ›
+          {library.seeAll} <span className="visually-hidden">{name.toLowerCase()}</span> ›
         </Link>
       </div>
       <ul className={styles.row}>
@@ -102,6 +105,8 @@ function Rest({
   statuses: readonly EntryStatusName[];
   language: string | null;
 }) {
+  const words = useWords();
+  const { entry: say, library } = words;
   const heading = useId();
   const items = statuses.flatMap((status) => shelves[status].items);
   const more = statuses.filter((status) => shelves[status].nextCursor !== null);
@@ -109,7 +114,12 @@ function Rest({
   return (
     <section className={styles.shelf} id={REST_ID} aria-labelledby={heading}>
       <div className={styles.head}>
-        <h2 id={heading}>{listOf(statuses.map((status) => ENTRY_STATUSES[status]))}</h2>
+        <h2 id={heading}>
+          {listOf(
+            statuses.map((status) => say.statuses[status]),
+            words,
+          )}
+        </h2>
       </div>
       <ul className={styles.rest}>
         {items.map(({ entry, title }) => (
@@ -135,12 +145,14 @@ function Rest({
                   {title.name}
                 </span>{' '}
                 <span className={styles.restStatus}>
-                  {ENTRY_STATUSES[entry.status]}
+                  {say.statuses[entry.status]}
                   {entry.rating && (
                     <>
                       {' · '}
                       <span aria-hidden="true">★ {ratingNumber(entry.rating.value)}</span>
-                      <span className="visually-hidden">{starsWords(entry.rating.value)}</span>
+                      <span className="visually-hidden">
+                        {starsWords(entry.rating.value, words)}
+                      </span>
                     </>
                   )}
                 </span>
@@ -152,7 +164,7 @@ function Rest({
       </ul>
       {more.map((status) => (
         <Link key={status} className={styles.restMore} to={`?status=${status}`}>
-          See all {ENTRY_STATUSES[status].toLowerCase()} ›
+          {library.seeAll} {say.statuses[status].toLowerCase()} ›
         </Link>
       ))}
     </section>
@@ -183,11 +195,11 @@ function countOf({ items, nextCursor }: LibraryPage): string {
   return `${items.length}${nextCursor === null ? '' : '+'}`;
 }
 
-/** "Paused", "Paused and dropped", "Paused, dropped and repeating". */
-function listOf(words: readonly string[]): string {
-  const [first = '', ...others] = words.map((word, index) =>
-    index === 0 ? word : word.toLowerCase(),
+/** "Paused", "Paused and dropped", "Paused, dropped and repeating", in `words`. */
+function listOf(names: readonly string[], words: Words): string {
+  const [first = '', ...others] = names.map((name, index) =>
+    index === 0 ? name : name.toLowerCase(),
   );
   if (others.length === 0) return first;
-  return `${[first, ...others.slice(0, -1)].join(', ')} and ${others.at(-1)}`;
+  return `${[first, ...others.slice(0, -1)].join(', ')} ${words.library.and} ${others.at(-1)}`;
 }

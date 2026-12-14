@@ -4,6 +4,9 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { LibraryItem, LibraryPage as Page } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
+import { en, type Words } from '../../lib/words/index';
 import { LibraryPage } from './LibraryPage';
 
 describe('LibraryPage', () => {
@@ -16,6 +19,8 @@ describe('LibraryPage', () => {
   let pages: Record<string, Page | number>;
   /** Content-Language of the answers, if any. */
   let language: string | undefined;
+  /** The website's words. */
+  let words: Words;
 
   const person = { id: '1', name: 'Ana', picture: null, language: 'en-US' };
   const item = (
@@ -85,9 +90,11 @@ describe('LibraryPage', () => {
       { initialEntries: [path] },
     );
     render(
-      <SessionContext value={{ store: session, signInOffered }}>
-        <RouterProvider router={router} />
-      </SessionContext>,
+      <WordsContext value={words}>
+        <SessionContext value={{ store: session, signInOffered }}>
+          <RouterProvider router={router} />
+        </SessionContext>
+      </WordsContext>,
     );
   }
 
@@ -102,6 +109,7 @@ describe('LibraryPage', () => {
       item(4, 'dropped'),
     ]);
     language = undefined;
+    words = en;
     fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
       const query = new URL(String(input), 'http://x').search.replace(/^\?/, '');
       const answer = pages[query];
@@ -678,6 +686,213 @@ describe('LibraryPage', () => {
       it('should remove the list at once', () => {
         expect(screen.queryByRole('link', { name: /^Title 1/ })).toBeNull();
         expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
+      });
+    });
+  });
+
+  describe('LibraryPage in Spanish', () => {
+    beforeEach(() => {
+      words = es;
+    });
+
+    describe('when nobody is signed in', () => {
+      beforeEach(() => {
+        open('/library', false);
+      });
+
+      it('should offer to sign in in Spanish', () => {
+        expect(screen.getByRole('heading', { level: 1, name: 'Biblioteca' })).toBeVisible();
+        expect(screen.getByText(/^Inicia sesión para ver tu lista/)).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
+      });
+    });
+
+    describe('when the list has titles, some rated, and a series started', () => {
+      beforeEach(async () => {
+        const rated = item(3, 'paused');
+        pages = shelves(
+          [
+            { ...item(1, 'in_progress') },
+            {
+              ...item(2, 'in_progress'),
+              progress: {
+                watchedCount: 3,
+                airedCount: 62,
+                next: { season: 1, episode: 4, name: null, airDate: '2008-02-10' },
+              },
+            },
+            item(5, 'completed'),
+            { ...rated, entry: { ...rated.entry, rating: { value: 2, parts: {} } } },
+            item(4, 'dropped'),
+          ],
+          ['completed', 'paused'],
+        );
+        open();
+        await screen.findAllByRole('heading', { level: 2 });
+      });
+
+      it('should name the shelves, the bar and the counts in Spanish', () => {
+        expect(
+          screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+        ).toEqual(['En curso', 'Completado', 'En pausa y abandonado']);
+        expect(
+          within(screen.getByRole('navigation', { name: 'Estados' }))
+            .getAllByRole('link')
+            .map((link) => link.textContent),
+        ).toEqual(['En curso 2', 'Completado 1+', 'En pausa 1+', 'Abandonado 1']);
+        expect(shelf('En curso')).toHaveTextContent('2 títulos');
+        expect(
+          within(shelf('Completado')).getByRole('link', { name: 'Ver todo completado ›' }),
+        ).toHaveAttribute('href', '/library?status=completed');
+        expect(
+          within(shelf('En pausa y abandonado')).getByRole('link', { name: 'Ver todo en pausa ›' }),
+        ).toHaveAttribute('href', '/library?status=paused');
+      });
+
+      it('should give each title its facts in Spanish', () => {
+        expect(
+          within(shelf('En curso')).getByRole('link', { name: 'Title 1 Película · 2001' }),
+        ).toBeVisible();
+        expect(
+          within(shelf('En curso')).getByRole('link', { name: 'Title 2 Siguiente: T1 · E4' }),
+        ).toBeVisible();
+        expect(
+          within(shelf('En pausa y abandonado')).getByRole('link', {
+            name: 'Title 3 En pausa · 1 estrella',
+          }),
+        ).toBeVisible();
+      });
+    });
+
+    describe('when nobody can sign in', () => {
+      beforeEach(() => {
+        open('/library', false, false);
+      });
+
+      it('should say what will be here in Spanish', () => {
+        expect(screen.getByText(/^Aún no hay nada/)).toBeVisible();
+      });
+    });
+
+    describe('when a series is caught up', () => {
+      beforeEach(async () => {
+        pages = shelves([
+          { ...item(2, 'in_progress'), progress: { watchedCount: 8, airedCount: 8, next: null } },
+        ]);
+        open();
+        await screen.findByRole('heading', { level: 2 });
+      });
+
+      it('should count its episodes in Spanish', () => {
+        expect(screen.getByRole('link', { name: /^Title 2/ })).toHaveAccessibleName(
+          'Title 2 8 / 8 episodios',
+        );
+      });
+    });
+
+    describe('when the list has a book with a page, rated', () => {
+      beforeEach(async () => {
+        const book = item(7, 'completed');
+        pages = shelves([
+          {
+            entry: {
+              ...book.entry,
+              currentPage: 1200,
+              pageTotal: 1500,
+              rating: { value: 9, parts: {} },
+            },
+            title: {
+              ...book.title,
+              mediaType: 'book',
+              name: 'Ana Karenina',
+              pageCount: 1400,
+              series: null,
+            } as LibraryItem['title'],
+          },
+        ]);
+        open();
+        await screen.findByRole('heading', { level: 2 });
+      });
+
+      it('should give its page and stars in Spanish', () => {
+        expect(screen.getByRole('link', { name: /^Ana Karenina/ })).toHaveAccessibleName(
+          'Ana Karenina 4,5 estrellas Página 1200 de 1500',
+        );
+      });
+    });
+
+    describe('when the list is empty', () => {
+      beforeEach(async () => {
+        pages = shelves([]);
+        open();
+        await screen.findByText(/^Tu lista está vacía/);
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('link', { name: 'Buscar títulos' })).toHaveAttribute(
+          'href',
+          '/search',
+        );
+      });
+    });
+
+    describe('when a status has nothing', () => {
+      beforeEach(async () => {
+        pages = { 'status=dropped&sort=activity': { items: [], nextCursor: null } };
+        open('/library?status=dropped');
+        await screen.findByText('Nada abandonado ahora mismo.');
+      });
+
+      it('should say so, and lead back, in Spanish', () => {
+        expect(screen.getByRole('heading', { level: 1, name: 'Abandonado' })).toBeVisible();
+        expect(document.title).toBe('Abandonado · Biblioteca · Trackr');
+        expect(screen.getByRole('link', { name: '‹ Biblioteca' })).toHaveAttribute(
+          'href',
+          '/library',
+        );
+        expect(screen.getByRole('link', { name: 'Mostrar todo' })).toBeVisible();
+      });
+    });
+
+    describe('when a status has more, and the next page fails', () => {
+      beforeEach(async () => {
+        pages = {
+          'status=planned': { items: [item(1)], nextCursor: 'c1' },
+          'status=planned&cursor=c1': 500,
+        };
+        open('/library?status=planned');
+        await user.click(await screen.findByRole('button', { name: 'Cargar más' }));
+        await screen.findByRole('alert');
+      });
+
+      describe('when it is tried again, and the page is loading', () => {
+        beforeEach(async () => {
+          delete pages['status=planned&cursor=c1'];
+          await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+        });
+
+        it('should say so in Spanish', () => {
+          expect(screen.getByRole('button', { name: 'Cargando…' })).toBeDisabled();
+        });
+      });
+
+      it('should say so, and offer to try again, in Spanish', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'No se pudo cargar el resto de tu lista.',
+        );
+        expect(screen.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+      });
+    });
+
+    describe('when the list fails to load', () => {
+      beforeEach(async () => {
+        pages = { ...shelves([]), 'status=planned&limit=20': 500 };
+        open();
+        await screen.findByRole('alert');
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar tu lista.');
       });
     });
   });

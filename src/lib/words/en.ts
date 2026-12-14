@@ -200,6 +200,30 @@ export const en = {
     notFound: 'Title not found',
     notFoundLead: 'Trackr has no title at this address.',
   },
+  /** The Library: a shelf per status, or one status as a grid (W6b). */
+  library: {
+    statuses: 'Statuses',
+    titles: { one: 'title', other: 'titles' },
+    seeAll: 'See all',
+    /** "Paused and dropped". */
+    and: 'and',
+    next: (season: string, episode: string) => `Next: S${season} · E${episode}`,
+    episodesOf: (watched: string, aired: string) => `${watched} / ${aired} episodes`,
+    back: '‹ Library',
+    tab: (status: string) => `${status} · Library · Trackr`,
+    signedOut:
+      'Sign in to see your list: what you plan, are watching or reading, and have finished.',
+    nothingYet: 'Nothing here yet. The titles you track will show up here.',
+    tooMany: 'Too many requests.',
+    loadFailed: 'Your list couldn’t be loaded.',
+    empty: 'Your list is empty. Find a title to add it.',
+    showAll: 'Show all',
+    /** `status` in lower case. */
+    nothingNow: (status: string) => `Nothing ${status} right now.`,
+    moreFailed: 'The rest of your list couldn’t be loaded.',
+    loading: 'Loading…',
+    loadMore: 'Load more',
+  },
   services: {
     lead: 'Choose the services you have: where to watch a title then starts with yours.',
     signedOut: 'Sign in to choose your streaming services, so where to watch starts with them.',

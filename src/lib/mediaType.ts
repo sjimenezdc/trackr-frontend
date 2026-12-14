@@ -2,7 +2,7 @@ import { en } from './words/index';
 
 /**
  * The media types, in the order in which they are shown, with their English names. On screen, use
- * `words.mediaTypes` (website-language.md W4); this is for callers in areas not yet in the words.
+ * `words.mediaTypes` (website-language.md W4); this is for their order and `isMediaType`.
  */
 export const MEDIA_TYPES = en.mediaTypes;
 

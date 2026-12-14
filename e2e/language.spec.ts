@@ -210,6 +210,16 @@ test.describe('Language of titles', () => {
       await expect(page.getByRole('combobox', { name: 'País' })).toHaveValue('US');
     });
 
+    test('should show the Library in Spanish', async ({ page }) => {
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+
+      await tabs(page).filter({ hasText: 'Biblioteca' }).click();
+
+      await expect(page.getByRole('heading', { level: 1, name: 'Biblioteca' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Estados' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Ver todo / }).first()).toBeVisible();
+    });
+
     test('should go back to English when English is chosen', async ({ page }) => {
       await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
 

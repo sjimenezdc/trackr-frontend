@@ -10,6 +10,7 @@ import {
   type Shelves,
 } from '../../features/library/LibraryShelves';
 import { ENTRY_STATUSES, isEntryStatus, sortOf, type EntryStatusName } from '../../lib/entryStatus';
+import { useWords } from '../../lib/words/context';
 import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
 import { languageOf, useAsync } from '../../lib/useAsync';
 import button from '../../ui/button.module.css';
@@ -19,6 +20,9 @@ import { PageTitle } from '../../ui/PageTitle';
 import styles from './LibraryPage.module.css';
 
 export function LibraryPage() {
+  const words = useWords();
+  const { library } = words;
+  const title = words.shell.library;
   const { session, signInOffered } = useCurrentSession();
   const [params] = useSearchParams();
   const wanted = params.get('status');
@@ -27,7 +31,7 @@ export function LibraryPage() {
   if (session.status === 'unknown') {
     return (
       <>
-        <PageTitle>Library</PageTitle>
+        <PageTitle>{title}</PageTitle>
         <LibraryShelvesSkeleton />
       </>
     );
@@ -36,19 +40,19 @@ export function LibraryPage() {
   if (session.status !== 'signedIn') {
     return (
       <>
-        <PageTitle>Library</PageTitle>
+        <PageTitle>{title}</PageTitle>
         {signInOffered ? (
           <EmptyState
             action={
               <button type="button" className={button.button} popoverTarget={SIGN_IN_PANEL_ID}>
-                Sign in
+                {words.account.signIn}
               </button>
             }
           >
-            Sign in to see your list: what you plan, are watching or reading, and have finished.
+            {library.signedOut}
           </EmptyState>
         ) : (
-          <EmptyState>Nothing here yet. The titles you track will show up here.</EmptyState>
+          <EmptyState>{library.nothingYet}</EmptyState>
         )}
       </>
     );
@@ -57,19 +61,19 @@ export function LibraryPage() {
   if (status === null) {
     return (
       <>
-        <PageTitle>Library</PageTitle>
+        <PageTitle>{title}</PageTitle>
         <Overview userId={session.user.id} />
       </>
     );
   }
 
-  const name = ENTRY_STATUSES[status];
+  const name = words.entry.statuses[status];
   return (
     <>
       <Link className={styles.back} to="/library">
-        ‹ Library
+        {library.back}
       </Link>
-      <PageTitle tab={`${name} · Library · Trackr`}>{name}</PageTitle>
+      <PageTitle tab={library.tab(name)}>{name}</PageTitle>
       <Entries userId={session.user.id} status={status} />
     </>
   );
@@ -80,15 +84,17 @@ const SHELF_SIZE = 20;
 
 /** All of the list: a shelf per status. */
 function Overview({ userId }: { userId: string }) {
+  const words = useWords();
   const shelves = useAsync(`shelves ${userId}`, (signal) => listShelves(signal));
 
   if (shelves.status === 'error') {
     return (
       <ErrorState onRetry={shelves.retry}>
-        {errorMessage(shelves.error, {
-          tooMany: 'Too many requests.',
-          other: 'Your list couldn’t be loaded.',
-        })}
+        {errorMessage(
+          shelves.error,
+          { tooMany: words.library.tooMany, other: words.library.loadFailed },
+          words,
+        )}
       </ErrorState>
     );
   }
@@ -100,11 +106,11 @@ function Overview({ userId }: { userId: string }) {
       <EmptyState
         action={
           <Link className={button.button} to="/search">
-            Search titles
+            {words.search.label}
           </Link>
         }
       >
-        Your list is empty. Find a title to add it.
+        {words.library.empty}
       </EmptyState>
     );
   }
@@ -131,15 +137,18 @@ async function listShelves(
 
 /** One status: all of it, as a grid, a page at a time. */
 function Entries({ userId, status }: { userId: string; status: EntryStatus }) {
+  const words = useWords();
+  const { library } = words;
   const entries = useEntries(userId, status);
 
   if (entries.first.status === 'error') {
     return (
       <ErrorState onRetry={entries.first.retry}>
-        {errorMessage(entries.first.error, {
-          tooMany: 'Too many requests.',
-          other: 'Your list couldn’t be loaded.',
-        })}
+        {errorMessage(
+          entries.first.error,
+          { tooMany: library.tooMany, other: library.loadFailed },
+          words,
+        )}
       </ErrorState>
     );
   }
@@ -151,11 +160,11 @@ function Entries({ userId, status }: { userId: string; status: EntryStatus }) {
       <EmptyState
         action={
           <Link className={button.button} to="/library">
-            Show all
+            {library.showAll}
           </Link>
         }
       >
-        {`Nothing ${ENTRY_STATUSES[status].toLowerCase()} right now.`}
+        {library.nothingNow(words.entry.statuses[status].toLowerCase())}
       </EmptyState>
     );
   }
@@ -164,7 +173,7 @@ function Entries({ userId, status }: { userId: string; status: EntryStatus }) {
       <LibraryGrid items={entries.items} language={entries.language} />
       {entries.more === 'error' && (
         <p role="alert" className={styles.moreError}>
-          The rest of your list couldn’t be loaded.
+          {library.moreFailed}
         </p>
       )}
       {entries.hasMore && (
@@ -176,10 +185,10 @@ function Entries({ userId, status }: { userId: string; status: EntryStatus }) {
             onClick={entries.loadMore}
           >
             {entries.more === 'loading'
-              ? 'Loading…'
+              ? library.loading
               : entries.more === 'error'
-                ? 'Try again'
-                : 'Load more'}
+                ? words.errors.retry
+                : library.loadMore}
           </button>
         </div>
       )}
