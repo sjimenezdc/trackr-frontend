@@ -6,6 +6,7 @@ import type { BookProgress, PageSelection } from '../../api/types';
 import type { ReadingProgress } from '../../features/title/ReadingPage';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
+import { useWords } from '../../lib/words/context';
 
 interface Changes {
   /** The book and user these belong to. */
@@ -28,6 +29,7 @@ export function useYourReading(
   /** Loads it again when it goes up: removing the book from the list, or putting it back, does. */
   reload = 0,
 ): { reading?: ReadingProgress; version: number } {
+  const words = useWords();
   const { session } = useCurrentSession();
   const userId = session.status === 'signedIn' ? session.user.id : null;
   const key = userId !== null && isBook ? `${titleId} ${userId} ${reload}` : null;
@@ -61,11 +63,12 @@ export function useYourReading(
               saving: false,
               error:
                 error instanceof ApiError && error.status === 422
-                  ? 'That page is past the end of your edition.'
-                  : errorMessage(error, {
-                      tooMany: 'Too many requests.',
-                      other: 'Your page couldn’t be saved. Try again.',
-                    }),
+                  ? words.entry.pageTooFar
+                  : errorMessage(
+                      error,
+                      { tooMany: words.entry.tooMany, other: words.entry.pageFailed },
+                      words,
+                    ),
               version: latest.version + 1,
             }
           : latest,

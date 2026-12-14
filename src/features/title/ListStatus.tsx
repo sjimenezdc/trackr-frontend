@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import type { EntryStatus, MediaType } from '../../api/types';
 import { ENTRY_STATUSES, isEntryStatus, type EntryStatusName } from '../../lib/entryStatus';
+import { formatNumber, formatReading } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import button from '../../ui/button.module.css';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './ListStatus.module.css';
@@ -44,15 +47,15 @@ export type ListStatusState =
 
 interface Add {
   status: EntryStatus;
-  label: string;
+  label: keyof Words['entry'];
 }
 
 /** The buttons that add a title, by media type: the first is the main one. A film isn't started. */
 const ADD: Record<MediaType, { main: [Add, Add]; finished: boolean }> = {
   movie: {
     main: [
-      { status: 'completed', label: 'Mark as watched' },
-      { status: 'planned', label: 'Want to watch' },
+      { status: 'completed', label: 'markWatched' },
+      { status: 'planned', label: 'wantToWatch' },
     ],
     finished: false,
   },
@@ -64,15 +67,15 @@ const ADD: Record<MediaType, { main: [Add, Add]; finished: boolean }> = {
 
 function watching(): [Add, Add] {
   return [
-    { status: 'in_progress', label: 'Start watching' },
-    { status: 'planned', label: 'Want to watch' },
+    { status: 'in_progress', label: 'startWatching' },
+    { status: 'planned', label: 'wantToWatch' },
   ];
 }
 
 function reading(): [Add, Add] {
   return [
-    { status: 'in_progress', label: 'Start reading' },
-    { status: 'planned', label: 'Want to read' },
+    { status: 'in_progress', label: 'startReading' },
+    { status: 'planned', label: 'wantToRead' },
   ];
 }
 
@@ -81,6 +84,7 @@ function reading(): [Add, Add] {
  * thing to do.
  */
 export function ListStatus(props: ListStatusState) {
+  const { errors } = useWords();
   if (props.state === 'loading') {
     // As tall as the bar, so that the page doesn't move when it arrives.
     return <Skeleton className={styles.skeleton} />;
@@ -92,7 +96,7 @@ export function ListStatus(props: ListStatusState) {
           {props.message}
         </p>
         <button type="button" className={styles.ghost} onClick={props.onRetry}>
-          Try again
+          {errors.retry}
         </button>
       </div>
     );
@@ -173,6 +177,8 @@ interface OnListProps {
 
 /** The status, which can be changed or removed, how far the user is, and the next thing to do. */
 function OnList({ status, mediaType, selectRef, saving, error, onChange, progress }: OnListProps) {
+  const words = useWords();
+  const { entry } = words;
   const id = useId();
   const [editing, setEditing] = useState(false);
   const editor = useRef<HTMLDivElement>(null);
@@ -181,18 +187,18 @@ function OnList({ status, mediaType, selectRef, saving, error, onChange, progres
     if (editing) editor.current?.querySelector('input')?.focus();
   }, [editing]);
   const message = saving
-    ? 'Saving…'
+    ? words.title.saving
     : (error ?? (progress?.kind === 'episodes' ? progress.error : null));
 
   return (
     <section className={styles.track} aria-labelledby={id}>
       <h2 id={id} className="visually-hidden">
-        In your library
+        {entry.inLibrary}
       </h2>
       <div className={styles.bar}>
         <span className={styles.pill} data-status={status}>
           <label className="visually-hidden" htmlFor={`${id}-status`}>
-            Status
+            {entry.status}
           </label>
           <select
             ref={selectRef}
@@ -208,10 +214,10 @@ function OnList({ status, mediaType, selectRef, saving, error, onChange, progres
           >
             {(Object.keys(ENTRY_STATUSES) as EntryStatusName[]).map((option) => (
               <option key={option} value={option}>
-                {ENTRY_STATUSES[option]}
+                {entry.statuses[option]}
               </option>
             ))}
-            <option value="">Remove from library</option>
+            <option value="">{entry.remove}</option>
           </select>
         </span>
         <Middle progress={progress} />
@@ -219,7 +225,7 @@ function OnList({ status, mediaType, selectRef, saving, error, onChange, progres
           <button
             type="button"
             className={`${styles.action} ${styles.round} ${editing ? styles.open : ''}`}
-            aria-label="Update your page"
+            aria-label={entry.updatePage}
             aria-expanded={editing}
             aria-controls={`${id}-page`}
             onClick={() => setEditing(!editing)}
@@ -250,13 +256,16 @@ function OnList({ status, mediaType, selectRef, saving, error, onChange, progres
 
 /** How far the user is, in a few characters for the eye and in words for screen readers. */
 function Middle({ progress }: { progress?: TrackProgress }) {
+  const words = useWords();
+  const { entry } = words;
+  const number = (value: number) => formatNumber(value, words);
   if (progress?.kind === 'episodes') {
     const { watchedCount, airedCount } = progress;
     if (airedCount === 0) return <span className={styles.middle} />;
     return (
       <span className={styles.middle}>
         <span aria-hidden="true">
-          {watchedCount} / {airedCount}
+          {number(watchedCount)} / {number(airedCount)}
         </span>
         <progress
           className={styles.line}
@@ -265,7 +274,7 @@ function Middle({ progress }: { progress?: TrackProgress }) {
           aria-hidden="true"
         />
         <span className="visually-hidden">
-          {watchedCount} of {airedCount} episodes watched
+          {entry.episodesWatched(number(watchedCount), number(airedCount))}
         </span>
       </span>
     );
@@ -273,14 +282,18 @@ function Middle({ progress }: { progress?: TrackProgress }) {
   if (progress?.kind === 'pages') {
     const { currentPage, pageTotal, pageCount } = progress.reading;
     if (currentPage === null) {
-      return <span className={`${styles.middle} ${styles.quiet}`}>No page yet</span>;
+      return <span className={`${styles.middle} ${styles.quiet}`}>{entry.noPageYet}</span>;
     }
     const total = pageTotal ?? pageCount;
     return (
       <span className={styles.middle}>
         <span aria-hidden="true">
-          p. {currentPage}
-          {pageTotal !== null ? ` / ${pageTotal}` : pageCount !== null ? ` / ~${pageCount}` : ''}
+          {entry.pageShort(number(currentPage))}
+          {pageTotal !== null
+            ? ` / ${number(pageTotal)}`
+            : pageCount !== null
+              ? ` / ~${number(pageCount)}`
+              : ''}
         </span>
         {total !== null && (
           <progress
@@ -291,12 +304,7 @@ function Middle({ progress }: { progress?: TrackProgress }) {
           />
         )}
         <span className="visually-hidden">
-          Page {currentPage}
-          {pageTotal !== null
-            ? ` of ${pageTotal}`
-            : pageCount !== null
-              ? ` of about ${pageCount}`
-              : ''}
+          {formatReading({ currentPage, pageTotal, pageCount }, words)}
         </span>
       </span>
     );
@@ -314,6 +322,7 @@ interface NextProps {
 
 /** The one thing done most often next: mark the next episode, or start or resume it. */
 function Next({ status, mediaType, saving, progress, onChange }: NextProps) {
+  const { entry } = useWords();
   if (
     progress?.kind === 'episodes' &&
     progress.next &&
@@ -325,7 +334,7 @@ function Next({ status, mediaType, saving, progress, onChange }: NextProps) {
       <button
         type="button"
         className={styles.action}
-        aria-label={`Mark S${season} E${episode} watched`}
+        aria-label={entry.markEpisode(String(season), String(episode))}
         // Only looks disabled while saving: a disabled button would lose the focus.
         aria-disabled={busy || undefined}
         onClick={() => {
@@ -348,7 +357,7 @@ function Next({ status, mediaType, saving, progress, onChange }: NextProps) {
         if (!saving) onChange('in_progress');
       }}
     >
-      {status === 'planned' ? 'Start' : 'Resume'}
+      {status === 'planned' ? entry.start : entry.resume}
     </button>
   );
 }
@@ -371,6 +380,8 @@ interface NotOnListProps {
  */
 function NotOnList(props: NotOnListProps) {
   const { mediaType, removed, headingRef, undoRef, saving, error, onAdd, onUndo } = props;
+  const words = useWords();
+  const { entry } = words;
   const id = useId();
   const [pressed, setPressed] = useState<EntryStatus | 'undo' | null>(null);
   const { main, finished } = ADD[mediaType];
@@ -384,10 +395,10 @@ function NotOnList(props: NotOnListProps) {
     busy(status) ? (
       <>
         <span className={styles.spinner} aria-hidden="true" />
-        Saving…
+        {words.title.saving}
       </>
     ) : (
-      label
+      (entry[label] as string)
     );
 
   return (
@@ -396,7 +407,7 @@ function NotOnList(props: NotOnListProps) {
       {removed ? (
         <div className={styles.removed}>
           <h2 id={id} ref={headingRef} tabIndex={-1} className={styles.removedHeading}>
-            Removed from your library
+            {entry.removed}
           </h2>
           {onUndo && (
             <button
@@ -410,13 +421,13 @@ function NotOnList(props: NotOnListProps) {
                 onUndo();
               }}
             >
-              {saving && pressed === 'undo' ? 'Restoring…' : 'Undo'}
+              {saving && pressed === 'undo' ? entry.restoring : entry.undo}
             </button>
           )}
         </div>
       ) : (
         <h2 id={id} ref={headingRef} tabIndex={-1} className="visually-hidden">
-          Not in your library yet
+          {entry.notInLibrary}
         </h2>
       )}
       <div className={styles.bar}>
@@ -439,11 +450,11 @@ function NotOnList(props: NotOnListProps) {
           aria-disabled={saving || undefined}
           onClick={() => add('completed')}
         >
-          {busy('completed') ? 'Saving…' : 'Already finished? Mark as finished'}
+          {busy('completed') ? words.title.saving : entry.alreadyFinished}
         </button>
       )}
       <p role="status" className={saving ? 'visually-hidden' : styles.message}>
-        {saving ? 'Saving…' : error}
+        {saving ? words.title.saving : error}
       </p>
     </section>
   );

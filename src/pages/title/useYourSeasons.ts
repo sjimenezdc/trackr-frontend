@@ -7,6 +7,7 @@ import type { SeasonsProgress } from '../../features/title/Seasons';
 import { utcDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
+import { useWords } from '../../lib/words/context';
 
 interface Changes {
   /** The series and user these belong to. */
@@ -34,6 +35,7 @@ export function useYourSeasons(
   tracking?: Extract<TrackProgress, { kind: 'episodes' }>;
   version: number;
 } {
+  const words = useWords();
   const { session } = useCurrentSession();
   const userId = session.status === 'signedIn' ? session.user.id : null;
   const key = userId !== null && isSeries ? `${titleId} ${userId}` : null;
@@ -65,10 +67,11 @@ export function useYourSeasons(
           ? {
               ...latest,
               saving: false,
-              error: errorMessage(error, {
-                tooMany: 'Too many requests.',
-                other: 'Your progress couldn’t be saved. Try again.',
-              }),
+              error: errorMessage(
+                error,
+                { tooMany: words.entry.tooMany, other: words.entry.progressFailed },
+                words,
+              ),
               // It may have been saved before the reload failed.
               version: latest.version + 1,
             }

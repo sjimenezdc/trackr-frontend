@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { afterTap, starFill } from '../../lib/rating';
+import { useWords } from '../../lib/words/context';
 import styles from './RatingStars.module.css';
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   busy?: boolean;
   /** Can't be pressed, and looks so: a part before the overall rating, or an ending in progress. */
   off?: boolean;
-  /** Of a part: smaller, and named "Rate writing 4 stars". */
+  /** Of a part, named in the words' language and lower case: smaller, and named "Rate writing 4 stars". */
   part?: string;
   onRate: (value: number) => void;
 }
@@ -22,6 +23,7 @@ const PATH = 'M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8
  * star tapped again takes its half.
  */
 export function RatingStars({ value, busy = false, off = false, part, onRate }: Props) {
+  const words = useWords();
   const id = useId();
   return (
     <span className={styles.stars} data-size={part ? 'small' : undefined}>
@@ -33,7 +35,9 @@ export function RatingStars({ value, busy = false, off = false, part, onRate }: 
             type="button"
             className={styles.star}
             data-fill={fill}
-            aria-label={`Rate ${part ? `${part} ` : ''}${star} star${star === 1 ? '' : 's'}`}
+            aria-label={(new Intl.PluralRules(words.language).select(star) === 'one'
+              ? words.rating.rate.one
+              : words.rating.rate.other)(String(star), part ?? '')}
             aria-disabled={busy || off || undefined}
             data-off={off || undefined}
             onClick={() => {

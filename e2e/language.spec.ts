@@ -140,6 +140,18 @@ test.describe('Language of titles', () => {
       await expect(page.getByRole('link', { name: 'Ir a Inicio' })).toBeVisible();
     });
 
+    test('should say in Spanish that a title is not found', async ({ page, api }) => {
+      api.failWith = 404;
+      await page.goto(`/title/${DETAIL.id}`);
+
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Título no encontrado' }),
+      ).toBeVisible();
+      await expect(
+        page.getByText('Trackr no tiene ningún título en esta dirección.'),
+      ).toBeVisible();
+    });
+
     test('should show Home in Spanish', async ({ page }) => {
       await page.goto('/');
 
@@ -172,6 +184,30 @@ test.describe('Language of titles', () => {
 
       await expect(page.getByRole('heading', { level: 1, name: 'Mis servicios' })).toBeVisible();
       await expect(page.getByRole('list', { name: 'Servicios en Estados Unidos' })).toBeVisible();
+    });
+
+    test('should add a book to the list in Spanish, with where it is', async ({ page }) => {
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+      await page.goto(`/title/${BOOK.id}`);
+      await expect(
+        page.getByRole('region', { name: 'Aún no está en tu biblioteca' }),
+      ).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Sinopsis' })).toBeVisible();
+
+      await page.getByRole('button', { name: 'Empezar a leer' }).click();
+
+      await expect(page.getByRole('combobox', { name: 'Estado' })).toHaveValue('in_progress');
+      await expect(page.getByRole('combobox', { name: 'Estado' })).toContainText('En curso');
+      await expect(page.getByRole('region', { name: 'En tu biblioteca' })).toBeVisible();
+    });
+
+    test('should show where to watch a series in Spanish', async ({ page }) => {
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+
+      await page.goto(`/title/${DETAIL.id}`);
+
+      await expect(page.getByRole('region', { name: 'Dónde ver' })).toBeVisible();
+      await expect(page.getByRole('combobox', { name: 'País' })).toHaveValue('US');
     });
 
     test('should go back to English when English is chosen', async ({ page }) => {

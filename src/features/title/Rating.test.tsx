@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { MediaType, RatingPart } from '../../api/types';
 import { Rating } from './Rating';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 
 describe('Rating', () => {
   let user: ReturnType<typeof userEvent.setup>;
@@ -255,6 +257,72 @@ describe('Rating', () => {
 
       it('should rate its ending too', () => {
         expect(onRatePart).toHaveBeenCalledWith('ending', 10);
+      });
+    });
+  });
+
+  describe('Rating in Spanish', () => {
+    describe('when a rated book has its parts open', () => {
+      beforeEach(async () => {
+        render(
+          <WordsContext value={es}>
+            <Rating
+              mediaType="book"
+              rating={{ value: 9, parts: { writing: 2 } }}
+              prompt
+              saving={false}
+              error={null}
+              onRate={onRate}
+              onRatePart={onRatePart}
+              onClear={onClear}
+            />
+          </WordsContext>,
+        );
+        await user.click(screen.getByRole('button', { name: 'Editar los aspectos' }));
+      });
+
+      it('should ask, rate and name its parts in Spanish', () => {
+        expect(panel('¿Qué te pareció?')).toHaveTextContent('4,5 estrellas');
+        expect(screen.getByRole('button', { name: 'Valorar con 1 estrella' })).toBeInTheDocument();
+        expect(parts().map((part) => part.textContent)).toEqual([
+          'Escritura1 estrella',
+          'Personajes–Sin valorar',
+          'Historia–Sin valorar',
+          'Ritmo–Sin valorar',
+          'Final–Sin valorar',
+        ]);
+        expect(
+          screen.getByRole('button', { name: 'Valorar escritura con 2 estrellas' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Borrar tu valoración' })).toHaveTextContent(
+          'Borrar',
+        );
+      });
+    });
+
+    describe('when there is no rating, and the parts are opened', () => {
+      beforeEach(async () => {
+        render(
+          <WordsContext value={es}>
+            <Rating
+              mediaType="movie"
+              rating={null}
+              saving
+              error={null}
+              onRate={onRate}
+              onRatePart={onRatePart}
+              onClear={onClear}
+            />
+          </WordsContext>,
+        );
+        await user.click(screen.getByRole('button', { name: 'Valorar los aspectos' }));
+      });
+
+      it('should say to rate it overall first, and that it is saving, in Spanish', () => {
+        expect(panel('Tu valoración')).toHaveTextContent('sin valorar');
+        expect(screen.getByText('Primero valóralo en conjunto.')).toBeVisible();
+        expect(screen.getByRole('status')).toHaveTextContent('Guardando…');
+        expect(screen.getByRole('button', { name: 'Cerrar los aspectos' })).toBeInTheDocument();
       });
     });
   });

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { EntryStatus, MediaType } from '../../api/types';
 import type { ReadingProgress } from './ReadingPage';
 import { ListStatus, type ListStatusState, type TrackProgress } from './ListStatus';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 
 describe('ListStatus', () => {
   let onChange: ReturnType<typeof vi.fn<(status: EntryStatus | null) => void>>;
@@ -645,6 +647,119 @@ describe('ListStatus', () => {
         it('should try again', () => {
           expect(onRetry).toHaveBeenCalledTimes(1);
         });
+      });
+    });
+  });
+
+  describe('ListStatus in Spanish', () => {
+    const inSpanish = (props: ListStatusState) =>
+      render(
+        <WordsContext value={es}>
+          <ListStatus {...props} />
+        </WordsContext>,
+      );
+    const base = { state: 'ready', saving: false, error: null } as const;
+
+    describe('when a series is not on the list', () => {
+      beforeEach(() => {
+        inSpanish({ ...base, status: null, mediaType: 'tv', onChange });
+      });
+
+      it('should offer to add it in Spanish', () => {
+        expect(screen.getByRole('region', { name: 'Aún no está en tu biblioteca' })).toBeVisible();
+        expect(buttons()).toEqual([
+          'Empezar a ver',
+          'Ver más tarde',
+          '¿Ya lo terminaste? Márcalo como terminado',
+        ]);
+      });
+    });
+
+    describe('when a series is being watched', () => {
+      beforeEach(() => {
+        inSpanish({
+          ...base,
+          status: 'in_progress',
+          mediaType: 'tv',
+          onChange,
+          progress: {
+            kind: 'episodes',
+            watchedCount: 3,
+            airedCount: 10,
+            next: { season: 1, episode: 4 },
+            saving: false,
+            error: null,
+            onWatched: () => {},
+          },
+        });
+      });
+
+      it('should name the status, the progress and the next episode in Spanish', () => {
+        const status = screen.getByRole('combobox', { name: 'Estado' });
+
+        expect(status).toHaveDisplayValue('En curso');
+        expect([...status.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+          'En curso',
+          'Pendiente',
+          'Completado',
+          'En pausa',
+          'Abandonado',
+          'Repitiendo',
+          'Quitar de la biblioteca',
+        ]);
+        expect(screen.getByText('3 de 10 episodios vistos')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Marcar T1 E4 como visto' })).toBeInTheDocument();
+      });
+    });
+
+    describe('when a book is being read', () => {
+      beforeEach(() => {
+        inSpanish({
+          ...base,
+          status: 'in_progress',
+          mediaType: 'book',
+          onChange,
+          progress: {
+            kind: 'pages',
+            reading: {
+              currentPage: 1200,
+              pageTotal: 1500,
+              pageCount: 1400,
+              editions: [],
+              saving: false,
+              error: null,
+              onSave: () => {},
+            } as unknown as ReadingProgress,
+          },
+        });
+      });
+
+      it('should give the page in Spanish', () => {
+        expect(screen.getByText('pág. 1200 / 1500')).toBeInTheDocument();
+        expect(screen.getByText('Página 1200 de 1500')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Actualizar tu página' })).toBeInTheDocument();
+      });
+    });
+
+    describe('when it was just removed', () => {
+      beforeEach(() => {
+        const { rerender } = inSpanish({ ...base, status: 'planned', mediaType: 'tv', onChange });
+        rerender(
+          <WordsContext value={es}>
+            <ListStatus
+              {...base}
+              status={null}
+              mediaType="tv"
+              onChange={onChange}
+              onUndo={() => {}}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should say so and offer to undo it in Spanish', () => {
+        expect(screen.getByRole('heading', { name: 'Quitado de tu biblioteca' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Deshacer' })).toBeVisible();
       });
     });
   });

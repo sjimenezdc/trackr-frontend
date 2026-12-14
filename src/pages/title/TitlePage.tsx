@@ -9,6 +9,7 @@ import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/T
 import { WatchOptions } from '../../features/title/WatchOptions';
 import { languageOf, mapAsync, useAsync } from '../../lib/useAsync';
 import { useTabTitle } from '../../lib/useTabTitle';
+import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
@@ -21,6 +22,7 @@ import { useYourSeasons } from './useYourSeasons';
 import { YourEntry } from './YourEntry';
 
 export function TitlePage() {
+  const words = useWords();
   const { titleId = '' } = useParams();
   const answer = useAsync(titleId, (signal) => getTitle(titleId, signal));
   const title = mapAsync(answer, ({ data }) => data);
@@ -60,7 +62,7 @@ export function TitlePage() {
     <>
       {/* Always there, or screen readers miss what appears in it. */}
       <p className="visually-hidden" role="status" lang={language ?? undefined}>
-        {title.status === 'loading' && 'Loading…'}
+        {title.status === 'loading' && words.titlePage.loading}
         {title.status === 'success' && title.data.name}
       </p>
       <div ref={content} tabIndex={-1} className={styles.content}>
@@ -98,7 +100,7 @@ export function TitlePage() {
             <NotFound />
           ) : (
             <>
-              <PageTitle>Title not available</PageTitle>
+              <PageTitle>{words.titlePage.notAvailable}</PageTitle>
               <ErrorState
                 onRetry={() => {
                   // The button goes away, and the focus would be lost with it.
@@ -106,10 +108,11 @@ export function TitlePage() {
                   title.retry();
                 }}
               >
-                {errorMessage(title.error, {
-                  tooMany: 'Too many requests.',
-                  other: 'Something went wrong while loading this title.',
-                })}
+                {errorMessage(
+                  title.error,
+                  { tooMany: words.titlePage.tooMany, other: words.titlePage.failed },
+                  words,
+                )}
               </ErrorState>
             </>
           ))}
@@ -124,6 +127,7 @@ function Watch({
 }: {
   watch: WatchOptionsLoad;
 }) {
+  const words = useWords();
   const choice = { country, onChange: changeCountry };
   if (watch.status === 'idle') return null;
   if (watch.status === 'success') {
@@ -137,10 +141,11 @@ function Watch({
       <WatchOptions state="loading" />
     );
   }
-  const message = errorMessage(watch.error, {
-    tooMany: 'Too many requests.',
-    other: 'Where to watch it couldn’t be loaded.',
-  });
+  const message = errorMessage(
+    watch.error,
+    { tooMany: words.watch.tooMany, other: words.watch.failed },
+    words,
+  );
   return previous ? (
     <WatchOptions
       state="ready"
@@ -160,17 +165,18 @@ function Loading() {
 }
 
 function NotFound() {
+  const { titlePage, pages } = useWords();
   return (
     <>
-      <PageTitle>Title not found</PageTitle>
+      <PageTitle>{titlePage.notFound}</PageTitle>
       <EmptyState
         action={
           <Link className={button.button} to="/">
-            Go to Home
+            {pages.goHome}
           </Link>
         }
       >
-        Trackr has no title at this address.
+        {titlePage.notFoundLead}
       </EmptyState>
     </>
   );

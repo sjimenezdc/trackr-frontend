@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { WatchOptions as Options, WatchService } from '../../api/types';
 import { WatchOptions } from './WatchOptions';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 
 const LINK = 'https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=ES';
 const service = (
@@ -449,6 +451,70 @@ describe('WatchOptions', () => {
       it('should say why, and try again when asked', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.');
         expect(onRetry).toHaveBeenCalledOnce();
+      });
+    });
+  });
+
+  describe('WatchOptions in Spanish', () => {
+    const inSpanish = (element: React.ReactElement) =>
+      render(<WordsContext value={es}>{element}</WordsContext>);
+    const spanishPanel = () => screen.getByRole('region', { name: 'Dónde ver' });
+
+    describe('when it streams on several services and the others are opened', () => {
+      beforeEach(async () => {
+        inSpanish(
+          <WatchOptions
+            state="ready"
+            choice={choice()}
+            options={options({ subscription: [prime, movistar], rent: [apple] })}
+            mine={new Set([movistar.id])}
+          />,
+        );
+        await userEvent.click(screen.getByRole('button', { name: '+2 formas más de verlo' }));
+      });
+
+      it('should say where to watch it in Spanish', () => {
+        expect(
+          within(spanishPanel())
+            .getAllByRole('link')
+            .map((link) => link.textContent),
+        ).toEqual([
+          'Ver en Movistar Plus+ Ficción Total ↗ (se abre en una pestaña nueva)',
+          'Amazon Prime Video ↗ (se abre en una pestaña nueva)',
+          'Alquilar o comprar ↗ (se abre en una pestaña nueva)',
+          'JustWatch (se abre en una pestaña nueva)',
+        ]);
+        expect(screen.getByRole('list', { name: 'En otros' })).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: 'País' })).toHaveValue('ES');
+        expect(spanishPanel()).toHaveTextContent('Disponibilidad de JustWatch');
+      });
+    });
+
+    describe('when it streams nowhere, and another country is loading', () => {
+      beforeEach(() => {
+        inSpanish(
+          <WatchOptions
+            state="ready"
+            choice={choice('DE')}
+            options={options({ rent: [apple], countries: ['DE', 'ES'] })}
+            updating
+          />,
+        );
+      });
+
+      it('should say so in Spanish, naming the country in Spanish', () => {
+        expect(spanishPanel()).toHaveTextContent('No está en streaming ahora mismo.');
+        expect(screen.getByRole('status')).toHaveTextContent('Cargando Alemania…');
+      });
+    });
+
+    describe('when it failed', () => {
+      beforeEach(() => {
+        inSpanish(<WatchOptions state="error" message="x" onRetry={() => {}} />);
+      });
+
+      it('should offer to try again in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
       });
     });
   });

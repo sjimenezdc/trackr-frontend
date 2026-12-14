@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { Synopsis } from './Synopsis';
 
 describe('Synopsis', () => {
@@ -48,6 +50,20 @@ describe('Synopsis', () => {
       it('should leave no empty block', () => {
         expect(container).toBeEmptyDOMElement();
       });
+    });
+  });
+
+  describe('render in Spanish', () => {
+    beforeEach(() => {
+      render(
+        <WordsContext value={es}>
+          <Synopsis text="Un profesor de química." />
+        </WordsContext>,
+      );
+    });
+
+    it('should be headed in Spanish', () => {
+      expect(screen.getByRole('heading', { name: 'Sinopsis' })).toBeInTheDocument();
     });
   });
 });

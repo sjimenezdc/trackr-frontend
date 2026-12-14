@@ -1,12 +1,10 @@
-/** How each status of an entry on the list is called on screen, in the order they are shown. */
-export const ENTRY_STATUSES = {
-  in_progress: 'In progress',
-  planned: 'Planned',
-  completed: 'Completed',
-  paused: 'Paused',
-  dropped: 'Dropped',
-  repeating: 'Repeating',
-} as const;
+import { en } from './words/index';
+
+/**
+ * The statuses of an entry on the list, in the order they are shown, with their English names. On
+ * screen, use `words.entry.statuses` (website-language.md W5b).
+ */
+export const ENTRY_STATUSES = en.entry.statuses;
 
 export type EntryStatusName = keyof typeof ENTRY_STATUSES;
 

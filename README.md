@@ -43,8 +43,9 @@ VITE_CATALOG_LANGUAGES=en-US,es-ES
 ```
 
 With two or more, the account menu offers them, each named in itself ("English", "Español"); choosing one
-saves it to the account and shows the page again in it. Signed out, titles come in the browser's language
-when the API has it. Unset, the website lists `en-US` only and offers no choice.
+saves it to the account and shows the page again in it: the titles, and the website's own words (its
+menus, buttons, messages, dates and numbers), which are in English and Spanish. Signed out, both come in the
+browser's language when the API has it. Unset, the website lists `en-US` only and offers no choice.
 
 ## Title pages
 

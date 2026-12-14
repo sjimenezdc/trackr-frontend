@@ -9,6 +9,7 @@ import { Rating } from '../../features/title/Rating';
 import { isFinished } from '../../lib/entryStatus';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
+import { useWords } from '../../lib/words/context';
 
 interface Props {
   titleId: string;
@@ -69,6 +70,8 @@ function Entry({
   onPageChanged,
   progress,
 }: Required<Omit<Props, 'progress'>> & Pick<Props, 'progress'>) {
+  const words = useWords();
+  const entry_ = words.entry;
   const loaded = useAsync(`${version}`, (signal) => getEntry(titleId, signal));
   const [saved, setSaved] = useState<Saved>({ saving: false, error: null, version });
   const [rated, setRated] = useState<Rated>({ error: null });
@@ -84,10 +87,14 @@ function Entry({
     return (
       <ListStatus
         state="error"
-        message={errorMessage(loaded.error, {
-          tooMany: 'Too many requests.',
-          other: 'Where it is on your list couldn’t be loaded.',
-        })}
+        message={errorMessage(
+          loaded.error,
+          {
+            tooMany: entry_.tooMany,
+            other: entry_.loadFailed,
+          },
+          words,
+        )}
         onRetry={loaded.retry}
       />
     );
@@ -120,10 +127,14 @@ function Entry({
       setSeen({ status, prompt: false });
     } catch (error) {
       setRated({
-        error: errorMessage(error, {
-          tooMany: 'Too many requests.',
-          other: 'Your rating couldn’t be saved.',
-        }),
+        error: errorMessage(
+          error,
+          {
+            tooMany: entry_.tooMany,
+            other: words.rating.failed,
+          },
+          words,
+        ),
       });
     }
   };
@@ -150,10 +161,14 @@ function Entry({
         entry,
         version,
         saving: false,
-        error: errorMessage(error, {
-          tooMany: 'Too many requests.',
-          other: 'Your list couldn’t be changed. Try again.',
-        }),
+        error: errorMessage(
+          error,
+          {
+            tooMany: entry_.tooMany,
+            other: entry_.changeFailed,
+          },
+          words,
+        ),
         removed: saved.removed,
       });
     }
@@ -172,10 +187,14 @@ function Entry({
         version,
         saving: false,
         removed,
-        error: errorMessage(error, {
-          tooMany: 'Too many requests.',
-          other: 'It couldn’t be put back. Try again.',
-        }),
+        error: errorMessage(
+          error,
+          {
+            tooMany: entry_.tooMany,
+            other: entry_.undoFailed,
+          },
+          words,
+        ),
       });
       return;
     }
@@ -197,7 +216,7 @@ function Entry({
             entry: next,
             version,
             saving: false,
-            error: 'Its rating couldn’t be put back.',
+            error: entry_.ratingNotBack,
           });
           if (hasPage) onPageChanged();
           return;
@@ -214,11 +233,15 @@ function Entry({
         removed: now === null ? removed : undefined,
         error:
           now === null
-            ? errorMessage(error, {
-                tooMany: 'Too many requests.',
-                other: 'It couldn’t be put back. Try again.',
-              })
-            : 'Its status, dates and notes couldn’t be put back.',
+            ? errorMessage(
+                error,
+                {
+                  tooMany: entry_.tooMany,
+                  other: entry_.undoFailed,
+                },
+                words,
+              )
+            : entry_.detailsNotBack,
       });
     }
     if (hasPage) onPageChanged();

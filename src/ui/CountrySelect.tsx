@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { countryName } from '../lib/country';
 import styles from './CountrySelect.module.css';
+import { useWords } from '../lib/words/context';
 
 interface Props {
   country: string;
@@ -24,10 +25,11 @@ export function CountrySelect({
   compact = false,
   busy = false,
 }: Props) {
+  const { language, watch } = useWords();
   const id = useId();
   const options = [...new Set([...countries, country])]
-    .map((code) => ({ code, name: countryName(code) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    .map((code) => ({ code, name: countryName(code, language) }))
+    .sort((a, b) => a.name.localeCompare(b.name, language));
   const select = (
     <select
       id={id}
@@ -44,7 +46,7 @@ export function CountrySelect({
   );
   const label = (
     <label htmlFor={id} className="visually-hidden">
-      Country
+      {watch.country}
     </label>
   );
   if (!compact) {

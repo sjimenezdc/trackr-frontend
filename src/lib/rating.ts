@@ -1,3 +1,5 @@
+import { en, type Words } from './words/index';
+
 /**
  * Ratings are saved from 1 to 10 and shown as five stars with halves (ratings.md D1): 9 is four
  * and a half stars.
@@ -24,7 +26,16 @@ export function starFill(value: number | null, star: number): 'full' | 'half' | 
   return 'empty';
 }
 
-/** "4,5 stars", "1 star", "0,5 stars": what a screen reader says for the stars. */
-export function starsWords(value: number): string {
-  return `${ratingNumber(value)} ${value === 2 ? 'star' : 'stars'}`;
+/**
+ * "4,5 stars", "1 star", "0,5 stars": what a screen reader says for the stars, in `words` (English
+ * when not given: callers in areas not yet in the words' language).
+ */
+export function starsWords(value: number, words: Words = en): string {
+  return `${ratingNumber(value)} ${starWord(value, words)}`;
+}
+
+/** "star" or "stars", for this rating, in `words`. */
+export function starWord(value: number, words: Words = en): string {
+  const { star } = words.rating;
+  return new Intl.PluralRules(words.language).select(value / 2) === 'one' ? star.one : star.other;
 }

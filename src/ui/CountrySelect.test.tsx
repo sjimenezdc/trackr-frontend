@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CountrySelect } from './CountrySelect';
+import { WordsContext } from '../lib/words/context';
+import { es } from '../lib/words/es';
 
 describe('CountrySelect', () => {
   describe('CountrySelect', () => {
@@ -48,6 +50,26 @@ describe('CountrySelect', () => {
           'United States',
         );
         expect(container.textContent).toBe('CountrySpainUnited States');
+      });
+    });
+  });
+
+  describe('CountrySelect in Spanish', () => {
+    describe('when it is shown', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <CountrySelect country="US" countries={['DE', 'GB']} onChange={() => {}} compact />
+          </WordsContext>,
+        );
+      });
+
+      it('should name and sort the countries in Spanish', () => {
+        expect(
+          within(screen.getByRole('combobox', { name: 'País' }))
+            .getAllByRole('option')
+            .map((option) => option.textContent),
+        ).toEqual(['Alemania', 'Estados Unidos', 'Reino Unido']);
       });
     });
   });

@@ -1,7 +1,8 @@
 import type { MediaType, Rating, RatingPart } from '../../api/types';
-import { ratingNumber } from '../../lib/rating';
+import { ratingNumber, starWord } from '../../lib/rating';
+import { useWords } from '../../lib/words/context';
 import styles from './RatingParts.module.css';
-import { PARTS_OF, partName } from './ratingParts';
+import { PARTS_OF } from './ratingParts';
 import { RatingStars } from './RatingStars';
 
 interface Props {
@@ -15,12 +16,14 @@ interface Props {
 
 /** A star rating for each part of the kind (D5), once there is an overall one. */
 export function RatingParts({ id, mediaType, rating, busy, onRatePart }: Props) {
+  const words = useWords();
+  const { rating: say } = words;
   return (
     <div id={id} className={styles.parts}>
-      {rating === null && <p className={styles.note}>Rate it overall first.</p>}
+      {rating === null && <p className={styles.note}>{say.overallFirst}</p>}
       {PARTS_OF[mediaType].map((part) => {
         const value = rating?.parts[part] ?? null;
-        const name = partName(part);
+        const name = say.parts[part];
         return (
           <div key={part} className={styles.part} role="group" aria-label={name}>
             <span className={styles.name} aria-hidden="true">
@@ -28,7 +31,7 @@ export function RatingParts({ id, mediaType, rating, busy, onRatePart }: Props) 
             </span>
             <RatingStars
               value={value}
-              part={part}
+              part={name.toLowerCase()}
               busy={busy}
               off={rating === null}
               onRate={(next) => onRatePart(part, next)}
@@ -37,12 +40,12 @@ export function RatingParts({ id, mediaType, rating, busy, onRatePart }: Props) 
               {value === null ? (
                 <>
                   <span aria-hidden="true">–</span>
-                  <span className="visually-hidden">Not rated</span>
+                  <span className="visually-hidden">{say.partNotRated}</span>
                 </>
               ) : (
                 <>
                   {ratingNumber(value)}
-                  <span className="visually-hidden"> {value === 2 ? 'star' : 'stars'}</span>
+                  <span className="visually-hidden"> {starWord(value, words)}</span>
                 </>
               )}
             </span>

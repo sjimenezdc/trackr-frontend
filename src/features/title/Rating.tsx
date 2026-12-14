@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { MediaType, Rating as RatingValue, RatingPart } from '../../api/types';
-import { ratingNumber } from '../../lib/rating';
+import { ratingNumber, starWord } from '../../lib/rating';
+import { useWords } from '../../lib/words/context';
 import panel from '../../ui/panel.module.css';
 import styles from './Rating.module.css';
 import { RatingParts } from './RatingParts';
@@ -52,16 +53,18 @@ export function Rating({
   onRatePart,
   onClear,
 }: Props) {
+  const words = useWords();
+  const { rating: say } = words;
   const id = useId();
   const [open, setOpen] = useState(false);
   const value = rating?.value ?? null;
   const parts = rating?.parts ?? {};
-  const label = prompt ? 'How was it?' : 'Your rating';
+  const label = prompt ? say.howWasIt : say.yours;
   const toggleName = open
-    ? 'Close the parts'
+    ? say.closeParts
     : ratedParts(mediaType, parts).length > 0
-      ? 'Edit the parts'
-      : 'Rate the parts';
+      ? say.editParts
+      : say.rateParts;
   return (
     <section
       className={`${panel.panel} ${styles.rating}`}
@@ -76,11 +79,11 @@ export function Rating({
         <RatingStars value={value} busy={saving} onRate={onRate} />
         <span className={styles.value}>
           {value === null ? (
-            <span className={styles.caption}>not rated</span>
+            <span className={styles.caption}>{say.notRated}</span>
           ) : (
             <span className={styles.number}>
               {ratingNumber(value)}
-              <span className="visually-hidden"> {value === 2 ? 'star' : 'stars'}</span>
+              <span className="visually-hidden"> {starWord(value, words)}</span>
             </span>
           )}
         </span>
@@ -110,19 +113,19 @@ export function Rating({
                 type="button"
                 className={styles.clear}
                 aria-disabled={saving || undefined}
-                aria-label="Clear your rating"
+                aria-label={say.clearLabel}
                 onClick={() => {
                   if (!saving) onClear();
                 }}
               >
-                Clear
+                {say.clear}
               </button>
             </div>
           )}
         </div>
       )}
       <p role="status" className={saving ? styles.saving : styles.message}>
-        {saving ? 'Saving…' : error}
+        {saving ? words.title.saving : error}
       </p>
     </section>
   );

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { WatchOptions as Options, WatchService } from '../../api/types';
 import { countryName } from '../../lib/country';
 import { arrangeServices } from '../../lib/myServices';
+import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
 import { CountrySelect } from '../../ui/CountrySelect';
 import { Skeleton } from '../../ui/Skeleton';
@@ -42,6 +43,7 @@ const JUSTWATCH = 'https://www.justwatch.com';
  * title's own page on it when known, else to TMDB's page for the country, which links on to it.
  */
 export function WatchOptions(props: WatchOptionsState) {
+  const { errors } = useWords();
   if (props.state === 'loading') {
     return <Skeleton className={styles.skeleton} />;
   }
@@ -52,7 +54,7 @@ export function WatchOptions(props: WatchOptionsState) {
           {props.message}
         </p>
         <button type="button" className={styles.quiet} onClick={props.onRetry}>
-          Try again
+          {errors.retry}
         </button>
       </div>
     );
@@ -67,6 +69,7 @@ function Ready({
   updating = false,
   problem,
 }: Extract<WatchOptionsState, { state: 'ready' }>) {
+  const words = useWords();
   const id = useId();
   const country = (
     <CountrySelect
@@ -81,10 +84,10 @@ function Ready({
   return (
     <section className={styles.watch} aria-labelledby={id} aria-busy={updating}>
       <h2 id={id} className="visually-hidden">
-        Where to watch
+        {words.watch.title}
       </h2>
       <p className="visually-hidden" role="status">
-        {updating ? `Loading ${countryName(choice.country)}…` : ''}
+        {updating ? words.watch.loading(countryName(choice.country, words.language)) : ''}
       </p>
       <Offers
         id={id}
@@ -95,9 +98,9 @@ function Ready({
         country={country}
       />
       <p className={styles.credit}>
-        Availability from{' '}
+        {words.watch.credit}{' '}
         <a href={JUSTWATCH} target="_blank" rel="noopener">
-          JustWatch <span className="visually-hidden">(opens in a new tab)</span>
+          JustWatch <span className="visually-hidden">{words.watch.newTab}</span>
         </a>
       </p>
     </section>
@@ -125,6 +128,8 @@ function Offers({
   problem: Problem | undefined;
   country: ReactNode;
 }) {
+  const words = useWords();
+  const { watch } = words;
   const [open, setOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const { link } = options;
@@ -172,7 +177,7 @@ function Offers({
                 {problem.message}
               </p>
               <button type="button" className={styles.quiet} onClick={problem.onRetry}>
-                Try again
+                {words.errors.retry}
               </button>
             </>
           ) : main ? (
@@ -183,15 +188,15 @@ function Offers({
               rel="noopener"
             >
               <Logo service={main.service} />
-              <span className={styles.name}>Watch on {main.service.name}</span>
+              <span className={styles.name}>{watch.watchOn(main.service.name)}</span>
               <NewTab />
             </a>
           ) : (
             <>
-              <p className={styles.none}>Not streaming right now.</p>
+              <p className={styles.none}>{watch.notStreaming}</p>
               {rentOrBuy && (
                 <a className={styles.quiet} href={rentOrBuy} target="_blank" rel="noopener">
-                  Rent or buy
+                  {watch.rentOrBuy}
                   <NewTab />
                 </a>
               )}
@@ -206,7 +211,7 @@ function Offers({
               aria-controls={listId}
               onClick={() => setOpen(!open)}
             >
-              +{count} <span className="visually-hidden">more ways to watch</span>
+              +{count} <span className="visually-hidden">{watch.moreWays}</span>
             </button>
           )}
         </div>
@@ -220,11 +225,15 @@ function Offers({
           hidden={!open}
           inert={updating}
         >
-          <Services id={`${id}-yours`} label="Also yours" services={yours} />
-          <Services id={`${id}-others`} label={othersLabel} services={others} />
+          <Services id={`${id}-yours`} label={watch.alsoYours} services={yours} />
+          <Services
+            id={`${id}-others`}
+            label={othersLabel === 'Elsewhere' ? watch.elsewhere : watch.alsoOn}
+            services={others}
+          />
           {main && rentOrBuy && (
             <a className={styles.row} href={rentOrBuy} target="_blank" rel="noopener">
-              <span className={styles.rowName}>Rent or buy</span>
+              <span className={styles.rowName}>{watch.rentOrBuy}</span>
               <NewTab />
             </a>
           )}
@@ -272,10 +281,10 @@ function Logo({ service }: { service: WatchService }) {
 }
 
 function NewTab() {
+  const { watch } = useWords();
   return (
     <>
-      <span aria-hidden="true"> ↗</span>{' '}
-      <span className="visually-hidden">(opens in a new tab)</span>
+      <span aria-hidden="true"> ↗</span> <span className="visually-hidden">{watch.newTab}</span>
     </>
   );
 }

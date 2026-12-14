@@ -1,4 +1,5 @@
 import { afterTap, ratingNumber, starFill, starsWords } from './rating';
+import { es } from './words/es';
 
 describe('rating', () => {
   describe('ratingNumber', () => {
@@ -23,6 +24,18 @@ describe('rating', () => {
     ])('when the rating is %i', (value, expected) => {
       it(`should be "${expected}"`, () => {
         expect(starsWords(value)).toBe(expected);
+      });
+    });
+  });
+
+  describe('starsWords in Spanish', () => {
+    describe.each([
+      [1, '0,5 estrellas'],
+      [2, '1 estrella'],
+      [9, '4,5 estrellas'],
+    ])('when the rating is %i', (value, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(starsWords(value, es)).toBe(expected);
       });
     });
   });
