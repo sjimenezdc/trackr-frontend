@@ -153,7 +153,7 @@ export const es: Words = {
     myServices: 'Mis servicios',
     signOut: 'Cerrar sesión',
     signingOut: 'Cerrando sesión…',
-    languages: 'Idioma de los títulos',
+    languages: 'Idioma',
     changingLanguage: 'Cambiando el idioma…',
     languageTooMany: 'Demasiados cambios a la vez.',
     languageFailed: 'No se pudo cambiar el idioma. Inténtalo de nuevo.',

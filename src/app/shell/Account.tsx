@@ -45,12 +45,17 @@ function SignIn({ flow }: { flow: SignInFlow }) {
   const status = useSyncExternalStore(flow.subscribe, flow.status);
   const dark = useTheme(themeStore) === 'dark';
   const button = useRef<HTMLDivElement>(null);
-  const { account } = useWords();
+  const words = useWords();
+  const { account } = words;
 
   const open = async () => {
     if (!(await flow.open()) || !button.current) return;
     button.current.replaceChildren();
-    flow.renderButton(button.current, { theme: dark ? 'filled_black' : 'outline' });
+    flow.renderButton(button.current, {
+      theme: dark ? 'filled_black' : 'outline',
+      // "Iniciar sesión con Google" when the website is in Spanish (W-D10).
+      locale: words.language,
+    });
   };
 
   return (

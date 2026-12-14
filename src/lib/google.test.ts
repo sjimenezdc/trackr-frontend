@@ -298,6 +298,15 @@ describe('google', () => {
           theme: 'filled_black',
         });
       });
+
+      it("should draw it in the language it's given", () => {
+        signIn.renderButton(parent, { locale: 'es' });
+
+        expect(id.renderButton).toHaveBeenCalledWith(
+          parent,
+          expect.objectContaining({ locale: 'es' }),
+        );
+      });
     });
   });
 

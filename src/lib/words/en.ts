@@ -168,7 +168,8 @@ export const en = {
     myServices: 'My services',
     signOut: 'Sign out',
     signingOut: 'Signing out…',
-    languages: 'Language of titles',
+    // It changes both the website's words and the titles' (website-language.md W7).
+    languages: 'Language',
     changingLanguage: 'Changing the language…',
     languageTooMany: 'Too many changes at once.',
     languageFailed: 'The language couldn’t be changed. Try again.',

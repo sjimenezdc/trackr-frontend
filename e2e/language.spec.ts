@@ -6,9 +6,7 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const openMenu = (page: Page) =>
   page.getByRole('button', { name: /^(Account of|Cuenta de)/ }).click();
 const choice = (page: Page, name: string) =>
-  page
-    .getByRole('group', { name: /^(Language of titles|Idioma de los títulos)$/ })
-    .getByRole('radio', { name });
+  page.getByRole('group', { name: /^(Language|Idioma)$/ }).getByRole('radio', { name });
 const tabs = (page: Page) => page.getByRole('navigation').first().getByRole('link');
 
 test.describe('Language of titles', () => {
@@ -49,6 +47,20 @@ test.describe('Language of titles', () => {
 
       await expect(heading(page)).toHaveText(BOOK.name);
       await expect(heading(page)).toHaveAttribute('lang', 'en-US');
+    });
+
+    test('should change the words and the title together, and back', async ({ page }) => {
+      await choice(page, 'Español').click();
+
+      await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+      await expect(page.getByRole('group', { name: 'Idioma' })).toBeVisible();
+
+      await choice(page, 'English').click();
+
+      await expect(heading(page)).toHaveText(BOOK.name);
+      await expect(tabs(page)).toHaveText(['Home', 'Feed', 'Library', 'Discover']);
+      await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
     });
 
     test('should ask in the account’s language, whatever the browser’s', async ({ page, api }) => {

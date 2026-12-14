@@ -14,6 +14,8 @@ export interface ButtonOptions {
   theme?: 'outline' | 'filled_blue' | 'filled_black';
   size?: 'large' | 'medium' | 'small';
   width?: number;
+  /** The language of its words, as `es`: Google's own otherwise. */
+  locale?: string;
 }
 
 export interface GoogleSignIn {

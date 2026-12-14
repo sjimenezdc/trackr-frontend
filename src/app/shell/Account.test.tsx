@@ -85,6 +85,20 @@ describe('Account', () => {
       });
     });
 
+    describe('when the website is in Spanish and the panel opens', () => {
+      beforeEach(async () => {
+        show(es);
+        await openPanel();
+      });
+
+      it("should ask for Google's button in Spanish", () => {
+        expect(flow.renderButton).toHaveBeenCalledWith(
+          expect.any(HTMLDivElement),
+          expect.objectContaining({ locale: 'es' }),
+        );
+      });
+    });
+
     describe('when the website is in Spanish and signing in failed', () => {
       beforeEach(() => {
         show(es);
@@ -110,9 +124,7 @@ describe('Account', () => {
         expect(
           screen.getByRole('link', { name: 'Mis servicios', hidden: true }),
         ).toBeInTheDocument();
-        expect(
-          screen.getByRole('group', { name: 'Idioma de los títulos', hidden: true }),
-        ).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Idioma', hidden: true })).toBeInTheDocument();
         expect(
           screen.getByRole('button', { name: 'Cerrar sesión', hidden: true }),
         ).toBeInTheDocument();
@@ -176,7 +188,10 @@ describe('Account', () => {
         expect(flow.open).toHaveBeenCalledTimes(1);
         expect(flow.renderButton).toHaveBeenCalledWith(
           expect.any(HTMLDivElement),
-          expect.objectContaining({ theme: expect.stringMatching(/^(outline|filled_black)$/) }),
+          expect.objectContaining({
+            theme: expect.stringMatching(/^(outline|filled_black)$/),
+            locale: 'en',
+          }),
         );
       });
 
@@ -284,9 +299,7 @@ describe('Account', () => {
       });
 
       it('should offer no choice of language', () => {
-        expect(
-          screen.queryByRole('group', { name: 'Language of titles', hidden: true }),
-        ).toBeNull();
+        expect(screen.queryByRole('group', { name: 'Language', hidden: true })).toBeNull();
       });
     });
 
@@ -342,9 +355,7 @@ describe('Account', () => {
       });
 
       it('should say so, and not change it twice', () => {
-        expect(
-          screen.getByRole('group', { name: 'Language of titles', hidden: true }),
-        ).toBeDisabled();
+        expect(screen.getByRole('group', { name: 'Language', hidden: true })).toBeDisabled();
         expect(screen.getByText('Changing the language…')).toBeInTheDocument();
       });
     });
@@ -365,9 +376,7 @@ describe('Account', () => {
           screen.getByText('The language couldn’t be changed. Try again.'),
         ).toBeInTheDocument();
         expect(screen.getByRole('radio', { name: 'English', hidden: true })).toBeChecked();
-        expect(
-          screen.getByRole('group', { name: 'Language of titles', hidden: true }),
-        ).toBeEnabled();
+        expect(screen.getByRole('group', { name: 'Language', hidden: true })).toBeEnabled();
       });
     });
 
