@@ -94,14 +94,14 @@ frontend/
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, SearchLink, TypeFilter, SearchResults, RecentSearches
-   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Seasons, ListStatus (the tracking bar), ReadingPage
+   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Seasons, ListStatus (the tracking bar), ReadingPage, Rating, RatingStars, RatingParts (the stars under the bar)
    │  ├─ continue/  ContinueSection, ContinueCard
    │  ├─ library/   LibraryCard, LibraryGrid, LibraryShelves
    │  └─ feed/      FeedPreview, feed.mock.ts
    ├─ ui/         PageTitle, Poster, Badge, Section, EmptyState, ErrorState, Skeleton, icons/; button, panel, row (CSS)
-   ├─ api/        client, catalog, entries, progress, session, errorMessage, types, generated/ (git-ignored)
+   ├─ api/        client, catalog, entries, progress, ratings, session, errorMessage, types, generated/ (git-ignored)
    ├─ lib/        useAsync, useDebounced, useTabTitle, cache, theme, session, sessionContext, google,
-   │              recentSearches, highlight, mediaType, entryStatus, format
+   │              recentSearches, highlight, mediaType, entryStatus, format, rating
    └─ styles/     tokens.css, base.css
 ```
 
@@ -116,7 +116,7 @@ the app fills with its store.
 | :--- | :--- | :--- | :--- |
 | `/` | Home: a link to search, Continue, Feed preview | Home | Signed in: `GET /v1/me/continue` |
 | `/search?q=&type=` | Search: box, type, results or recent searches. Back button | Home | `GET /v1/search` |
-| `/title/:titleId` | Title detail. Back button. Signed in: where it is on your list, and episode checks | none | `GET /v1/titles/{titleId}`; signed in: `/v1/me/entries/{titleId}`, `/v1/me/progress/{titleId}` |
+| `/title/:titleId` | Title detail. Back button. Signed in: where it is on your list, your rating, and episode checks | none | `GET /v1/titles/{titleId}`; signed in: `/v1/me/entries/{titleId}`, `/v1/me/progress/{titleId}`; `PUT`/`DELETE /v1/me/ratings/{titleId}` |
 | `/feed` | Empty state | Feed | none |
 | `/library?status=` | Your list as a shelf per status, with a bar that jumps to them; with a status, all of it as a grid, with "Load more". Signed out: an invitation to sign in | Library | Signed in: `GET /v1/me/entries`, once per status (`limit=20`) for the shelves, by activity (`sort=activity`) except Planned |
 | `/discover` | Empty state | Discover | none |
@@ -212,7 +212,8 @@ Signed out, the website works for everything public. Signing in adds what is you
 | Notifications, profile sheet | Not rendered | Not rendered |
 | Track, wishlist | Not rendered | A title's tracking bar: one-tap add buttons, or the status pill (with "Remove from library", which can be undone), progress and the next action |
 | Episode checks | Not rendered | A check per aired episode, and per season |
-| Progress slider, notes, my rating, Resume | Not rendered | Not rendered |
+| My rating | Not rendered | Once finished (Completed or Repeating): five stars with halves under the tracking bar and the rating ("4,5"), "How was it?" when just completed here, ⋯ for stars for each part of the kind; "★ 4,5" on Library covers |
+| Progress slider, notes, Resume | Not rendered | Not rendered |
 | "Search titles, authors, directors…" | "Search titles…": the backend searches names only | Same |
 | Light and dark theme | Kept | Kept |
 
@@ -297,6 +298,6 @@ Tests follow `../trackr_testing_conventions.md`, with `vi` in place of `jest`.
 
 ## 13. Later
 
-Feed, discover, profile, ratings and notes, progress of books and manga. Server rendering only
+Feed, discover, profile, notes, progress of books and manga. Sorting the Library by rating. Server rendering only
 if public title pages must be indexed. If a phone app follows, move the generated API client to a
 shared package; components will not be shared.

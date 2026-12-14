@@ -58,8 +58,20 @@ anime, each with "Already finished? Mark as finished" under the bar, and "Mark a
 for a film. On your list, the bar shows the status as a pill (choose another, or "Remove from library"), how
 far you are ("3 / 62" episodes, "p. 120 / 640"), and the next thing to do: "✓ E4" marks the next episode of a
 series, + opens a book's page field, "Start" or "Resume" puts a planned or paused series in progress. Removing
-can be undone while you stay on the page: Undo puts back the status, the dates, the notes and a
+can be undone while you stay on the page: Undo puts back the status, the dates, the notes, the rating and a
 book's page. Watched episodes are never removed.
+
+Under the bar, a title you have finished (Completed or Repeating) can be rated in five stars, with halves: a
+star gives that many, and tapping the last full star again takes its half (saved as 1 to 10). Until then
+there are no stars; a rating kept from an earlier finish stays on its Library cover and shows here again once
+the title is finished. Closed, the panel is one line: the stars, the rating ("4,5", always with a comma) and ⋯ (on the
+narrowest screens the number goes and the half star shows it). When you complete a title on its page (the
+status, the last episode or page, or "Mark as watched"), it asks "How was it?" once, over the stars. ⋯ opens
+stars for each part that fits the kind: a film's story, acting, visuals and music; a series' story,
+characters, pacing and ending; an anime's story, characters, visuals, pacing and ending; a book's writing,
+characters, story, pacing and ending; a manga's art, story, characters, pacing and ending. Parts need the
+overall rating first, and the overall rating stays what you gave: no average of the parts is shown. Under
+them, "Clear" removes the rating.
 
 A book's header adds the typical number of pages across its editions ("1876 · Leo Tolstoy · 660 pages") and,
 for a book in a series, a line under the name: "Book 1 of the Dune series", or "Part of the Dune series"
@@ -80,8 +92,8 @@ watched first, each a button that adds it to yours or takes it away; the first 2
 to watch then starts with the first of yours that has the title, then "Also yours", then "Elsewhere".
 
 The Library (`/library`) shows your list as a shelf per status: In progress, Planned and Completed scroll
-sideways as covers (a book shows its page, a completed title a ✓), then Paused, Dropped and Repeating share
-one list, each saying its status. A series shows its next episode ("Next: S1 · E4") and how much is watched. A bar of statuses with
+sideways as covers (a book shows its page, a completed title a ✓, a rated one its stars: "★ 4,5"), then
+Paused, Dropped and Repeating share one list, each saying its status and rating ("Paused · ★ 3"). A series shows its next episode ("Next: S1 · E4") and how much is watched. A bar of statuses with
 their counts jumps to them; each shelf holds 20 titles ("20+" when there are more), the most recently active
 first (Planned: the most recently added), and "See all" opens that status alone (`/library?status=completed`)
 in the same order, as a grid, with "Load more".

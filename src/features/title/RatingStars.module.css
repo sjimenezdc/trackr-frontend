@@ -1,0 +1,48 @@
+/* As in design v3: five 44 px targets (ratings.md D11). */
+.stars {
+  display: flex;
+}
+
+.star {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--track);
+  cursor: pointer;
+}
+
+.star[data-fill='full'] {
+  color: var(--star);
+}
+
+.star svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.star[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.star[data-off] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* A part's stars: smaller to the eye, the same 44 px to tap. */
+
+.stars[data-size='small'] svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@media (hover: hover) {
+  .star:not([aria-disabled='true']):hover svg {
+    transform: scale(1.1);
+  }
+}

@@ -17,6 +17,9 @@ export type PageSelection = components['schemas']['PageSelection'];
 export type EntryStatus = components['schemas']['EntryStatus'];
 export type LibraryItem = components['schemas']['LibraryItem'];
 export type LibraryPage = components['schemas']['LibraryPage'];
+export type Rating = NonNullable<components['schemas']['Rating']>;
+export type RatingInput = components['schemas']['RatingInput'];
+export type RatingPart = keyof components['schemas']['RatingParts'];
 export type EntrySort = NonNullable<
   NonNullable<operations['listLibraryEntries']['parameters']['query']>['sort']
 >;

@@ -8,13 +8,15 @@ interface Props {
   id: string;
   name: string;
   coverUrl: string | null;
+  /** Something is shown over its top-left corner (a rating): without a cover, the name starts below it. */
+  badged?: boolean;
 }
 
 /**
  * A title's cover, or its name on a gradient if there is none or it can't be loaded. Decorative:
  * the name must also be written beside it.
  */
-export function Poster({ id, name, coverUrl }: Props) {
+export function Poster({ id, name, coverUrl, badged = false }: Props) {
   // Remembers which cover failed, so a new one gets its chance.
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
@@ -23,6 +25,7 @@ export function Poster({ id, name, coverUrl }: Props) {
       <div
         className={styles.poster}
         data-gradient={gradientOf(id)}
+        data-badged={badged || undefined}
         aria-hidden="true"
         data-testid="poster-fallback"
       >

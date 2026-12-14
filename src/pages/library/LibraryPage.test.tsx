@@ -32,6 +32,7 @@ describe('LibraryPage', () => {
       updatedAt: '2026-12-01T00:00:00.000Z',
       currentPage: null,
       pageTotal: null,
+      rating: null,
     },
     title: {
       id: `t${index}`,
@@ -246,6 +247,49 @@ describe('LibraryPage', () => {
 
       it('should not offer more', () => {
         expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+      });
+    });
+
+    describe('when some titles are rated', () => {
+      const rated = (index: number, status: LibraryItem['entry']['status'], value: number) => {
+        const one = item(index, status);
+        return { ...one, entry: { ...one.entry, rating: { value, parts: { story: 4 } } } };
+      };
+
+      beforeEach(async () => {
+        pages = shelves([
+          rated(1, 'in_progress', 9),
+          item(2, 'completed'),
+          rated(3, 'paused', 6),
+          item(4, 'dropped'),
+        ]);
+        open();
+        await screen.findAllByRole('heading', { level: 2 });
+      });
+
+      it("should show a rated title's stars on its cover, read once after its name", () => {
+        const card = within(shelf('In progress')).getByRole('link', {
+          name: 'Title 1 4,5 stars Film · 2001',
+        });
+
+        expect(card).toHaveTextContent('★ 4,5');
+      });
+
+      it('should show nothing on an unrated cover', () => {
+        expect(
+          within(shelf('Completed')).getByRole('link', { name: 'Title 2 Series · 2002' }),
+        ).not.toHaveTextContent('★');
+      });
+
+      it('should add the stars after the status in the other list, only when rated', () => {
+        expect(
+          within(shelf('Paused and dropped')).getByRole('link', {
+            name: 'Title 3 Paused · 3 stars',
+          }),
+        ).toHaveTextContent('Paused · ★ 3');
+        expect(
+          within(shelf('Paused and dropped')).getByRole('link', { name: 'Title 4 Dropped' }),
+        ).toBeVisible();
       });
     });
 

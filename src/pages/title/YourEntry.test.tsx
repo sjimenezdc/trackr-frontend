@@ -24,7 +24,10 @@ describe('YourEntry', () => {
     updatedAt: '2026-01-02T00:00:00.000Z',
     currentPage: null,
     pageTotal: null,
+    rating: null,
   };
+  /** Only a finished title can be rated (rating-when-finished.md F1). */
+  const finished: LibraryEntry = { ...saved, status: 'completed' };
   /** Who Trackr says is signed in. */
   const person = (id = '1') => ({ id, name: 'Ana', picture: null, language: 'en-US' });
   const json = (body: unknown, status = 200) =>
@@ -34,11 +37,17 @@ describe('YourEntry', () => {
     });
   const select = () => screen.getByRole('combobox', { name: 'Status' });
   const notOnList = () => screen.getByRole('region', { name: 'Not in your library yet' });
-  /** What the tracking bar says. */
+  /** What the tracking bar says, apart from the rating's own message. */
   const barStatus = () =>
     within(screen.getByRole('region', { name: 'In your library' })).getByRole('status');
   const calls = (method: string) =>
     fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
+  const rating = (name: string) => screen.getByRole('region', { name });
+  const page = (version: number) => (
+    <SessionContext value={{ store: session, signInOffered: true }}>
+      <YourEntry titleId="bb" mediaType="tv" version={version} onPageChanged={onPageChanged} />
+    </SessionContext>
+  );
   const show = (signedIn = true, mediaType: MediaType = 'tv') => {
     if (signedIn) session.signIn(person());
     render(
@@ -117,6 +126,10 @@ describe('YourEntry', () => {
       it('should say so, with the buttons of its media type', () => {
         expect(notOnList()).toBeVisible();
         expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
+      });
+
+      it('should offer no stars', () => {
+        expect(screen.queryByRole('button', { name: 'Rate 1 star' })).toBeNull();
       });
     });
 
@@ -536,6 +549,263 @@ describe('YourEntry', () => {
           expect(select()).toHaveDisplayValue('Dropped');
           expect(barStatus()).toBeEmptyDOMElement();
         });
+      });
+    });
+
+    describe.each(['planned', 'in_progress', 'paused', 'dropped'] as const)(
+      'when the title is on the list and %s',
+      (status) => {
+        beforeEach(async () => {
+          answers.GET = [json({ entry: { ...saved, status } })];
+          show();
+          await screen.findByRole('combobox');
+        });
+
+        it('should offer no stars: only a finished title can be rated', () => {
+          expect(screen.queryByRole('region', { name: 'Your rating' })).toBeNull();
+          expect(screen.queryByRole('button', { name: /^Rate \d/ })).toBeNull();
+        });
+      },
+    );
+
+    describe('when the title is being repeated', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: { ...saved, status: 'repeating' } })];
+        show();
+        await screen.findByRole('combobox');
+      });
+
+      it('should offer five stars, with nothing to clear', () => {
+        expect(
+          within(rating('Your rating')).getAllByRole('button', { name: /^Rate \d/ }),
+        ).toHaveLength(5);
+        expect(screen.queryByRole('button', { name: 'Clear your rating' })).toBeNull();
+      });
+    });
+
+    describe('when a rated title is back in progress', () => {
+      beforeEach(async () => {
+        answers.GET = [
+          json({ entry: { ...saved, status: 'in_progress', rating: { value: 9, parts: {} } } }),
+        ];
+        answers.PUT = [json({ ...saved, status: 'completed', rating: { value: 9, parts: {} } })];
+        show();
+        await screen.findByRole('combobox');
+      });
+
+      it('should keep its rating out of sight', () => {
+        expect(screen.queryByRole('region', { name: 'Your rating' })).toBeNull();
+      });
+
+      describe('when it is completed again', () => {
+        beforeEach(async () => {
+          await user.selectOptions(select(), 'Completed');
+        });
+
+        it('should show the rating it kept', () => {
+          expect(rating('How was it?')).toHaveTextContent('4,5 stars');
+        });
+      });
+    });
+
+    describe('when 4 stars are pressed', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: finished })];
+        answers.PUT = [];
+        show();
+        await screen.findByRole('combobox');
+        await user.click(screen.getByRole('button', { name: 'Rate 4 stars' }));
+      });
+
+      it('should save 8, keeping no parts', () => {
+        const [url, init] = calls('PUT')[0]!;
+
+        expect([url, JSON.parse(String(init?.body))]).toEqual([
+          '/v1/me/ratings/bb',
+          { value: 8, parts: {} },
+        ]);
+      });
+
+      it('should show the new rating while it saves, and say so', () => {
+        expect(rating('Your rating')).toHaveTextContent('4 stars');
+        expect(within(rating('Your rating')).getByRole('status')).toHaveTextContent('Saving…');
+      });
+    });
+
+    describe('when a rating is saved', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: finished })];
+        answers.PUT = [json({ ...finished, rating: { value: 7, parts: {} } })];
+        show();
+        await screen.findByRole('combobox');
+        await user.click(screen.getByRole('button', { name: 'Rate 4 stars' }));
+        await screen.findByText('3,5');
+      });
+
+      it('should show what was saved', () => {
+        expect(rating('Your rating')).toHaveTextContent('3,5 stars');
+        expect(within(rating('Your rating')).getByRole('status')).toBeEmptyDOMElement();
+      });
+
+      describe('when it is cleared', () => {
+        beforeEach(async () => {
+          answers.DELETE = [new Response(null, { status: 204 })];
+          await user.click(screen.getByRole('button', { name: 'Rate the parts' }));
+          await user.click(screen.getByRole('button', { name: 'Clear your rating' }));
+          await screen.findByText('not rated');
+        });
+
+        it('should remove it', () => {
+          expect(calls('DELETE')[0]![0]).toBe('/v1/me/ratings/bb');
+          expect(rating('Your rating')).not.toHaveTextContent(/stars?$/);
+        });
+      });
+    });
+
+    describe('when saving a rating fails', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: finished })];
+        answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
+        show();
+        await screen.findByRole('combobox');
+        await user.click(screen.getByRole('button', { name: 'Rate 5 stars' }));
+        await screen.findByText('Your rating couldn’t be saved.');
+      });
+
+      it('should go back to the saved rating, and say why', () => {
+        expect(rating('Your rating')).not.toHaveTextContent('5 stars');
+        expect(screen.queryByRole('button', { name: 'Clear your rating' })).toBeNull();
+      });
+    });
+
+    describe('when the title is completed with the status', () => {
+      beforeEach(async () => {
+        answers.PUT = [
+          json({ ...saved, status: 'completed' }),
+          json({ ...saved, status: 'completed', rating: { value: 10, parts: {} } }),
+        ];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Completed');
+      });
+
+      it('should ask how it was', () => {
+        expect(rating('How was it?')).toBeVisible();
+      });
+
+      describe('when it is rated', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'Rate 5 stars' }));
+          await screen.findByRole('region', { name: 'Your rating' });
+        });
+
+        it('should ask no more', () => {
+          expect(screen.queryByRole('region', { name: 'How was it?' })).toBeNull();
+        });
+      });
+    });
+
+    describe('when the last episode completes it, and it is loaded again', () => {
+      beforeEach(async () => {
+        answers.GET!.push(json({ entry: { ...saved, status: 'completed' } }));
+        const { rerender } = render(page(0));
+        session.signIn(person());
+        rerender(page(0));
+        await screen.findByRole('combobox');
+        rerender(page(1));
+        await screen.findByRole('region', { name: 'How was it?' });
+      });
+
+      it('should ask how it was', () => {
+        expect(rating('How was it?')).toBeVisible();
+      });
+    });
+
+    describe('when the title was completed already', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: { ...saved, status: 'completed' } })];
+        show();
+        await screen.findByRole('combobox');
+      });
+
+      it('should show the rating, without asking', () => {
+        expect(rating('Your rating')).toBeVisible();
+        expect(screen.queryByRole('region', { name: 'How was it?' })).toBeNull();
+      });
+    });
+
+    describe('when a part is rated', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: { ...finished, rating: { value: 8, parts: { story: 6 } } } })];
+        answers.PUT = [];
+        show();
+        await user.click(await screen.findByRole('button', { name: 'Edit the parts' }));
+        await user.click(screen.getByRole('button', { name: 'Rate characters 4 stars' }));
+      });
+
+      it('should save the rating with all its parts', () => {
+        const [url, init] = calls('PUT')[0]!;
+
+        expect([url, JSON.parse(String(init?.body))]).toEqual([
+          '/v1/me/ratings/bb',
+          { value: 8, parts: { story: 6, characters: 8 } },
+        ]);
+      });
+    });
+
+    describe('when a rated, completed title is removed and put back', () => {
+      const rated: LibraryEntry = {
+        ...saved,
+        status: 'completed',
+        rating: { value: 9, parts: { story: 8 } },
+      };
+
+      beforeEach(async () => {
+        answers.GET = [json({ entry: rated })];
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [json({ ...rated, rating: null }), json(rated)];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Remove from library');
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByText('4,5');
+      });
+
+      it('should put back its rating and parts, after the entry', () => {
+        const [url, init] = calls('PUT')[1]!;
+
+        expect([url, JSON.parse(String(init?.body))]).toEqual([
+          '/v1/me/ratings/bb',
+          { value: 9, parts: { story: 8 } },
+        ]);
+      });
+
+      it('should show it, without asking how it was', () => {
+        expect(rating('Your rating')).toHaveTextContent('4,5 stars');
+      });
+    });
+
+    describe('when a title in progress with a kept rating is removed and put back', () => {
+      const kept: LibraryEntry = {
+        ...saved,
+        status: 'in_progress',
+        rating: { value: 9, parts: {} },
+      };
+
+      beforeEach(async () => {
+        answers.GET = [json({ entry: kept })];
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [json({ ...kept, rating: null })];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Remove from library');
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByRole('combobox');
+      });
+
+      it('should put back the entry alone, as the API refuses its rating', () => {
+        expect(calls('PUT').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
+        expect(barStatus()).toBeEmptyDOMElement();
       });
     });
 

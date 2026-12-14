@@ -26,6 +26,11 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }
 
+/* Under the badge over the corner, which is about 1.25rem tall. */
+.poster[data-badged] .name {
+  margin-top: 2rem;
+}
+
 .poster[data-gradient='0'] {
   background: linear-gradient(160deg, #312e81, #7c3aed 70%, #c4b5fd);
 }

@@ -1,0 +1,52 @@
+/* As in design v3: a row per part under a line, with smaller stars. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--glass-border);
+  container-type: inline-size;
+}
+
+/* Narrow: the name and its rating on a line, the five 44 px stars under them. */
+.part {
+  display: grid;
+  grid-template-areas:
+    'name value'
+    'stars stars';
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+.part > :nth-child(2) {
+  grid-area: stars;
+}
+
+.name {
+  grid-area: name;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.value {
+  grid-area: value;
+  min-width: 1.75rem;
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+/* Wide enough for all on one line, as in design v3. */
+@container (min-width: 22rem) {
+  .part {
+    grid-template-areas: 'name stars value';
+    grid-template-columns: 5.25rem auto 1fr;
+  }
+}
+
+.note {
+  margin: 0;
+  padding-block: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

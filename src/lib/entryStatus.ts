@@ -19,6 +19,14 @@ export function sortOf(status: EntryStatusName): 'activity' | undefined {
   return status === 'planned' ? undefined : 'activity';
 }
 
+/**
+ * Whether the title is finished, completed or being repeated: only then can it be rated
+ * (rating-when-finished.md F1).
+ */
+export function isFinished(status: EntryStatusName): boolean {
+  return status === 'completed' || status === 'repeating';
+}
+
 /** For text that comes from outside, like the address. */
 export function isEntryStatus(text: string | null): text is EntryStatusName {
   return text !== null && Object.hasOwn(ENTRY_STATUSES, text);

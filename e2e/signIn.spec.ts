@@ -362,6 +362,47 @@ test.describe('Title page', () => {
       });
     });
 
+    test('should offer no stars while it is in progress', async ({ page }) => {
+      await expect(page.getByRole('combobox', { name: 'Status' })).toBeEnabled();
+
+      await expect(page.getByRole('button', { name: 'Rate 4 stars' })).toBeHidden();
+    });
+
+    test.describe('when they complete it and rate it', () => {
+      const rating = (p: Page) => p.getByRole('region', { name: /^(Your rating|How was it\?)$/ });
+      /** Nothing is being saved. An empty status is hidden, so not found by role. */
+      const saved = (p: Page) => expect(rating(p).getByText('Saving…')).toBeHidden();
+
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('combobox', { name: 'Status' }).selectOption('Completed');
+        await expect(page.getByRole('combobox', { name: 'Status' })).toBeEnabled();
+        await page.getByRole('button', { name: 'Rate 4 stars' }).click();
+        await page.getByRole('button', { name: 'Rate 4 stars' }).click();
+        await expect(rating(page)).toContainText('3,5 stars');
+        await saved(page);
+      });
+
+      test('should keep it after a reload', async ({ page }) => {
+        await page.reload();
+
+        await expect(rating(page)).toContainText('3,5 stars');
+      });
+
+      test.describe('when they clear it, behind ⋯', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('button', { name: 'Rate the parts' }).click();
+          await page.getByRole('button', { name: 'Clear your rating' }).click();
+          await expect(rating(page)).toContainText('not rated');
+          await saved(page);
+          await page.reload();
+        });
+
+        test('should stay unrated after a reload', async ({ page }) => {
+          await expect(rating(page)).toContainText('not rated');
+        });
+      });
+    });
+
     test.describe('when they remove it from the library', () => {
       test.beforeEach(async ({ page }) => {
         await page
@@ -393,6 +434,35 @@ test.describe('Title page', () => {
           await expect(page.getByRole('region', { name: 'Not in your library yet' })).toBeVisible();
         });
       });
+    });
+  });
+
+  test.describe("when a signed-in user rates a book's writing", () => {
+    const writing = (p: Page) => p.getByRole('group', { name: 'Writing' });
+    /** Marked as finished here, the panel asks "How was it?" until it is rated. */
+    const saving = (p: Page) =>
+      p.getByRole('region', { name: /^(Your rating|How was it\?)$/ }).getByText('Saving…');
+
+    test.beforeEach(async ({ page, api }) => {
+      api.entries = api.entries.filter(({ title }) => title.id !== BOOK.id);
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${BOOK.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('button', { name: 'Already finished? Mark as finished' }).click();
+      await page.getByRole('button', { name: 'Rate 4 stars' }).click();
+      await expect(saving(page)).toBeHidden();
+      await page.getByRole('button', { name: 'Rate the parts' }).click();
+      await page.getByRole('button', { name: 'Rate writing 5 stars' }).click();
+      await expect(writing(page)).toContainText('5 stars');
+      await expect(saving(page)).toBeHidden();
+      await page.reload();
+    });
+
+    test('should keep it after a reload, behind ⋯', async ({ page }) => {
+      await page.getByRole('button', { name: 'Edit the parts' }).click();
+
+      await expect(writing(page)).toContainText('5 stars');
     });
   });
 

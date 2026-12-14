@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { deleteEntry, getEntry, setEntry } from '../../api/entries';
 import { errorMessage } from '../../api/errorMessage';
 import { saveReading } from '../../api/progress';
-import type { EntryStatus, LibraryEntry, MediaType } from '../../api/types';
+import { clearRating, setRating } from '../../api/ratings';
+import type { EntryStatus, LibraryEntry, MediaType, Rating as RatingValue } from '../../api/types';
 import { ListStatus, type TrackProgress } from '../../features/title/ListStatus';
+import { Rating } from '../../features/title/Rating';
+import { isFinished } from '../../lib/entryStatus';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 
@@ -53,6 +56,12 @@ interface Saved {
   removed?: LibraryEntry;
 }
 
+interface Rated {
+  /** The rating being saved (null: being cleared), shown by the stars until the answer. */
+  pending?: RatingValue | null;
+  error: string | null;
+}
+
 function Entry({
   titleId,
   mediaType,
@@ -62,6 +71,9 @@ function Entry({
 }: Required<Omit<Props, 'progress'>> & Pick<Props, 'progress'>) {
   const loaded = useAsync(`${version}`, (signal) => getEntry(titleId, signal));
   const [saved, setSaved] = useState<Saved>({ saving: false, error: null, version });
+  const [rated, setRated] = useState<Rated>({ error: null });
+  // The status last shown, to ask "How was it?" when it becomes completed here (ratings.md D12).
+  const [seen, setSeen] = useState<{ status: EntryStatus | null; prompt: boolean } | null>(null);
   // While it loads again, what was there stays. Kept during the render, as useAsync does.
   const [last, setLast] = useState<{ version: number; entry: LibraryEntry | null } | null>(null);
   if (loaded.status === 'success' && (last?.version !== version || last.entry !== loaded.data)) {
@@ -89,6 +101,32 @@ function Entry({
     saved.entry === undefined || (last !== null && last.version > saved.version)
       ? known
       : saved.entry;
+  const status = entry?.status ?? null;
+  if (seen?.status !== status) {
+    setSeen({ status, prompt: seen !== null && status === 'completed' });
+  }
+
+  // Saves the whole rating, parts included: the API replaces both (ratings.md D3).
+  const rate = async (rating: RatingValue | null) => {
+    if (!entry) return;
+    setRated({ pending: rating, error: null });
+    try {
+      const next =
+        rating === null
+          ? (await clearRating(titleId), { ...entry, rating: null })
+          : await setRating(titleId, rating);
+      setSaved({ ...saved, entry: next, error: null, version });
+      setRated({ error: null });
+      setSeen({ status, prompt: false });
+    } catch (error) {
+      setRated({
+        error: errorMessage(error, {
+          tooMany: 'Too many requests.',
+          other: 'Your rating couldn’t be saved.',
+        }),
+      });
+    }
+  };
 
   const change = async (status: EntryStatus | null) => {
     setSaved({ entry, saving: true, error: null, version });
@@ -142,12 +180,29 @@ function Entry({
       return;
     }
     try {
-      const next = await setEntry(titleId, {
+      let next = await setEntry(titleId, {
         status: removed.status,
         startedOn: removed.startedOn,
         finishedOn: removed.finishedOn,
         notes: removed.notes,
       });
+      // Put back, not just completed: no "How was it?".
+      setSeen({ status: next.status, prompt: false });
+      // Unfinished, a kept rating can't be sent back: the API refuses it (F6).
+      if (removed.rating && isFinished(next.status)) {
+        try {
+          next = await setRating(titleId, removed.rating);
+        } catch {
+          setSaved({
+            entry: next,
+            version,
+            saving: false,
+            error: 'Its rating couldn’t be put back.',
+          });
+          if (hasPage) onPageChanged();
+          return;
+        }
+      }
       setSaved({ entry: next, saving: false, error: null, version });
     } catch (error) {
       // The page put the book back on the list, as it does: what it is now is loaded again.
@@ -170,16 +225,36 @@ function Entry({
   };
 
   const removed = entry === null ? saved.removed : undefined;
+  const shown = rated.pending !== undefined ? rated.pending : (entry?.rating ?? null);
   return (
-    <ListStatus
-      state="ready"
-      status={entry?.status ?? null}
-      mediaType={mediaType}
-      saving={saved.saving}
-      error={saved.error}
-      onChange={(status) => void change(status)}
-      onUndo={removed && (() => void undo(removed))}
-      progress={progress}
-    />
+    <>
+      <ListStatus
+        state="ready"
+        status={entry?.status ?? null}
+        mediaType={mediaType}
+        saving={saved.saving}
+        error={saved.error}
+        onChange={(status) => void change(status)}
+        onUndo={removed && (() => void undo(removed))}
+        progress={progress}
+      />
+      {/* Only a finished title can be rated; a rating kept from before waits (F1, F3). */}
+      {entry && isFinished(entry.status) && (
+        <Rating
+          mediaType={mediaType}
+          rating={shown}
+          prompt={seen?.status === status && seen.prompt}
+          saving={rated.pending !== undefined}
+          error={rated.error}
+          onRate={(value) => void rate({ value, parts: entry.rating?.parts ?? {} })}
+          onRatePart={(part, value) => {
+            if (entry.rating) {
+              void rate({ ...entry.rating, parts: { ...entry.rating.parts, [part]: value } });
+            }
+          }}
+          onClear={() => void rate(null)}
+        />
+      )}
+    </>
   );
 }

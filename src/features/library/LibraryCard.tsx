@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { LibraryItem, TitlePreview } from '../../api/types';
 import { formatReading } from '../../lib/format';
 import { MEDIA_TYPES } from '../../lib/mediaType';
+import { ratingNumber, starsWords } from '../../lib/rating';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './LibraryCard.module.css';
@@ -20,7 +21,18 @@ export function LibraryCard({ item, language }: Props) {
   return (
     <Link className={styles.card} to={`/title/${title.id}`} state={{ preview: previewOf(title) }}>
       <span className={styles.cover}>
-        <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />
+        <Poster
+          id={title.id}
+          name={title.name}
+          coverUrl={title.coverUrl}
+          badged={entry.rating !== null}
+        />
+        {entry.rating && (
+          // Read once, after the name: see below.
+          <span className={styles.rating} aria-hidden="true">
+            <span className={styles.star}>★</span> {ratingNumber(entry.rating.value)}
+          </span>
+        )}
         {read !== null && (
           <span className={styles.line} aria-hidden="true">
             <span style={{ width: `${read * 100}%` }} />
@@ -34,7 +46,13 @@ export function LibraryCard({ item, language }: Props) {
       </span>
       <span className={styles.name} lang={language ?? undefined}>
         {title.name}
-      </span>{' '}
+      </span>
+      {entry.rating && (
+        <>
+          {' '}
+          <span className="visually-hidden">{starsWords(entry.rating.value)}</span>
+        </>
+      )}{' '}
       <span className={styles.facts}>{factsOf(item)}</span>
     </Link>
   );

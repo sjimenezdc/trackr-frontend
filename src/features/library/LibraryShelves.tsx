@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Link } from 'react-router';
 import type { LibraryPage } from '../../api/types';
 import { ENTRY_STATUSES, type EntryStatusName } from '../../lib/entryStatus';
+import { ratingNumber, starsWords } from '../../lib/rating';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
 import { LibraryCard, LibraryCardSkeleton } from './LibraryCard';
@@ -133,7 +134,16 @@ function Rest({
                 <span className={styles.restName} lang={language ?? undefined}>
                   {title.name}
                 </span>{' '}
-                <span className={styles.restStatus}>{ENTRY_STATUSES[entry.status]}</span>
+                <span className={styles.restStatus}>
+                  {ENTRY_STATUSES[entry.status]}
+                  {entry.rating && (
+                    <>
+                      {' · '}
+                      <span aria-hidden="true">★ {ratingNumber(entry.rating.value)}</span>
+                      <span className="visually-hidden">{starsWords(entry.rating.value)}</span>
+                    </>
+                  )}
+                </span>
               </span>
               <span className={styles.dot} data-status={entry.status} aria-hidden="true" />
             </Link>

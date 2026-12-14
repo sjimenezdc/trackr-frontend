@@ -3,6 +3,7 @@ import { test as base, type BrowserContext, type Page, type Request } from '@pla
 import type {
   ContinueItem,
   LibraryItem,
+  RatingInput,
   SearchItem,
   Title,
   TitleDetail,
@@ -274,6 +275,7 @@ export const ENTRIES: LibraryItem[] = TITLES.map((title, index) => ({
     updatedAt: '2026-12-01T00:00:00.000Z',
     currentPage: null,
     pageTotal: null,
+    rating: null,
   },
   title,
 }));
@@ -495,6 +497,25 @@ async function fakeApi(page: Page): Promise<Api> {
         positions.forEach((position) =>
           method === 'PUT' ? api.watched.add(position) : api.watched.delete(position),
         );
+        await route.fulfill({ status: 204 });
+      }
+    } else if (pathname.startsWith('/v1/me/ratings/')) {
+      // As the API: only a finished title on the list can be rated (rating-when-finished.md), and
+      // the rating replaces the last one.
+      const titleId = pathname.split('/').pop();
+      const found = api.entries.find(({ title }) => title.id === titleId);
+      if (route.request().method() === 'PUT') {
+        if (!found) {
+          await route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' });
+        } else if (!['completed', 'repeating'].includes(found.entry.status)) {
+          await route.fulfill({ status: 409, contentType: 'application/problem+json', body: '{}' });
+        } else {
+          const { value, parts = {} } = route.request().postDataJSON() as RatingInput;
+          found.entry = { ...found.entry, rating: { value, parts } };
+          await route.fulfill({ json: found.entry });
+        }
+      } else {
+        if (found) found.entry = { ...found.entry, rating: null };
         await route.fulfill({ status: 204 });
       }
     } else if (pathname.startsWith('/v1/me/entries/')) {
@@ -722,6 +743,8 @@ export const SCREENS: {
   signedIn?: boolean;
   /** The country this browser chose for where to watch. The browser's own if left out. */
   country?: string;
+  /** A button pressed once the page is there, to show what it opens. */
+  press?: string;
 }[] = [
   { name: 'Home', path: '/' },
   { name: 'Home, signed in', path: '/', signedIn: true },
@@ -757,6 +780,45 @@ export const SCREENS: {
       entries: [{ entry: { ...READING_ENTRY, titleId: BOOK.id }, title: BOOK }, ...ENTRIES],
       reading: { currentPage: 120, pageTotal: 640 },
     },
+  },
+  {
+    name: 'Book, signed in, rated',
+    path: `/title/${BOOK.id}`,
+    signedIn: true,
+    api: {
+      entries: [
+        {
+          entry: {
+            ...READING_ENTRY,
+            titleId: BOOK.id,
+            status: 'completed',
+            rating: { value: 9, parts: { writing: 10, characters: 9, pacing: 6 } },
+          },
+          title: BOOK,
+        },
+        ...ENTRIES,
+      ],
+    },
+  },
+  {
+    name: 'Book, signed in, rated, its parts open',
+    path: `/title/${BOOK.id}`,
+    signedIn: true,
+    api: {
+      entries: [
+        {
+          entry: {
+            ...READING_ENTRY,
+            titleId: BOOK.id,
+            status: 'completed',
+            rating: { value: 9, parts: { writing: 10, characters: 9, pacing: 6 } },
+          },
+          title: BOOK,
+        },
+        ...ENTRIES,
+      ],
+    },
+    press: 'Edit the parts',
   },
   { name: 'Film, signed in', path: `/title/${FILM.id}`, signedIn: true },
   { name: 'Film, streaming nowhere', path: `/title/${FILM.id}`, api: { watch: {} } },
@@ -807,6 +869,19 @@ export const SCREENS: {
   { name: 'Feed', path: '/feed' },
   { name: 'Library, signed in', path: '/library', signedIn: true },
   { name: 'Library, signed in, empty', path: '/library', signedIn: true, api: { entries: [] } },
+  {
+    name: 'Library, signed in, some rated',
+    path: '/library',
+    signedIn: true,
+    api: {
+      // Every other title, from 5 stars down, on every shelf and in the other list.
+      entries: ENTRIES.map((item, index) =>
+        index % 2 === 0
+          ? { ...item, entry: { ...item.entry, rating: { value: 10 - (index % 10), parts: {} } } }
+          : item,
+      ),
+    },
+  },
   { name: 'Library', path: '/library' },
   { name: 'Discover', path: '/discover' },
   { name: 'My services', path: '/services' },
@@ -853,4 +928,7 @@ export async function openScreen(page: Page, api: Api, screen: (typeof SCREENS)[
   await page
     .locator('details')
     .evaluateAll((all) => all.forEach((details) => details.setAttribute('open', '')));
+  if (screen.press) {
+    await page.getByRole('button', { name: screen.press }).click();
+  }
 }
