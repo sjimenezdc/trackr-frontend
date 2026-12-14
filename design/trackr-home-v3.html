@@ -490,7 +490,6 @@
   .provider:hover .prov-name { color: var(--accent); }
 
   /* Availability: primary deep-link + compact "also on" chips */
-  .avail-card .action-row { margin-top: 0; }
   a.btn { text-decoration:none; }
   .also-on {
     display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top: 11px;
@@ -603,6 +602,164 @@
   .untrack-done p { font-size: 12px; color: var(--text-2); margin-top: 5px; }
   .untrack-done a { color: var(--accent); font-weight: 800; cursor:pointer; }
 
+  /* Tracking: one action bar (direction C, 2026-12-13). Status pill · progress · next action. */
+  .track { margin-top: 12px; display:flex; flex-direction:column; gap:8px; }
+  .track-bar {
+    display:flex; align-items:center; gap:6px; min-height: 58px; box-sizing:border-box; padding: 6px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border);
+    border-radius: 999px; box-shadow: var(--shadow);
+  }
+  .track-bar .btn { margin-top:0; align-self:auto; white-space:nowrap; }
+  .track-bar .btn.ghost { padding: 10px 14px; }
+  .track-pill { position:relative; display:inline-flex; align-items:center; flex:none; }
+  .track-pill::before { content:""; position:absolute; left:13px; width:8px; height:8px; border-radius:50%; background: var(--dot); pointer-events:none; }
+  .track-pill::after { content:""; position:absolute; right:13px; top:50%; width:6px; height:6px; margin-top:-5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events:none; }
+  .track-pill select {
+    appearance:none; -webkit-appearance:none; height: 44px; padding: 0 30px 0 28px; cursor:pointer;
+    border: 1px solid var(--glass-border); border-radius: 999px; background: var(--chip);
+    color: var(--text); font-family: var(--font); font-size: 12.5px; font-weight: 800;
+  }
+  .track-mid { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; padding: 0 4px; font-size: 12.5px; font-weight: 800; white-space:nowrap; }
+  .track-line { height: 5px; border-radius: 999px; background: var(--track); overflow:hidden; }
+  .track-line i { display:block; height:100%; border-radius: 999px; background: var(--accent-grad); }
+  .track-act {
+    display:inline-grid; place-items:center; min-width: 44px; height: 44px; padding: 0 12px; flex:none; cursor:pointer;
+    border:none; border-radius: 999px; background: var(--accent-grad); color:#fff;
+    font-family: var(--font); font-size: 13px; font-weight: 800; box-shadow: 0 6px 18px rgba(99,102,241,.35);
+  }
+  .track-act.round { padding: 0; font-size: 20px; }
+  .track-act.quiet { background: var(--chip); color: var(--text); border: 1px solid var(--glass-border); box-shadow:none; }
+  .track-editor {
+    display:flex; align-items:center; gap: 8px; padding: 10px 12px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow);
+    font-size: 12.5px; font-weight: 800; color: var(--text-2);
+  }
+  .track-editor input {
+    width: 76px; height: 44px; box-sizing:border-box; text-align:center; border-radius: 999px;
+    border: 1px solid var(--glass-border); background: var(--chip); color: var(--text);
+    font-family: var(--font); font-size: 14px; font-weight: 800;
+  }
+  .track-editor .btn { margin-top:0; flex:1; align-self:auto; }
+  .track-removed { display:flex; align-items:center; gap: 6px; font-size: 12.5px; color: var(--text-2); padding: 0 8px; }
+  .track-removed b { color: var(--text); }
+  .track-removed button, .track-done {
+    border:none; background:none; cursor:pointer; font-family: var(--font); font-size: 12.5px; font-weight: 800;
+  }
+  .track-removed button { color: var(--accent); }
+  .track-done { color: var(--text-2); align-self:center; padding: 6px; }
+  .track-done:hover { color: var(--text); text-decoration: underline; }
+
+  /* Where to watch: one bar, the tracking bar's twin (watch direction A, 2026-12-13).
+     Main service · +N for the rest (opens in place) · country code. */
+  .watch { margin-top: 10px; display:flex; flex-direction:column; gap:6px; }
+  .watch-bar {
+    display:flex; align-items:center; gap:6px; min-height: 58px; box-sizing:border-box; padding: 6px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border);
+    border-radius: 999px; box-shadow: var(--shadow);
+  }
+  .watch-bar .btn { margin-top:0; flex:1; min-width:0; align-self:auto; gap:8px; }
+  .watch-bar .btn span.name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .watch-bar .btn .logo { border:1px solid rgba(255,255,255,.35); box-shadow:none; }
+  .watch-more {
+    display:inline-grid; place-items:center; min-width:44px; height:44px; padding:0 8px; box-sizing:border-box; flex:none; cursor:pointer;
+    border:1px solid var(--glass-border); border-radius:999px; background: var(--chip); color: var(--text);
+    font-family: var(--font); font-size: 13px; font-weight: 800;
+  }
+  .watch-more[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .watch-cc {
+    position:relative; display:inline-flex; align-items:center; gap:4px; height:44px; padding: 0 10px 0 12px; flex:none;
+    border:1px solid var(--glass-border); border-radius:999px; background: var(--chip); color: var(--text-2);
+    font-size: 12.5px; font-weight: 800;
+  }
+  .watch-cc::after { content:""; width:6px; height:6px; margin:-3px 0 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .watch-cc select { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; font-size:16px; }
+  .watch-cc:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .watch-none { flex:1; min-width:0; padding-left: 12px; font-size: 12.5px; color: var(--text-2); }
+  .watch-list {
+    display:flex; flex-direction:column; padding: 4px 4px 8px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow);
+  }
+  .watch-list[hidden] { display:none; }
+  .watch-group { padding: 8px 12px 2px; font-size: 10.5px; font-weight: 800; letter-spacing:.06em; text-transform: uppercase; color: var(--text-3); }
+  .watch-group.yours { color: var(--accent); }
+  .watch-row {
+    display:flex; align-items:center; gap:10px; min-height:44px; padding: 0 12px; border-radius: 12px;
+    color: var(--text); font-size: 13px; font-weight: 700; text-decoration:none;
+  }
+  .watch-row:hover { background: var(--chip); }
+  .watch-row .logo { width: 24px; height: 24px; font-size: 10px; border-radius: 6px; }
+  .watch-row span.name { flex:1; }
+  .watch-credit { margin:0; padding: 0 10px; text-align:right; font-size: 11px; color: var(--text-3); }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path: inset(50%); white-space:nowrap; }
+  /* Rating: direction D (ratings.md, 2026-12-13). Five stars with halves under the tracking bar;
+     closed, one line with ⋯ for the parts and Clear (compact-rating.md, canvas option A). */
+  .rating { margin-top: 8px; padding: 6px 6px 6px 8px; display:flex; flex-direction:column; gap:6px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow); }
+  .rating.prompt { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,.18), var(--shadow); }
+  .rating-row { display:flex; align-items:center; }
+  .rating-stars { display:flex; }
+  .rating-stars button { display:inline-grid; place-items:center; width:44px; height:44px; padding:0; border:none; background:none; color: var(--track); cursor:pointer; }
+  .rating-stars button.on, .rating-stars button.half { color: var(--star); }
+  .rating-stars svg { width: 28px; height: 28px; }
+  .rating-value { display:flex; flex-direction:column; align-items:flex-end; margin-left:auto; padding: 0 4px 0 8px; line-height:1.1; white-space:nowrap; }
+  .rating-value b { font-size: 17px; font-weight: 900; }
+  .rating-value small { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+  .rating-more { display:inline-grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:none; border-radius:999px; background:none; color: var(--text-2); cursor:pointer; }
+  .rating-more svg { width:20px; height:20px; }
+  .rating { container-type: inline-size; }
+  @container (max-width: 19.99rem) { .rating-value small { display:none; } .rating-value b { position:absolute; width:1px; height:1px; overflow:hidden; clip-path: inset(50%); } }
+  .rating-more[aria-expanded="true"] .dots, .rating-more[aria-expanded="false"] .x { display:none; }
+  .rating-clear { margin-left:auto; min-height:44px; padding: 0 12px; border:none; border-radius:999px; background:none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 800; cursor:pointer; }
+  .rating-partlist { display:flex; flex-direction:column; border-top: 1px solid var(--glass-border); padding-top: 4px; }
+  .rating-part { display:flex; align-items:center; gap: 8px; }
+  .rating-pname { width: 80px; font-size: 12.5px; font-weight: 700; }
+  .rating-stars.sm button { width: 36px; height: 40px; }
+  .rating-stars.sm svg { width: 20px; height: 20px; }
+  .rating-stars button[aria-disabled="true"] { cursor: default; opacity: .5; }
+  .rating-pv { width: 28px; font-size: 12.5px; font-weight: 800; }
+  .rating-foot { display:flex; align-items:center; gap: 8px; padding-left: 8px; }
+
+  .watch-credit b { color: var(--text-2); text-decoration: underline; }
+
+  /* Library: a shelf per status (library direction C, 2026-12-13). */
+  .title-count { font-size: 13px; font-weight: 700; color: var(--text-3); letter-spacing: 0; }
+  .lib-jump {
+    display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; padding: 6px; margin-bottom: 6px;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); border-radius: 999px; box-shadow: var(--shadow);
+    -webkit-mask-image: linear-gradient(90deg,#000 88%,transparent); mask-image: linear-gradient(90deg,#000 88%,transparent);
+  }
+  .jump {
+    display:inline-flex; align-items:center; gap:6px; flex:none; min-height: 40px; padding: 0 12px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 800; color: var(--text-2); text-decoration:none; cursor:pointer;
+  }
+  .jump b { color: var(--text-3); font-weight: 800; }
+  .jump:hover { background: var(--chip); color: var(--text); }
+  .sdot { width:8px; height:8px; border-radius:50%; flex:none; display:inline-block; }
+  .shelf { margin-top: 18px; scroll-margin-top: 12px; }
+  /* A rated title's stars on its cover (ratings.md D15). */
+  .poster .shelf-rating { position:absolute; top:6px; left:6px; right:auto; bottom:auto; padding: 2px 6px; line-height:1.3; text-shadow:none; border-radius: 999px; background: rgba(10,12,28,.72); color:#fff; font-size: 11px; font-weight: 800; }
+  .poster .shelf-rating::first-letter { color: var(--star); }
+  .shelf-head { display:flex; align-items:center; gap:8px; margin-bottom: 10px; }
+  .shelf-head h2 { font-size: 16px; font-weight: 800; letter-spacing:-.01em; }
+  .shelf-count { font-size: 12.5px; font-weight: 700; color: var(--text-3); flex: 1; }
+  .shelf-head a { font-size: 13px; font-weight: 800; color: var(--accent); cursor:pointer; }
+  .shelf-card { display:flex; flex-direction:column; gap:3px; width: 104px; flex:none; text-decoration:none; color: inherit; scroll-snap-align: start; }
+  .shelf-card .poster { position:relative; width:104px; height:156px; border-radius: 12px; font-size: 12px; }
+  .shelf-card .l-title { font-size: 12.5px; font-weight: 800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .shelf-card .l-meta { font-size: 11px; color: var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .shelf-line { position:absolute; left:6px; right:6px; bottom:6px; height:4px; border-radius:999px; background: rgba(255,255,255,.35); overflow:hidden; }
+  .shelf-line i { display:block; height:100%; border-radius:999px; background: var(--accent-grad); }
+  .shelf-done { position:absolute; right:6px; bottom:6px; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background: #14b8a6; color:#fff; font-size:12px; font-weight:900; }
+  .lib-rest { display:flex; flex-direction:column; padding: 4px; background: var(--glass-strong); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: var(--shadow); }
+  .rest-row { display:flex; align-items:center; gap:10px; min-height: 52px; padding: 4px 10px; border-radius: 14px; text-decoration:none; color: inherit; }
+  .rest-row:hover { background: var(--chip); }
+  .rest-text { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .rest-text b { font-size: 13px; }
+  .rest-text small { font-size: 11.5px; color: var(--text-2); }
+  .lib-grid { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px 10px; }
+  .lib-grid .shelf-card { width:auto; }
+  .lib-grid .shelf-card .poster { width:100%; height:auto; aspect-ratio: 2 / 3; }
+
   /* ---------- PROFILE SHEET ---------- */
   .sheet-scrim {
     position:absolute; inset:0; background: rgba(10,12,30,.45);
@@ -664,13 +821,13 @@
       <li>Tab bar: Home · Feed · Library · Discover</li>
       <li>No add button — items are added via search or “Track”</li>
       <li>Feed: big activity cards with cover, progress and Track</li>
-      <li>Library sections: Reading &amp; Watching · Want to · Finished · Abandoned</li>
+      <li>Library: a shelf per status (In progress · Planned · Completed), a status bar with counts that jumps to them, rarer statuses in one list, “See all” opens one status as a grid</li>
       <li>Discover: trending + people to follow</li>
       <li>Detail pages: tap a Continue card (book/series) or Dune: Part Two in Library (film)</li>
-      <li>Availability tiers: “Also yours” (colored) vs “Elsewhere” (muted) — services only</li>
-      <li>Shōgun shows the fallback: “Notify me”</li>
+      <li>Where to watch: one bar under the tracking bar — “Watch on …” (yours first), +N opens the rest in place (“Also yours” · “Also on” · rent or buy), country as a code chip</li>
       <li>Profile sheet → “My services” decides which service gets the main button</li>
-      <li>Interactive: reading slider + episode checkboxes</li>
+      <li>Tracking: one action bar under the title — status pill ▾ (with “Remove from library”), progress, and the next action (✓ E9, + page, Start, Resume)</li>
+      <li>Interactive: action bars + episode checkboxes</li>
       <li>Same light/dark system throughout</li>
     </ul>
   </aside>
@@ -871,120 +1028,20 @@
 
     <!-- ================= MY LIBRARY ================= -->
     <section class="view" id="view-library">
-      <h2 class="page-title">Library</h2>
+      <h2 class="page-title">Library <small class="title-count">17 titles</small></h2>
+      <nav class="lib-jump" aria-label="Statuses"><a class="jump" href="#shelf-in_progress" onclick="jumpTo(event,'in_progress')"><span class="sdot" style="background:var(--accent)"></span>In progress <b>5</b></a><a class="jump" href="#shelf-planned" onclick="jumpTo(event,'planned')"><span class="sdot" style="background:var(--text-2)"></span>Planned <b>3</b></a><a class="jump" href="#shelf-completed" onclick="jumpTo(event,'completed')"><span class="sdot" style="background:#14b8a6"></span>Completed <b>5</b></a><a class="jump" href="#shelf-paused" onclick="jumpTo(event,'paused')"><span class="sdot" style="background:#f59e0b"></span>Paused <b>1</b></a><a class="jump" href="#shelf-dropped" onclick="jumpTo(event,'dropped')"><span class="sdot" style="background:#f43f5e"></span>Dropped <b>2</b></a><a class="jump" href="#shelf-repeating" onclick="jumpTo(event,'repeating')"><span class="sdot" style="background:var(--accent)"></span>Repeating <b>1</b></a></nav>
+      <section class="shelf" id="shelf-in_progress"><div class="shelf-head"><span class="sdot" style="background:var(--accent)"></span><h2>In progress</h2><span class="shelf-count">5</span><a onclick="showStatus('in_progress')">See all ›</a></div><div class="row"><a class="shelf-card clickable" onclick="showView('book')"><div class="poster p-book"><span>Project<br>Hail Mary</span><span class="shelf-line"><i style="width:51%"></i></span></div><span class="l-title">Project Hail Mary</span><span class="l-meta">p. 245 / 476</span></a><a class="shelf-card"><div class="poster p-lib"><span>The Midnight Library</span><span class="shelf-line"><i style="width:12%"></i></span></div><span class="l-title">The Midnight Library</span><span class="l-meta">p. 38 / 304</span></a><a class="shelf-card clickable" onclick="showView('series2')"><div class="poster p-show"><span>Shōgun</span></div><span class="l-title">Shōgun</span><span class="l-meta">Series · 2024</span></a><a class="shelf-card clickable" onclick="showView('series')"><div class="poster p-sev"><span>Severance</span></div><span class="l-title">Severance</span><span class="l-meta">Series · 2022</span></a><a class="shelf-card"><div class="poster p-fall"><span>Fallout</span></div><span class="l-title">Fallout</span><span class="l-meta">Series · 2024</span></a></div></section>
+      <section class="shelf" id="shelf-planned"><div class="shelf-head"><span class="sdot" style="background:var(--text-2)"></span><h2>Planned</h2><span class="shelf-count">3</span><a onclick="showStatus('planned')">See all ›</a></div><div class="row"><a class="shelf-card"><div class="poster p-hyp"><span>Hyperion</span></div><span class="l-title">Hyperion</span><span class="l-meta">Book · 1989</span></a><a class="shelf-card clickable" onclick="showView('book2')"><div class="poster p-wind"><span>Klara and the Sun</span></div><span class="l-title">Klara and the Sun</span><span class="l-meta">Book · 2021</span></a><a class="shelf-card"><div class="poster p-sev"><span>Ad Astra</span></div><span class="l-title">Ad Astra</span><span class="l-meta">Film · 2019</span></a></div></section>
+      <section class="shelf" id="shelf-completed"><div class="shelf-head"><span class="sdot" style="background:#14b8a6"></span><h2>Completed</h2><span class="shelf-count">5</span><a onclick="showStatus('completed')">See all ›</a></div><div class="row"><a class="shelf-card"><div class="poster p-dune"><span>Dune</span><span class="shelf-rating" aria-hidden="true">★ 4,5</span><span class="shelf-done" aria-label="Finished">✓</span></div><span class="l-title">Dune</span><span class="l-meta">Book · 1965</span></a><a class="shelf-card"><div class="poster p-wind"><span>The Name of the Wind</span><span class="shelf-done" aria-label="Finished">✓</span></div><span class="l-title">The Name of the Wind</span><span class="l-meta">Book · 2007</span></a><a class="shelf-card"><div class="poster p-fall"><span>Piranesi</span><span class="shelf-done" aria-label="Finished">✓</span></div><span class="l-title">Piranesi</span><span class="l-meta">Book · 2020</span></a><a class="shelf-card clickable" onclick="showView('film')"><div class="poster p-dune"><span>Dune:<br>Part Two</span><span class="shelf-done" aria-label="Finished">✓</span></div><span class="l-title">Dune: Part Two</span><span class="l-meta">Film · 2024</span></a><a class="shelf-card"><div class="poster p-bear"><span>The Bear</span><span class="shelf-done" aria-label="Finished">✓</span></div><span class="l-title">The Bear</span><span class="l-meta">Series · 2022</span></a></div></section>
+      <section class="shelf" id="shelf-paused"><div class="shelf-head"><h2>Paused, dropped and repeating</h2></div>
+        <div class="lib-rest"><a class="rest-row"><div class="poster p-show" style="width:30px;height:44px;border-radius:7px"></div><span class="rest-text"><b>The Last of Us</b><small>Paused · <span aria-hidden="true">★</span> 3<span class="vh"> stars</span></small></span><span class="sdot" style="background:#f59e0b"></span></a><a class="rest-row"><div class="poster p-show" style="width:30px;height:44px;border-radius:7px"></div><span class="rest-text"><b>Neuromancer</b><small>Dropped</small></span><span class="sdot" style="background:#f43f5e"></span></a><a class="rest-row"><div class="poster p-hyp" style="width:30px;height:44px;border-radius:7px"></div><span class="rest-text"><b>Silo</b><small>Dropped</small></span><span class="sdot" style="background:#f43f5e"></span></a><a class="rest-row"><div class="poster p-bear" style="width:30px;height:44px;border-radius:7px"></div><span class="rest-text"><b>Mad Men</b><small>Repeating</small></span><span class="sdot" style="background:var(--accent)"></span></a></div>
+      </section>
+    </section>
 
-      <div class="sec"><h2>Reading &amp; Watching</h2><a>5 items</a></div>
-      <div class="row">
-        <div class="lib-card">
-          <div class="poster p-book"><span>Project<br>Hail Mary</span></div>
-          <div class="l-title">Project Hail Mary</div>
-          <div class="l-meta">Book · Andy Weir</div>
-          <div class="bar teal"><i style="width:51%"></i></div>
-          <div class="l-foot"><span class="status s-reading">Reading</span><span style="font-size:11px;color:var(--text-3);font-weight:700">51%</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-lib"><span>The Midnight Library</span></div>
-          <div class="l-title">The Midnight Library</div>
-          <div class="l-meta">Book · Matt Haig</div>
-          <div class="bar teal"><i style="width:12%"></i></div>
-          <div class="l-foot"><span class="status s-reading">Reading</span><span style="font-size:11px;color:var(--text-3);font-weight:700">12%</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-show"><span>Shōgun</span></div>
-          <div class="l-title">Shōgun</div>
-          <div class="l-meta">Series · S1 E4</div>
-          <div class="bar"><i style="width:40%"></i></div>
-          <div class="l-foot"><span class="status s-reading">Watching</span><span style="font-size:11px;color:var(--text-3);font-weight:700">40%</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-sev"><span>Severance</span></div>
-          <div class="l-title">Severance</div>
-          <div class="l-meta">Series · S2 E8</div>
-          <div class="bar"><i style="width:80%"></i></div>
-          <div class="l-foot"><span class="status s-reading">Watching</span><span style="font-size:11px;color:var(--text-3);font-weight:700">80%</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-fall"><span>Fallout</span></div>
-          <div class="l-title">Fallout</div>
-          <div class="l-meta">Series · S1 E5</div>
-          <div class="bar"><i style="width:50%"></i></div>
-          <div class="l-foot"><span class="status s-reading">Watching</span><span style="font-size:11px;color:var(--text-3);font-weight:700">50%</span></div>
-        </div>
-      </div>
-
-      <div class="sec"><h2>Want to</h2><a>3 items</a></div>
-      <div class="row">
-        <div class="lib-card">
-          <div class="poster p-hyp"><span>Hyperion</span></div>
-          <div class="l-title">Hyperion</div>
-          <div class="l-meta">Book · Dan Simmons</div>
-          <div class="l-foot"><span class="status s-queue">Wishlist</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-wind"><span>Klara and the Sun</span></div>
-          <div class="l-title">Klara and the Sun</div>
-          <div class="l-meta">Book · Kazuo Ishiguro</div>
-          <div class="l-foot"><span class="status s-queue">Wishlist</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-sev"><span>Ad Astra</span></div>
-          <div class="l-title">Ad Astra</div>
-          <div class="l-meta">Film · James Gray</div>
-          <div class="l-foot"><span class="status s-queue">Wishlist</span></div>
-        </div>
-      </div>
-
-      <div class="sec"><h2>Finished</h2><a>18 items</a></div>
-      <div class="row">
-        <div class="lib-card">
-          <div class="poster p-dune"><span>Dune</span></div>
-          <div class="l-title">Dune</div>
-          <div class="l-meta">Book · Frank Herbert</div>
-          <div class="l-foot"><span class="status s-done">Finished</span><span class="stars">★★★★★</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-wind"><span>The Name of the Wind</span></div>
-          <div class="l-title">The Name of the Wind</div>
-          <div class="l-meta">Book · Patrick Rothfuss</div>
-          <div class="l-foot"><span class="status s-done">Finished</span><span class="stars">★★★★☆</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-fall"><span>Piranesi</span></div>
-          <div class="l-title">Piranesi</div>
-          <div class="l-meta">Book · Susanna Clarke</div>
-          <div class="l-foot"><span class="status s-done">Finished</span><span class="stars">★★★★★</span></div>
-        </div>
-        <div class="lib-card clickable" onclick="showView('film')">
-          <div class="poster p-dune"><span>Dune:<br>Part Two</span></div>
-          <div class="l-title">Dune: Part Two</div>
-          <div class="l-meta">Film · Denis Villeneuve</div>
-          <div class="l-foot"><span class="status s-done">Finished</span><span class="stars">★★★★☆</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-bear"><span>The Bear</span></div>
-          <div class="l-title">The Bear</div>
-          <div class="l-meta">Series · Season 1</div>
-          <div class="l-foot"><span class="status s-done">Finished</span><span class="stars">★★★★★</span></div>
-        </div>
-      </div>
-
-      <div class="sec"><h2>Abandoned</h2><a>2 items</a></div>
-      <div class="row">
-        <div class="lib-card">
-          <div class="poster p-show"><span>Neuromancer</span></div>
-          <div class="l-title">Neuromancer</div>
-          <div class="l-meta">Book · William Gibson</div>
-          <div class="bar"><i style="width:31%"></i></div>
-          <div class="l-foot"><span class="status s-abandoned">Abandoned</span><span style="font-size:11px;color:var(--text-3);font-weight:700">31%</span></div>
-        </div>
-        <div class="lib-card">
-          <div class="poster p-hyp"><span>Silo</span></div>
-          <div class="l-title">Silo</div>
-          <div class="l-meta">Series · stopped at S2 E3</div>
-          <div class="bar"><i style="width:25%"></i></div>
-          <div class="l-foot"><span class="status s-abandoned">Abandoned</span><span style="font-size:11px;color:var(--text-3);font-weight:700">25%</span></div>
-        </div>
-      </div>
+    <!-- ================= LIBRARY — ONE STATUS ("See all") ================= -->
+    <section class="view" id="view-libstatus">
+      <h2 class="page-title" style="display:flex;align-items:center;gap:8px"><span class="sdot" id="libStatusDot" style="background:var(--accent)"></span><span id="libStatusName">In progress</span> <small class="title-count" id="libStatusCount">5</small></h2>
+      <div class="lib-grid" id="libStatusGrid"></div>
     </section>
 
     <!-- ================= DISCOVER ================= -->
@@ -1083,30 +1140,8 @@
         </div>
       </div>
 
-      <div class="panel-card" id="bookProg">
-        <h3>Reading progress</h3>
-        <div class="slider-label"><span id="bookPage">Page 245 of 476</span><span id="bookPct">51%</span></div>
-        <input type="range" class="slider" id="bookSlider" min="0" max="476" value="245"
-               oninput="updateBook(this)" style="--fill:51%">
-        <div class="action-row">
-          <button class="btn">✓ Save</button>
-          <button class="btn ghost">Finished</button>
-        </div>
-        <span class="untrack-link" onclick="untrack('bookProg')">Stop tracking</span>
-      </div>
-
-      <div class="panel-card avail-card">
-        <div class="action-row">
-          <a class="btn" href="https://www.audible.com" target="_blank" rel="noopener" style="flex:1.25"><span class="logo xs lg-audible" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">a</span>Continue on Audible ↗</a>
-          <button class="btn ghost">✓ Sync page</button>
-        </div>
-        <div class="also-on">
-          <span class="ao-label">Elsewhere</span>
-          <a class="svc" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo xs lg-kindle">K</span>Kindle</a>
-          <a class="svc" href="https://bookshop.org" target="_blank" rel="noopener"><span class="logo xs lg-bookshop">b</span>Bookshop</a>
-          <a class="svc" href="https://libbyapp.com" target="_blank" rel="noopener"><span class="logo xs lg-libby">L</span>Libby</a>
-        </div>
-      </div>
+      <div class="track" id="bookTrack" data-media="book" data-kind="pages" data-status="in_progress" data-cur="245" data-total="476"></div>
+      <!-- No rating: the book is in progress, and only a finished title can be rated (rating-when-finished.md). -->
 
       <div class="panel-card">
         <h3>Synopsis</h3>
@@ -1129,18 +1164,10 @@
         <div class="tags"><span class="tag">Sci-Fi</span><span class="tag">Epic</span><span class="tag">Drama</span></div>
       </div>
 
-      <div class="panel-card avail-card" id="filmCard">
-        <div class="action-row">
-          <a class="btn" href="https://www.max.com" target="_blank" rel="noopener" style="flex:1.25"><span class="logo xs lg-max" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">max</span>Continue on Max ↗</a>
-          <button class="btn ghost">✓ Watched</button>
-        </div>
-        <div class="also-on">
-          <span class="ao-label">Elsewhere</span>
-          <a class="svc" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo xs lg-apple">tv</span>Apple TV</a>
-          <a class="svc" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo xs lg-prime">p</span>Prime</a>
-        </div>
-        <span class="untrack-link" onclick="untrack('filmCard')">Stop tracking</span>
-      </div>
+      <div class="track" id="filmTrack" data-media="film" data-kind="none" data-status="completed"></div>
+      <div class="rating" role="group" aria-labelledby="filmRatingLabel"><span class="vh" id="filmRatingLabel">Your rating</span><div class="rating-row"><div class="rating-stars"><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate 1 star</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate 2 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate 3 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate 4 stars</span></button><button type="button" class="half"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="filmHalf"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="var(--track)"/></linearGradient></defs><path fill="url(#filmHalf)" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate 5 stars</span></button></div><span class="rating-value"><b>4,5<span class="vh"> stars</span></b></span><button type="button" class="rating-more" aria-expanded="true" aria-controls="filmParts" aria-label="Close the parts" onclick="watchToggle(this); this.setAttribute('aria-label', this.getAttribute('aria-expanded') === 'true' ? 'Close the parts' : 'Edit the parts')"><svg class="dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="filmParts"><div class="rating-partlist"><div class="rating-part" role="group" aria-label="Story"><span class="rating-pname">Story</span><span class="rating-stars sm"><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate story 1 star</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate story 2 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate story 3 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate story 4 stars</span></button><button type="button" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate story 5 stars</span></button></span><span class="rating-pv">4</span></div><div class="rating-part" role="group" aria-label="Acting"><span class="rating-pname">Acting</span><span class="rating-stars sm"><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate acting 1 star</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate acting 2 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate acting 3 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate acting 4 stars</span></button><button type="button" class="half"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="filmPActing5"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="var(--track)"/></linearGradient></defs><path fill="url(#filmPActing5)" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate acting 5 stars</span></button></span><span class="rating-pv">4,5</span></div><div class="rating-part" role="group" aria-label="Visuals"><span class="rating-pname">Visuals</span><span class="rating-stars sm"><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate visuals 1 star</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate visuals 2 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate visuals 3 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate visuals 4 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate visuals 5 stars</span></button></span><span class="rating-pv">5</span></div><div class="rating-part" role="group" aria-label="Music"><span class="rating-pname">Music</span><span class="rating-stars sm"><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate music 1 star</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate music 2 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate music 3 stars</span></button><button type="button" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate music 4 stars</span></button><button type="button" class="half"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="filmPMusic5"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="var(--track)"/></linearGradient></defs><path fill="url(#filmPMusic5)" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span class="vh">Rate music 5 stars</span></button></span><span class="rating-pv">4,5</span></div></div><div class="rating-foot"><button type="button" class="rating-clear" aria-label="Clear your rating">Clear</button></div></div></div>
+
+      <div class="watch" id="filmWatch" role="region" aria-label="Where to watch"><div class="watch-bar"><a class="btn" href="https://www.max.com" target="_blank" rel="noopener"><span class="logo sm lg-max">max</span><span class="name">Watch on Max</span> ↗</a><button class="watch-more" type="button" aria-expanded="false" aria-controls="filmWatchList" onclick="watchToggle(this)">+2<span class="vh"> more ways to watch</span></button><label class="watch-cc"><span aria-hidden="true">US</span><select aria-label="Country"><option value="US" selected>United States</option><option value="ES">Spain</option><option value="GB">United Kingdom</option></select></label></div><div class="watch-list" id="filmWatchList" hidden><div class="watch-group">Also on</div><a class="watch-row" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo lg-apple">tv</span><span class="name">Apple TV</span>↗</a><a class="watch-row" href="https://www.primevideo.com" target="_blank" rel="noopener"><span class="logo lg-prime">p</span><span class="name">Prime Video</span>↗</a></div><p class="watch-credit">Availability from <b>JustWatch</b></p></div>
 
       <div class="panel-card">
         <h3>Synopsis</h3>
@@ -1176,20 +1203,9 @@
         <button class="chip">S3 · soon</button>
       </div>
 
-      <div class="panel-card" id="sevProg" style="margin-top:10px">
-        <h3>Season 2 progress</h3>
-        <div class="slider-label"><span id="epCount">8 of 10 episodes watched</span><span>80%</span></div>
-        <div class="bar" style="margin-top:8px"><i style="width:80%"></i></div>
-        <div class="action-row">
-          <a class="btn" id="sevMain" href="https://tv.apple.com" target="_blank" rel="noopener" style="flex:1.25"><span class="logo xs lg-apple" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">tv</span>Continue on Apple TV+ ↗</a>
-          <button class="btn ghost">✓ E9 watched</button>
-        </div>
-        <div class="also-on">
-          <span class="ao-label yours">Also yours</span>
-          <a id="sevAlt" class="svc yours" href="https://www.primevideo.com" target="_blank" rel="noopener"><span class="logo xs lg-prime">p</span>Prime</a>
-        </div>
-        <span class="untrack-link" onclick="untrack('sevProg')">Stop tracking</span>
-      </div>
+      <div class="track" id="sevTrack" data-media="series" data-kind="episodes" data-status="in_progress" data-season="2" data-w="8" data-a="10"></div>
+
+      <div class="watch" id="sevWatch" role="region" aria-label="Where to watch"><div class="watch-bar"><a class="btn" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo sm lg-apple">tv</span><span class="name">Watch on Apple TV+</span> ↗</a><button class="watch-more" type="button" aria-expanded="false" aria-controls="sevWatchList" onclick="watchToggle(this)">+1<span class="vh"> more ways to watch</span></button><label class="watch-cc"><span aria-hidden="true">US</span><select aria-label="Country"><option value="US" selected>United States</option><option value="ES">Spain</option><option value="GB">United Kingdom</option></select></label></div><div class="watch-list" id="sevWatchList" hidden><div class="watch-group yours">Also yours</div><a class="watch-row" href="https://www.primevideo.com" target="_blank" rel="noopener"><span class="logo lg-prime">p</span><span class="name">Prime Video</span>↗</a></div><p class="watch-credit">Availability from <b>JustWatch</b></p></div>
 
       <div class="panel-card">
         <h3>Episodes</h3>
@@ -1231,20 +1247,9 @@
         <div class="tags"><span class="tag">Historical</span><span class="tag">Drama</span><span class="tag">War</span></div>
       </div>
 
-      <div class="panel-card avail-card" style="margin-top:14px">
-        <h3>Season 1 progress</h3>
-        <div class="slider-label"><span id="epCount2">4 of 10 episodes watched</span><span>40%</span></div>
-        <div class="bar" style="margin-top:8px"><i style="width:40%"></i></div>
-        <div class="action-row" style="margin-top:18px">
-          <button class="btn" style="background:var(--chip);color:var(--accent);box-shadow:none;border:1px solid var(--glass-border)">Notify me</button>
-          <button class="btn ghost">✓ E5 watched</button>
-        </div>
-        <div class="also-on">
-          <span class="ao-label">Elsewhere</span>
-          <a class="svc" href="https://www.disneyplus.com" target="_blank" rel="noopener"><span class="logo xs lg-disney">D+</span>Disney+</a>
-          <a class="svc" href="https://www.hulu.com" target="_blank" rel="noopener"><span class="logo xs" style="background:#0ed693;color:#0a0a0a">h</span>Hulu</a>
-        </div>
-      </div>
+      <div class="track" id="shoTrack" data-media="series" data-kind="episodes" data-status="in_progress" data-season="1" data-w="4" data-a="10"></div>
+
+      <div class="watch" id="shoWatch" role="region" aria-label="Where to watch"><div class="watch-bar"><a class="btn" href="https://www.disneyplus.com" target="_blank" rel="noopener"><span class="logo sm lg-disney">D+</span><span class="name">Watch on Disney+</span> ↗</a><button class="watch-more" type="button" aria-expanded="false" aria-controls="shoWatchList" onclick="watchToggle(this)">+1<span class="vh"> more ways to watch</span></button><label class="watch-cc"><span aria-hidden="true">US</span><select aria-label="Country"><option value="US" selected>United States</option><option value="ES">Spain</option><option value="GB">United Kingdom</option></select></label></div><div class="watch-list" id="shoWatchList" hidden><div class="watch-group">Also on</div><a class="watch-row" href="https://www.hulu.com" target="_blank" rel="noopener"><span class="logo" style="background:#0ed693;color:#0a0a0a">h</span><span class="name">Hulu</span>↗</a></div><p class="watch-credit">Availability from <b>JustWatch</b></p></div>
     </section>
 
     <!-- ================= SEARCH ================= -->
@@ -1296,28 +1301,14 @@
         </div>
       </div>
 
-      <div class="panel-card" id="klaraCard">
-        <h3>Not in your library yet</h3>
-        <div class="action-row">
-          <button class="btn" onclick="klaraSet('Reading · 0%')">Start reading</button>
-          <button class="btn ghost" onclick="klaraSet('Wishlist')">Want to read</button>
-        </div>
-        <span class="untrack-link" onclick="klaraSet('Finished')">Already finished? Mark as finished</span>
-      </div>
+      <div class="track" id="klaraCard" data-media="book" data-kind="pages" data-status="" data-cur="0" data-total="320"></div>
 
       <div class="panel-card">
         <h3>Synopsis</h3>
         <p>Told by Klara, an Artificial Friend with extraordinary observational powers, a story about love, loyalty and what it means to have a heart — seen from the window of a store where she waits to be chosen.</p>
       </div>
 
-      <div class="panel-card avail-card">
-        <div class="also-on" style="margin-top:0">
-          <span class="ao-label">Elsewhere</span>
-          <a class="svc" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo xs lg-kindle">K</span>Kindle</a>
-          <a class="svc" href="https://bookshop.org" target="_blank" rel="noopener"><span class="logo xs lg-bookshop">b</span>Bookshop</a>
-          <a class="svc" href="https://libbyapp.com" target="_blank" rel="noopener"><span class="logo xs lg-libby">L</span>Libby</a>
-        </div>
-      </div>
+      <div class="watch" id="klaraWatch" role="region" aria-label="Where to get it"><div class="watch-bar"><a class="btn" href="https://www.amazon.com" target="_blank" rel="noopener"><span class="logo sm lg-kindle">K</span><span class="name">Get it on Kindle</span> ↗</a><button class="watch-more" type="button" aria-expanded="false" aria-controls="klaraWatchList" onclick="watchToggle(this)">+2<span class="vh"> more places to get it</span></button><label class="watch-cc"><span aria-hidden="true">US</span><select aria-label="Country"><option value="US" selected>United States</option><option value="ES">Spain</option><option value="GB">United Kingdom</option></select></label></div><div class="watch-list" id="klaraWatchList" hidden><div class="watch-group">Also at</div><a class="watch-row" href="https://bookshop.org" target="_blank" rel="noopener"><span class="logo lg-bookshop">b</span><span class="name">Bookshop</span>↗</a><a class="watch-row" href="https://libbyapp.com" target="_blank" rel="noopener"><span class="logo lg-libby">L</span><span class="name">Libby</span>↗</a></div><p class="watch-credit">Availability from <b>JustWatch</b></p></div>
 
       <div class="panel-card">
         <h3>From your friends</h3>
@@ -1340,24 +1331,9 @@
         <div class="tags"><span class="tag">Sci-Fi</span><span class="tag">Drama</span><span class="tag">Post-apoc</span></div>
       </div>
 
-      <div class="panel-card" id="s3Card">
-        <h3>Not in your library yet</h3>
-        <div class="action-row">
-          <button class="btn" onclick="s3Set('Watching · 0%')">Start watching</button>
-          <button class="btn ghost" onclick="s3Set('Wishlist')">Want to watch</button>
-        </div>
-        <span class="untrack-link" onclick="s3Set('Finished')">Already finished? Mark as finished</span>
-      </div>
+      <div class="track" id="s3Card" data-media="series" data-kind="episodes" data-status="" data-season="1" data-w="0" data-a="2"></div>
 
-      <div class="panel-card avail-card">
-        <div class="action-row" style="margin-top:0">
-          <a class="btn" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo xs lg-apple" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">tv</span>Open Apple TV+ ↗</a>
-        </div>
-        <div class="also-on">
-          <span class="ao-label yours">Yours</span>
-          <span style="font-size:11.5px;color:var(--text-2)">included with your subscription</span>
-        </div>
-      </div>
+      <div class="watch" id="s3Watch" role="region" aria-label="Where to watch"><div class="watch-bar"><a class="btn" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo sm lg-apple">tv</span><span class="name">Watch on Apple TV+</span> ↗</a><label class="watch-cc"><span aria-hidden="true">US</span><select aria-label="Country"><option value="US" selected>United States</option><option value="ES">Spain</option><option value="GB">United Kingdom</option></select></label></div><p class="watch-credit">Availability from <b>JustWatch</b></p></div>
 
       <div class="panel-card">
         <h3>From your friends</h3>
@@ -1450,7 +1426,7 @@
   });
 
   // View navigation with a real back stack
-  const DETAIL_VIEWS = ['book','book2','film','series','series2','series3','search'];
+  const DETAIL_VIEWS = ['book','book2','film','series','series2','series3','search','libstatus'];
   let viewStack = ['home'];
 
   function applyView(name) {
@@ -1464,14 +1440,8 @@
       el.focus();
       if (el.value.trim()) runSearch();
     }
-    if (name === 'book2') {
-      const c = document.getElementById('klaraCard');
-      if (c) c.innerHTML = klaraStatus ? KLARA_TRACKED() : KLARA_UNTRACKED;
-    }
-    if (name === 'series3') {
-      const c = document.getElementById('s3Card');
-      if (c) c.innerHTML = s3Status ? S3_TRACKED() : S3_UNTRACKED;
-    }
+    if (name === 'book2') renderTrack(document.getElementById('klaraCard'));
+    if (name === 'series3') renderTrack(document.getElementById('s3Card'));
   }
 
   function showView(name) {
@@ -1581,59 +1551,79 @@
     document.getElementById('recentChips').innerHTML = '<span style="font-size:12px;color:var(--text-3)">No recent searches</span>';
   }
 
-  // Stop tracking (with undo)
-  function untrack(cardId) {
-    const card = document.getElementById(cardId);
-    if (!card.dataset.original) card.dataset.original = card.innerHTML;
-    const title = card.querySelector('h3') ? card.querySelector('h3').textContent : 'This title';
-    card.innerHTML = `<div class="untrack-done">
-      <h4>Removed from your library</h4>
-      <p>${title} is no longer being tracked. <a onclick="retrack('${cardId}')">Undo</a></p>
-    </div>`;
-  }
-  function retrack(cardId) {
-    const card = document.getElementById(cardId);
-    if (card.dataset.original) card.innerHTML = card.dataset.original;
-  }
+  // Tracking: one action bar per title (direction C, 2026-12-13).
+  // data-status: '' (not on the list) or an entry status; data-kind: pages | episodes | none.
+  const TRACK_LABEL = { in_progress:'In progress', planned:'Planned', completed:'Completed', paused:'Paused', dropped:'Dropped', repeating:'Repeating' };
+  const TRACK_DOT = { in_progress:'var(--accent)', repeating:'var(--accent)', planned:'var(--text-2)', completed:'#14b8a6', paused:'#f59e0b', dropped:'#f43f5e' };
+  // What the search rows show, in the mock's library words.
+  const TRACK_ROW = { in_progress:'Reading · 0%', planned:'Wishlist', completed:'Finished' };
+  let klaraStatus = '';
+  let s3Status = '';
 
-  // Track / untrack Klara — real state, so every screen reflects it
-  let klaraStatus = '';   // '' | 'Reading · 0%' | 'Wishlist'
-  const KLARA_UNTRACKED = `<h3>Not in your library yet</h3>
-    <div class="action-row">
-      <button class="btn" onclick="klaraSet('Reading · 0%')">Start reading</button>
-      <button class="btn ghost" onclick="klaraSet('Wishlist')">Want to read</button>
-    </div>
-    <span class="untrack-link" onclick="klaraSet('Finished')">Already finished? Mark as finished</span>`;
-  const KLARA_TRACKED = () => `<h3>In your library</h3>
-    <div class="action-row">
-      <button class="btn" style="background:var(--chip);color:var(--accent);box-shadow:none;border:1px solid var(--glass-border)">${klaraStatus}</button>
-      <button class="btn ghost" onclick="klaraSet('')">Stop tracking</button>
-    </div>`;
-  function klaraSet(s) {
-    klaraStatus = s;
-    const card = document.getElementById('klaraCard');
-    if (card) card.innerHTML = s ? KLARA_TRACKED() : KLARA_UNTRACKED;
+  function renderTrack(el) {
+    if (!el) return;
+    const d = el.dataset, s = d.status || '', id = el.id;
+    if (!s) {
+      const read = d.media === 'book', film = d.media === 'film';
+      const main = film ? ['completed', 'Mark as watched'] : ['in_progress', read ? 'Start reading' : 'Start watching'];
+      el.innerHTML = (d.removed ? `<div class="track-removed"><b>Removed from your library</b><button onclick="trackUndo('${id}')">Undo</button></div>` : '')
+        + `<div class="track-bar"><button class="btn" style="flex:1" onclick="trackSet('${id}','${main[0]}')">${main[1]}</button>`
+        + `<button class="btn ghost" onclick="trackSet('${id}','planned')">${read ? 'Want to read' : 'Want to watch'}</button></div>`
+        + (film ? '' : `<button class="track-done" onclick="trackSet('${id}','completed')">Already finished? Mark as finished</button>`);
+      return;
+    }
+    const options = Object.entries(TRACK_LABEL).map(([k, v]) => `<option value="${k}"${k === s ? ' selected' : ''}>${v}</option>`).join('')
+      + '<option value="">Remove from library</option>';
+    let mid = '', act = '', editor = '';
+    if (d.kind === 'pages') {
+      const cur = +d.cur, total = +d.total;
+      mid = cur ? `<span>p. ${cur} / ${total}</span><span class="track-line"><i style="width:${Math.round(cur / total * 100)}%"></i></span>` : '<span style="color:var(--text-2)">No page yet</span>';
+      act = `<button class="track-act round${d.open ? ' quiet' : ''}" aria-label="Update your page" aria-expanded="${d.open ? 'true' : 'false'}" onclick="trackToggle('${id}')">${d.open ? '×' : '+'}</button>`;
+      if (d.open) editor = `<div class="track-editor"><label for="${id}-page">Page</label><input id="${id}-page" type="number" min="1" max="${total}" value="${cur || ''}"><span>of ${total}</span><button class="btn" onclick="trackPage('${id}')">Save</button></div>`;
+    } else if (d.kind === 'episodes') {
+      const w = +d.w, a = +d.a;
+      mid = `<span>${w} / ${a}</span><span class="track-line"><i style="width:${Math.round(w / a * 100)}%"></i></span>`;
+      if ((s === 'in_progress' || s === 'repeating') && w < a) act = `<button class="track-act" aria-label="Mark S${d.season} E${w + 1} watched" onclick="trackEpisode('${id}')">✓ E${w + 1}</button>`;
+    }
+    if (d.kind !== 'pages' && d.media !== 'film') {
+      if (s === 'planned') act = `<button class="track-act" onclick="trackSet('${id}','in_progress')">Start</button>`;
+      if (s === 'paused') act = `<button class="track-act" onclick="trackSet('${id}','in_progress')">Resume</button>`;
+    }
+    el.innerHTML = `<div class="track-bar"><span class="track-pill" style="--dot:${TRACK_DOT[s]}"><select aria-label="Status" onchange="trackSet('${id}', this.value)">${options}</select></span>`
+      + `<span class="track-mid">${mid}</span>${act}</div>${editor}`;
+  }
+  function trackSet(id, s) {
+    const el = document.getElementById(id);
+    if (!s) el.dataset.was = el.dataset.status;
+    el.dataset.status = s;
+    if (s) delete el.dataset.removed; else el.dataset.removed = '1';
+    delete el.dataset.open;
+    if (id === 'klaraCard') klaraStatus = TRACK_ROW[s] || (s ? TRACK_LABEL[s] : '');
+    if (id === 's3Card') s3Status = (TRACK_ROW[s] || (s ? TRACK_LABEL[s] : '')).replace('Reading', 'Watching');
+    renderTrack(el);
     if (document.getElementById('view-search').classList.contains('active')) runSearch();
   }
-
-  // Same pattern for the untracked series (Pluribus)
-  let s3Status = '';   // '' | 'Watching · 0%' | 'Wishlist' | 'Finished'
-  const S3_UNTRACKED = `<h3>Not in your library yet</h3>
-    <div class="action-row">
-      <button class="btn" onclick="s3Set('Watching · 0%')">Start watching</button>
-      <button class="btn ghost" onclick="s3Set('Wishlist')">Want to watch</button>
-    </div>
-    <span class="untrack-link" onclick="s3Set('Finished')">Already finished? Mark as finished</span>`;
-  const S3_TRACKED = () => `<h3>In your library</h3>
-    <div class="action-row">
-      <button class="btn" style="background:var(--chip);color:var(--accent);box-shadow:none;border:1px solid var(--glass-border)">${s3Status}</button>
-      <button class="btn ghost" onclick="s3Set('')">Stop tracking</button>
-    </div>`;
-  function s3Set(s) {
-    s3Status = s;
-    const card = document.getElementById('s3Card');
-    if (card) card.innerHTML = s ? S3_TRACKED() : S3_UNTRACKED;
-    if (document.getElementById('view-search').classList.contains('active')) runSearch();
+  function trackUndo(id) { trackSet(id, document.getElementById(id).dataset.was); }
+  function trackToggle(id) {
+    const el = document.getElementById(id);
+    if (el.dataset.open) delete el.dataset.open; else el.dataset.open = '1';
+    renderTrack(el);
+    if (el.dataset.open) document.getElementById(id + '-page').focus();
+  }
+  function trackPage(id) {
+    const el = document.getElementById(id);
+    const page = Math.max(1, Math.min(+el.dataset.total, +document.getElementById(id + '-page').value || 1));
+    el.dataset.cur = page;
+    // As the API: a page puts the book in progress, and the last page completes it.
+    if (page >= +el.dataset.total) el.dataset.status = 'completed';
+    else if (el.dataset.status !== 'repeating') el.dataset.status = 'in_progress';
+    renderTrack(el);
+  }
+  function trackEpisode(id) {
+    const el = document.getElementById(id);
+    el.dataset.w = Math.min(+el.dataset.a, +el.dataset.w + 1);
+    if (id === 'sevTrack') { epsWatched = +el.dataset.w; syncSevEpisodes(); }
+    renderTrack(el);
   }
 
   // Resolve a row's effective status (library status or live tracked state)
@@ -1666,31 +1656,26 @@
     btn.classList.toggle('on');
   }
 
-  // Swap which of your services is the default deep-link (Severance demo)
-  const SEV = {
-    apple: { href:'https://tv.apple.com',  main:'<span class="logo xs lg-apple" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">tv</span>Continue on Apple TV+ ↗',
-             alt :'<span class="logo xs lg-apple">tv</span>Apple TV+ <em>no extra cost</em>', altHref:'https://tv.apple.com' },
-    prime: { href:'https://www.primevideo.com', main:'<span class="logo xs lg-prime" style="box-shadow:none;border:1px solid rgba(255,255,255,.35)">p</span>Continue on Prime ↗',
-             alt :'<span class="logo xs lg-prime">p</span>Prime <em>no extra cost</em>', altHref:'https://www.primevideo.com' }
-  };
-  let sevDefault = 'apple';
-  function swapSevDefault() {
-    sevDefault = sevDefault === 'apple' ? 'prime' : 'apple';
-    const other = sevDefault === 'apple' ? SEV.prime : SEV.apple;
-    const s = SEV[sevDefault];
-    const main = document.getElementById('sevMain');
-    const alt  = document.getElementById('sevAlt');
-    main.innerHTML = s.main; main.href = s.href;
-    alt.innerHTML = other.alt; alt.href = other.altHref;
+  // Library: the status bar scrolls to a shelf; "See all" opens one status as a grid.
+  function jumpTo(event, key) {
+    event.preventDefault();
+    document.getElementById('shelf-' + key).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function showStatus(key) {
+    const shelf = document.getElementById('shelf-' + key);
+    document.getElementById('libStatusName').textContent = shelf.querySelector('h2').textContent;
+    document.getElementById('libStatusDot').style.background = shelf.querySelector('.sdot').style.background;
+    document.getElementById('libStatusCount').textContent = shelf.querySelector('.shelf-count').textContent;
+    document.getElementById('libStatusGrid').innerHTML = shelf.querySelector('.row').innerHTML;
+    showView('libstatus');
   }
 
-  // Book detail: progress slider
-  function updateBook(el) {
-    const page = +el.value, total = 476;
-    const pct = Math.round(page / total * 100);
-    el.style.setProperty('--fill', pct + '%');
-    document.getElementById('bookPage').textContent = `Page ${page} of ${total}`;
-    document.getElementById('bookPct').textContent = pct + '%';
+  // Where to watch: +N opens the other services under the bar, in place.
+  function watchToggle(btn) {
+    const list = document.getElementById(btn.getAttribute('aria-controls'));
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    list.hidden = !open;
   }
 
   // Series detail: episode check toggles
@@ -1701,10 +1686,19 @@
     row.classList.toggle('done', nowDone);
     row.classList.remove('next');
     epsWatched = Math.max(0, Math.min(10, epsWatched + (nowDone ? 1 : -1)));
-    document.getElementById('epCount').textContent = `${epsWatched} of 10 episodes watched`;
-    document.querySelector('#view-series .panel-card .bar i').style.width = (epsWatched * 10) + '%';
-    document.querySelector('#view-series .slider-label span:last-child').textContent = (epsWatched * 10) + '%';
+    const bar = document.getElementById('sevTrack');
+    bar.dataset.w = epsWatched;
+    renderTrack(bar);
   }
+  // E6–E10 are the visible rows: ticked up to what the bar says, the next one outlined.
+  function syncSevEpisodes() {
+    document.querySelectorAll('#view-series .ep').forEach((row, i) => {
+      const n = i + 6;
+      row.classList.toggle('done', n <= epsWatched);
+      row.classList.toggle('next', n === epsWatched + 1);
+    });
+  }
+  document.querySelectorAll('.track').forEach(renderTrack);
 
   // Profile sheet: opens from the avatar, closes via X, scrim or Escape
   const sheet = document.getElementById('profileSheet');
