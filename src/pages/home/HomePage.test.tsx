@@ -331,6 +331,7 @@ describe('HomePage', () => {
         expect(region('Continuar').getByText(/^Inicia sesión para ver las series/)).toBeVisible();
         expect(region('Continuar').getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
         expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Buscar títulos…' })).toBeVisible();
       });
     });
 

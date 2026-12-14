@@ -1,11 +1,10 @@
-/** How each media type is called on screen. Kept in the order in which they are shown. */
-export const MEDIA_TYPES = {
-  movie: { one: 'Film', many: 'Films' },
-  tv: { one: 'Series', many: 'Series' },
-  book: { one: 'Book', many: 'Books' },
-  anime: { one: 'Anime', many: 'Anime' },
-  manga: { one: 'Manga', many: 'Manga' },
-} as const;
+import { en } from './words/index';
+
+/**
+ * The media types, in the order in which they are shown, with their English names. On screen, use
+ * `words.mediaTypes` (website-language.md W4); this is for callers in areas not yet in the words.
+ */
+export const MEDIA_TYPES = en.mediaTypes;
 
 export type MediaTypeName = keyof typeof MEDIA_TYPES;
 

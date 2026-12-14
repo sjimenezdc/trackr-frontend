@@ -1,4 +1,5 @@
 import { Link, type To } from 'react-router';
+import { useWords } from '../../lib/words/context';
 import { Section } from '../../ui/Section';
 import styles from './RecentSearches.module.css';
 
@@ -12,17 +13,18 @@ interface Props {
 
 /** This browser's last searches, to run again with one tap. */
 export function RecentSearches({ searches, toOf, onOpen, onClear }: Props) {
+  const { search: words } = useWords();
   return (
     <Section
-      title="Recent"
+      title={words.recent}
       action={
         <button
           type="button"
           className={styles.clear}
-          aria-label="Clear recent searches"
+          aria-label={words.clearRecentLabel}
           onClick={onClear}
         >
-          Clear
+          {words.clearRecent}
         </button>
       }
     >

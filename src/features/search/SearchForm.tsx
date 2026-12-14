@@ -1,4 +1,5 @@
 import { useId, useRef, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { useWords } from '../../lib/words/context';
 import { CloseIcon, SearchIcon } from '../../ui/icons/icons';
 import { MAX_QUERY_LENGTH, normalizeQuery } from './query';
 import styles from './SearchForm.module.css';
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function SearchForm({ onSearch, text, onTextChange, onClear, inputRef }: Props) {
+  const { search } = useWords();
   const id = useId();
   const ownInput = useRef<HTMLInputElement>(null);
   const input = inputRef ?? ownInput;
@@ -51,7 +53,7 @@ export function SearchForm({ onSearch, text, onTextChange, onClear, inputRef }: 
       data-clearable={onClear ? true : undefined}
     >
       <label className="visually-hidden" htmlFor={id}>
-        Search titles
+        {search.label}
       </label>
       <input
         ref={input}
@@ -61,18 +63,18 @@ export function SearchForm({ onSearch, text, onTextChange, onClear, inputRef }: 
         name="q"
         value={text}
         onChange={onTextChange && ((event) => onTextChange(event.target.value))}
-        placeholder="Search titles…"
+        placeholder={search.placeholder}
         maxLength={MAX_QUERY_LENGTH}
         autoComplete="off"
         enterKeyHint="search"
         onKeyDown={onKeyDown}
       />
       {onClear && text && (
-        <button type="button" className={styles.clear} aria-label="Clear search" onClick={clear}>
+        <button type="button" className={styles.clear} aria-label={search.clear} onClick={clear}>
           <CloseIcon />
         </button>
       )}
-      <button type="submit" className={styles.submit} aria-label="Search">
+      <button type="submit" className={styles.submit} aria-label={search.submit}>
         <SearchIcon />
       </button>
     </form>

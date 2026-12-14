@@ -220,7 +220,7 @@ describe('SearchResults', () => {
       });
 
       it('should give its authors and pages in Spanish', () => {
-        expect(row().getByText(/A, B y 1 más · 605 páginas$/)).toBeVisible();
+        expect(row().getByText('Libro · 1965 · A, B y 1 más · 605 páginas')).toBeVisible();
       });
     });
   });

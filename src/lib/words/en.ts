@@ -34,6 +34,38 @@ export const en = {
       return position === null ? `Part of ${series}` : `Book ${position} of ${series}`;
     },
   },
+  /** How each media type is called on screen. Kept in the order in which they are shown. */
+  mediaTypes: {
+    movie: { one: 'Film', many: 'Films' },
+    tv: { one: 'Series', many: 'Series' },
+    book: { one: 'Book', many: 'Books' },
+    anime: { one: 'Anime', many: 'Anime' },
+    manga: { one: 'Manga', many: 'Manga' },
+  },
+  search: {
+    title: 'Search',
+    tab: (query: string) => `${query} · Search · Trackr`,
+    label: 'Search titles',
+    placeholder: 'Search titles…',
+    clear: 'Clear search',
+    submit: 'Search',
+    type: 'Type',
+    all: 'All',
+    recent: 'Recent',
+    clearRecent: 'Clear',
+    clearRecentLabel: 'Clear recent searches',
+    typeMore: (count: string) => `Type at least ${count} characters to search.`,
+    tooMany: 'Too many searches.',
+    failed: 'Something went wrong with the search.',
+    noMatches: (query: string) =>
+      `No matches for “${query}”. Check the spelling, or try a shorter name or another type.`,
+    searching: 'Searching…',
+    noTitles: 'No titles found',
+    titles: {
+      one: (count: string) => `${count} title`,
+      other: (count: string) => `${count} titles`,
+    },
+  },
   errors: {
     wait: 'Wait a moment and try again.',
     unreachable: 'Trackr can’t be reached. Check your connection and try again.',

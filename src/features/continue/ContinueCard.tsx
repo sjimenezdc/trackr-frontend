@@ -3,7 +3,6 @@ import type { ContinueItem, SeriesContinueItem } from '../../api/types';
 import { formatReading } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
 import type { Words } from '../../lib/words/index';
-import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
@@ -34,7 +33,7 @@ export function ContinueCard({
   return (
     <article className={styles.card}>
       <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />
-      <Badge>{MEDIA_TYPES[title.mediaType].one}</Badge>
+      <Badge>{words.mediaTypes[title.mediaType].one}</Badge>
       <h3 className={styles.name}>
         {/* Covers the whole card, so all of it can be clicked. */}
         <Link className={styles.link} to={`/title/${title.id}`} lang={language ?? undefined}>

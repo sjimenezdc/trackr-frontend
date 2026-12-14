@@ -12,6 +12,9 @@ import { isMediaType, type MediaTypeName } from '../../lib/mediaType';
 import { languageOf, mapAsync, useAsync, type AsyncState } from '../../lib/useAsync';
 import { useRecentSearches } from '../../lib/recentSearches';
 import { useDebounced } from '../../lib/useDebounced';
+import { formatPlural } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
@@ -24,6 +27,7 @@ const MIN_QUERY_LENGTH = 2;
 
 /** What is searched for is in the address. The text box runs ahead of it while someone types. */
 export function SearchPage() {
+  const words = useWords();
   const [params, setParams] = useSearchParams();
   const query = normalizeQuery(params.get('q') ?? '');
   const typeParam = params.get('type');
@@ -68,8 +72,8 @@ export function SearchPage() {
 
   return (
     <>
-      <PageTitle tab={query ? `${query} · Search · Trackr` : undefined} hidden>
-        Search
+      <PageTitle tab={query ? words.search.tab(query) : undefined} hidden>
+        {words.search.title}
       </PageTitle>
       <SearchForm
         text={text}
@@ -88,7 +92,7 @@ export function SearchPage() {
       />
       <TypeFilter value={type} onChange={(newType) => search(wanted, newType)} />
       <p className={styles.status} role="status">
-        {statusOf(results)}
+        {statusOf(results, words)}
       </p>
       <div ref={resultsRef} tabIndex={-1} className={styles.results}>
         {results.status === 'idle' && wanted === '' && recent.length > 0 && (
@@ -109,7 +113,7 @@ export function SearchPage() {
           />
         )}
         {results.status === 'idle' && (wanted !== '' || recent.length === 0) && (
-          <EmptyState>{`Type at least ${MIN_QUERY_LENGTH} characters to search.`}</EmptyState>
+          <EmptyState>{words.search.typeMore(String(MIN_QUERY_LENGTH))}</EmptyState>
         )}
         {results.status === 'loading' && <SearchResultsSkeleton />}
         {results.status === 'error' && (
@@ -120,10 +124,11 @@ export function SearchPage() {
               results.retry();
             }}
           >
-            {errorMessage(results.error, {
-              tooMany: 'Too many searches.',
-              other: 'Something went wrong with the search.',
-            })}
+            {errorMessage(
+              results.error,
+              { tooMany: words.search.tooMany, other: words.search.failed },
+              words,
+            )}
           </ErrorState>
         )}
         {results.status === 'success' && results.data.length > 0 && (
@@ -135,9 +140,7 @@ export function SearchPage() {
           />
         )}
         {results.status === 'success' && results.data.length === 0 && (
-          <EmptyState>
-            {`No matches for “${query}”. Check the spelling, or try a shorter name or another type.`}
-          </EmptyState>
+          <EmptyState>{words.search.noMatches(query)}</EmptyState>
         )}
       </div>
     </>
@@ -159,18 +162,18 @@ function useTextOfAddress(query: string) {
 }
 
 /** Read out by screen readers as it changes. Errors have an alert of their own. */
-function statusOf(results: AsyncState<SearchItem[]>): string {
+function statusOf(results: AsyncState<SearchItem[]>, words: Words): string {
   switch (results.status) {
     case 'loading':
-      return 'Searching…';
+      return words.search.searching;
     case 'success':
-      return countOf(results.data.length);
+      return countOf(results.data.length, words);
     default:
       return '';
   }
 }
 
-function countOf(titles: number): string {
-  if (titles === 0) return 'No titles found';
-  return titles === 1 ? '1 title' : `${titles} titles`;
+function countOf(titles: number, words: Words): string {
+  if (titles === 0) return words.search.noTitles;
+  return formatPlural(titles, words.search.titles, words);
 }

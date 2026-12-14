@@ -298,6 +298,7 @@ describe('ContinueSection', () => {
 
       it('should say where you are in Spanish', () => {
         expect(card('Severance').getByText('T2 · E10')).toBeVisible();
+        expect(card('Severance').getByText('Serie')).toBeVisible();
         expect(card('ak').getByText('Página 120 de unas 660')).toBeVisible();
       });
 

@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { searchTitles } from '../../api/catalog';
 import { ApiError } from '../../api/client';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { recentSearches } from './recentSearches';
 import { resultsCache } from './resultsCache';
 import { SearchPage } from './SearchPage';
@@ -33,7 +35,7 @@ describe('SearchPage', () => {
   const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
   /** Opens an address, with Home before it in the history. */
-  const open = async (address: string) => {
+  const open = async (address: string, words?: typeof es) => {
     router = createMemoryRouter(
       [
         { path: '/', element: <p>Home</p> },
@@ -41,7 +43,15 @@ describe('SearchPage', () => {
       ],
       { initialEntries: ['/', address] },
     );
-    render(<RouterProvider router={router} />);
+    render(
+      words ? (
+        <WordsContext value={words}>
+          <RouterProvider router={router} />
+        </WordsContext>
+      ) : (
+        <RouterProvider router={router} />
+      ),
+    );
     await settle();
   };
   const box = () => screen.getByRole('searchbox');
@@ -788,6 +798,117 @@ describe('SearchPage', () => {
 
           expect(asked().map(({ q }) => q)).toEqual(['dune', 'alien']);
         });
+      });
+    });
+  });
+
+  describe('words', () => {
+    describe('when the website is in Spanish and nothing is searched yet', () => {
+      beforeEach(async () => {
+        await open('/search', es);
+      });
+
+      it('should ask in Spanish, with the types in Spanish', () => {
+        expect(screen.getByRole('searchbox', { name: 'Buscar títulos' })).toHaveAttribute(
+          'placeholder',
+          'Buscar títulos…',
+        );
+        expect(screen.getByRole('button', { name: 'Buscar' })).toBeInTheDocument();
+        expect(
+          within(screen.getByRole('group', { name: 'Tipo' }))
+            .getAllByRole('radio')
+            .map((radio) => radio.parentElement?.textContent),
+        ).toEqual(['Todo', 'Películas', 'Series', 'Libros', 'Anime', 'Manga']);
+        expect(screen.getByText('Escribe al menos 2 caracteres para buscar.')).toBeVisible();
+        expect(screen.getByRole('heading', { level: 1, name: 'Buscar' })).toBeInTheDocument();
+      });
+    });
+
+    describe.each([
+      [0, 'No se encontraron títulos'],
+      [1, '1 título'],
+      [2, '2 títulos'],
+    ])('when the website is in Spanish and %i titles are found', (count, expected) => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockResolvedValue(inEnglish(['a', 'b'].slice(0, count).map(title)));
+        await open('/search?q=dune', es);
+      });
+
+      it(`should say "${expected}"`, () => {
+        expect(status()).toBe(expected);
+      });
+    });
+
+    describe('when the website is in Spanish and the search is under way', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockReturnValue(new Promise(() => {}));
+        await open('/search?q=dune', es);
+      });
+
+      it('should say so in Spanish', () => {
+        expect(status()).toBe('Buscando…');
+      });
+    });
+
+    describe('when the website is in Spanish and nothing matches', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockResolvedValue(inEnglish([]));
+        await open('/search?q=dune', es);
+      });
+
+      it('should say so in Spanish, and name the tab in Spanish', () => {
+        expect(screen.getByText(/^No hay resultados para «dune»/)).toBeVisible();
+        expect(document.title).toBe('dune · Buscar · Trackr');
+      });
+    });
+
+    describe('when the website is in Spanish and the search fails', () => {
+      beforeEach(async () => {
+        vi.mocked(searchTitles).mockRejectedValue(new ApiError(429));
+        await open('/search?q=dune', es);
+      });
+
+      it('should say so in Spanish, with a way to try again', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Demasiadas búsquedas. Espera un momento y vuelve a intentarlo.',
+        );
+        expect(screen.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and there are recent searches', () => {
+      beforeEach(async () => {
+        recentSearches.add('dune');
+        await open('/search', es);
+        await write('du');
+        await write('');
+      });
+
+      it('should offer them in Spanish', () => {
+        expect(screen.getByRole('heading', { level: 2, name: 'Recientes' })).toBeVisible();
+        expect(
+          screen.getByRole('button', { name: 'Borrar las búsquedas recientes' }),
+        ).toHaveTextContent('Borrar');
+      });
+    });
+
+    describe('when the website is in Spanish and there is text to clear', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune', es);
+      });
+
+      it('should name the button in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Borrar la búsqueda' })).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and a film is found', () => {
+      beforeEach(async () => {
+        await open('/search?q=dune', es);
+      });
+
+      it('should call it a "Película"', () => {
+        expect(screen.getByRole('listitem')).toHaveTextContent('Película · 2021');
       });
     });
   });

@@ -260,6 +260,7 @@ describe('TitleHeader', () => {
 
       it('should say its facts in Spanish', () => {
         expect(screen.getByText('Libro 1 de la saga Dune')).toBeVisible();
+        expect(screen.getByText('Libro', { exact: true })).toBeVisible();
         expect(facts()).toContain('2024 · 2 h 46 min · A, B y 1 más · 1 página · ');
         expect(facts()).toContain('★ 8,6 (12,4\u00a0mil)');
       });

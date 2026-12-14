@@ -16,7 +16,7 @@ function number(value: number, words: Words): string {
 }
 
 /** The form of `forms` the language uses for `count`: "1 page", "2 pages". */
-function plural(
+export function formatPlural(
   count: number,
   forms: { one: (count: string) => string; other: (count: string) => string },
   words: Words,
@@ -53,7 +53,7 @@ export function formatNames(names: readonly string[], max: number, words: Words 
 
 /** 605 is "605 pages", 1 is "1 page". */
 export function formatPages(pages: number, words: Words = en): string {
-  return plural(pages, words.format.pages, words);
+  return formatPlural(pages, words.format.pages, words);
 }
 
 /**

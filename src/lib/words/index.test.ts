@@ -47,7 +47,8 @@ describe('words', () => {
       return out;
     };
     /** Words that are the same in both languages. */
-    const SAME = new Set<string>([]);
+    // The media types that are called the same: "Anime", "Manga", and "Series" (many of them).
+    const SAME = new Set<string>(['Anime', 'Manga', 'Series']);
 
     describe('when compared with English', () => {
       it('should have every word, each one in Spanish (website-language.md W-D8)', () => {

@@ -4,7 +4,6 @@ import { formatNames, formatPages } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
 import type { Words } from '../../lib/words/index';
 import { highlight } from '../../lib/highlight';
-import { MEDIA_TYPES } from '../../lib/mediaType';
 import panel from '../../ui/panel.module.css';
 import { Poster } from '../../ui/Poster';
 import { Skeleton } from '../../ui/Skeleton';
@@ -80,7 +79,7 @@ export function SearchResultsSkeleton() {
 const MAX_AUTHORS = 2;
 
 function factsOf(item: SearchItem, words: Words): string {
-  const facts: (string | number | null)[] = [MEDIA_TYPES[item.mediaType].one, item.year];
+  const facts: (string | number | null)[] = [words.mediaTypes[item.mediaType].one, item.year];
   if (item.mediaType === 'book') {
     facts.push(
       formatNames(item.creators?.map(({ name }) => name) ?? [], MAX_AUTHORS, words),

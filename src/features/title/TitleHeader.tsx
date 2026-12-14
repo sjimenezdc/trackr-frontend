@@ -2,7 +2,6 @@ import type { DistributiveOmit, TitleDetail } from '../../api/types';
 import { formatNames, formatPages, formatRuntime, formatSeries } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
 import type { Words } from '../../lib/words/index';
-import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { PageTitle } from '../../ui/PageTitle';
 import { Genres } from './Genres';
@@ -43,7 +42,7 @@ export function TitleHeader({
       {/* The badge is outside the heading, so that the heading is only the name. */}
       <div className={styles.name}>
         <PageTitle lang={language ?? undefined}>{name}</PageTitle>{' '}
-        <Badge>{MEDIA_TYPES[mediaType].one}</Badge>
+        <Badge>{words.mediaTypes[mediaType].one}</Badge>
       </div>
       {originalName !== null && !isSameName(originalName, name) && (
         <p className={styles.originalName}>

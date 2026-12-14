@@ -100,6 +100,15 @@ test.describe('Language of titles', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'es');
     });
 
+    test('should search in Spanish', async ({ page }) => {
+      await page.goto('/search?q=title');
+
+      await expect(page.getByRole('status')).toHaveText('20 títulos');
+      await page.getByRole('radio', { name: 'Películas' }).click();
+      await expect(page).toHaveURL('/search?q=title&type=movie');
+      await expect(page.getByRole('searchbox', { name: 'Buscar títulos' })).toHaveValue('title');
+    });
+
     test('should show Home in Spanish', async ({ page }) => {
       await page.goto('/');
 
