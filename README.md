@@ -49,8 +49,8 @@ when the API has it. Unset, the website lists `en-US` only and offers no choice.
 ## Title pages
 
 A title's page shows what the API knows, and leaves out what it doesn't. Every title has a header (name,
-type, original name when it differs, year, creators, score and genres) and its synopsis. A movie or series
-also shows its cast; a series its seasons and episodes.
+type, original name when it differs, year, creators, score and genres) and its synopsis; a series also shows
+its seasons and episodes. The cast isn't shown, though the API has it.
 
 Signed in, a title not on your list says "Not in your library yet" and adds it with one tap: "Start reading"
 or "Want to read" for a book or manga, "Start watching" or "Want to watch" for a series or anime, each with

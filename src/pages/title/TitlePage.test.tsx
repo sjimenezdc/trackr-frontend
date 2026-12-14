@@ -112,12 +112,12 @@ describe('TitlePage', () => {
         expect(asked()).toEqual(['bb']);
       });
 
-      it('should show what is known of it', () => {
+      it('should show what is known of it, but not its cast', () => {
         expect(heading()).toHaveTextContent('Breaking Bad');
         expect(screen.getByText('2008 · Vince Gilligan')).toBeVisible();
         expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
         expect(screen.getByRole('region', { name: 'Seasons' })).toBeVisible();
-        expect(screen.getByRole('region', { name: 'Cast' })).toBeVisible();
+        expect(screen.queryByRole('region', { name: 'Cast' })).toBeNull();
         expect(screen.getByRole('presentation')).toHaveAttribute('src', breakingBad.coverUrl);
       });
 

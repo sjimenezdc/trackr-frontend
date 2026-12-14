@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import { Credits } from '../../features/title/Credits';
 import { ReadingPage } from '../../features/title/ReadingPage';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
@@ -82,7 +81,6 @@ export function TitlePage() {
                 {reading.reading && <ReadingPage progress={reading.reading} />}
                 <Watch watch={watch} />
                 <Synopsis text={title.data.synopsis} language={language} />
-                <Credits credits={title.data.credits} />
                 <Seasons
                   seasons={'seasons' in title.data ? title.data.seasons : []}
                   progress={yours.progress}

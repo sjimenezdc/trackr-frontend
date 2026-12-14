@@ -94,7 +94,7 @@ frontend/
    ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
    ├─ features/
    │  ├─ search/    SearchForm, SearchLink, TypeFilter, SearchResults, RecentSearches
-   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Credits, Seasons, ListStatus
+   │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Seasons, ListStatus
    │  ├─ continue/  ContinueSection, ContinueCard
    │  ├─ library/   LibraryList, StatusFilter
    │  └─ feed/      FeedPreview, feed.mock.ts
