@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { HomePage } from './HomePage';
 
 describe('HomePage', () => {
@@ -44,6 +46,14 @@ describe('HomePage', () => {
             ...(language && { 'content-language': language }),
           },
         }),
+    );
+  const openInSpanish = () =>
+    render(
+      <WordsContext value={es}>
+        <SessionContext value={{ store: session, signInOffered: true }}>
+          <RouterProvider router={router} />
+        </SessionContext>
+      </WordsContext>,
     );
   const open = (signInOffered = true) =>
     render(
@@ -302,6 +312,66 @@ describe('HomePage', () => {
     describe('when Home is open, signed out', () => {
       it('should not call the API', () => {
         expect(fetch).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('words', () => {
+    const region = (name: string) => within(screen.getByRole('region', { name }));
+
+    describe('when the website is in Spanish and nobody is signed in', () => {
+      beforeEach(() => {
+        openInSpanish();
+      });
+
+      it('should show Continue and the feed in Spanish', () => {
+        expect(
+          screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent),
+        ).toEqual(['Continuar', 'Novedades']);
+        expect(region('Continuar').getByText(/^Inicia sesión para ver las series/)).toBeVisible();
+        expect(region('Continuar').getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
+        expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument();
+      });
+    });
+
+    describe('when the website is in Spanish and nothing is left to continue', () => {
+      beforeEach(() => {
+        answer(200, { items: [] });
+        session.signIn(person());
+        openInSpanish();
+      });
+
+      it('should say so in Spanish', async () => {
+        expect(await region('Continuar').findByText(/^Nada que continuar/)).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and the API fails', () => {
+      beforeEach(() => {
+        answer(500, { title: 'Internal Server Error', status: 500 });
+        session.signIn(person());
+        openInSpanish();
+      });
+
+      it('should say so in Spanish, with a way to try again', async () => {
+        expect(await region('Continuar').findByRole('alert')).toHaveTextContent(
+          'No se pudo cargar lo que estás viendo.',
+        );
+        expect(region('Continuar').getByRole('button', { name: 'Reintentar' })).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and the API asks to slow down', () => {
+      beforeEach(() => {
+        answer(429, { title: 'Too Many Requests', status: 429 });
+        session.signIn(person());
+        openInSpanish();
+      });
+
+      it('should say so in Spanish', async () => {
+        expect(await region('Continuar').findByRole('alert')).toHaveTextContent(
+          'Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.',
+        );
       });
     });
   });

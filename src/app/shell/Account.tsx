@@ -134,7 +134,8 @@ function AccountMenu({
  * screen then loads again in it.
  */
 function Languages({ user, choice }: { user: SignedInUser; choice: LanguageChoice }) {
-  const { account } = useWords();
+  const words = useWords();
+  const { account } = words;
   // The error, not its message: the message is said in the words of the moment.
   const [state, setState] = useState<{ busy: boolean; error: unknown }>({
     busy: false,
@@ -169,10 +170,11 @@ function Languages({ user, choice }: { user: SignedInUser; choice: LanguageChoic
       <p role="status" className={styles.status}>
         {state.busy && account.changingLanguage}
         {state.error !== null &&
-          errorMessage(state.error, {
-            tooMany: account.languageTooMany,
-            other: account.languageFailed,
-          })}
+          errorMessage(
+            state.error,
+            { tooMany: account.languageTooMany, other: account.languageFailed },
+            words,
+          )}
       </p>
     </fieldset>
   );

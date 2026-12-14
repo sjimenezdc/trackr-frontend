@@ -34,6 +34,42 @@ export const en = {
       return position === null ? `Part of ${series}` : `Book ${position} of ${series}`;
     },
   },
+  errors: {
+    wait: 'Wait a moment and try again.',
+    unreachable: 'Trackr can’t be reached. Check your connection and try again.',
+    retry: 'Try again',
+  },
+  continue: {
+    title: 'Continue',
+    signedOut: 'Sign in to see the series you are watching, and what comes next.',
+    nothingYet: 'Nothing to continue yet. What you are reading and watching will show up here.',
+    nothing:
+      'Nothing to continue. Series you are watching show up here when they have an episode next.',
+    seeAll: 'See all',
+    seeAllLabel: 'See all you are reading and watching',
+    episode: (season: string, episode: string) => `S${season} · E${episode}`,
+    watched: (name: string, watched: string, aired: string) =>
+      `${name}: ${watched} of ${aired} episodes watched`,
+    read: (name: string, page: string, total: string) => `${name}: page ${page} of ${total}`,
+    tooMany: 'Too many requests.',
+    failed: 'What you are watching couldn’t be loaded.',
+  },
+  feed: {
+    title: 'Feed',
+    preview: 'Preview',
+    note: 'An example of what your friends’ activity will look like.',
+    example: 'Example activity',
+    // The preview's invented activity (feed.mock.ts).
+    reading: 'is reading',
+    startedWatching: 'started watching',
+    finished: 'finished',
+    watching: 'is watching',
+    hoursAgo: (hours: string) => `${hours}h`,
+    yesterday: 'yesterday',
+    daysAgo: (days: string) => `${days}d`,
+    book: 'Book',
+    episode: (season: string, episode: string) => `S${season} E${episode}`,
+  },
   account: {
     signIn: 'Sign in',
     lead: 'Sign in to see what you are watching and your list.',

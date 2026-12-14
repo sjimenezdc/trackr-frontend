@@ -371,6 +371,22 @@ describe('Account', () => {
       });
     });
 
+    describe('when the website is in Spanish and Trackr can not be reached to change the language', () => {
+      beforeEach(async () => {
+        language.languages = ['en-US', 'es-ES'];
+        language.change.mockRejectedValue(new ApiError(null));
+        show(es);
+        act(() => {
+          session.signIn(sandra);
+        });
+        await user.click(screen.getByRole('radio', { name: 'Español', hidden: true }));
+      });
+
+      it('should say so in Spanish', () => {
+        expect(screen.getByText(/^No se puede conectar con Trackr/)).toBeInTheDocument();
+      });
+    });
+
     describe('when their picture fails to load', () => {
       beforeEach(() => {
         show();

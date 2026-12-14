@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { ContinueItem, SeriesContinueItem } from '../../api/types';
 import { formatReading } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { Poster } from '../../ui/Poster';
@@ -21,7 +22,7 @@ export function ContinueCard({
   const { title } = item;
   const position =
     item.kind === 'episodes'
-      ? episodeOf(item)
+      ? episodeOf(item, words)
       : formatReading(
           {
             currentPage: item.currentPage,
@@ -47,7 +48,11 @@ export function ContinueCard({
         <progress
           className={styles.bar}
           data-activity="watching"
-          aria-label={`${title.name}: ${item.watchedCount} of ${item.airedCount} episodes watched`}
+          aria-label={words.continue.watched(
+            title.name,
+            String(item.watchedCount),
+            String(item.airedCount),
+          )}
           max={item.airedCount}
           value={item.watchedCount}
         />
@@ -58,7 +63,11 @@ export function ContinueCard({
           <progress
             className={styles.bar}
             data-activity="reading"
-            aria-label={`${title.name}: page ${item.currentPage} of ${item.pageTotal}`}
+            aria-label={words.continue.read(
+              title.name,
+              String(item.currentPage),
+              String(item.pageTotal),
+            )}
             max={item.pageTotal}
             value={item.currentPage}
           />
@@ -68,8 +77,9 @@ export function ContinueCard({
   );
 }
 
-function episodeOf({ next }: SeriesContinueItem): string {
-  return `S${next.season} · E${next.episode}${next.name ? ` · ${next.name}` : ''}`;
+function episodeOf({ next }: SeriesContinueItem, words: Words): string {
+  const episode = words.continue.episode(String(next.season), String(next.episode));
+  return `${episode}${next.name ? ` · ${next.name}` : ''}`;
 }
 
 /** A card's place while it loads, with its size. */

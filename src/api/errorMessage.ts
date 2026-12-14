@@ -1,3 +1,4 @@
+import { en, type Words } from '../lib/words/index';
 import { ApiError } from './client';
 
 interface Messages {
@@ -7,13 +8,20 @@ interface Messages {
   other: string;
 }
 
-/** What to tell people about an error. Never what the API says: that is for developers. */
-export function errorMessage(error: unknown, { tooMany, other }: Messages): string {
+/**
+ * What to tell people about an error, in `words` (English when not given: callers in areas not yet
+ * in the words' language). Never what the API says: that is for developers.
+ */
+export function errorMessage(
+  error: unknown,
+  { tooMany, other }: Messages,
+  words: Words = en,
+): string {
   if (error instanceof ApiError && error.status === 429) {
-    return `${tooMany} Wait a moment and try again.`;
+    return `${tooMany} ${words.errors.wait}`;
   }
   if (error instanceof ApiError && error.status === null) {
-    return 'Trackr can’t be reached. Check your connection and try again.';
+    return words.errors.unreachable;
   }
   return other;
 }

@@ -5,13 +5,15 @@ import { FeedPreview } from '../../features/feed/FeedPreview';
 import { SearchLink } from '../../features/search/SearchLink';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
+import { useWords } from '../../lib/words/context';
 import { PageTitle } from '../../ui/PageTitle';
 
 export function HomePage() {
+  const { shell } = useWords();
   return (
     <>
       <PageTitle tab="Trackr" hidden>
-        Home
+        {shell.home}
       </PageTitle>
       <SearchLink />
       <Continue />
@@ -21,6 +23,7 @@ export function HomePage() {
 }
 
 function Continue() {
+  const words = useWords();
   const { session, signInOffered } = useCurrentSession();
   const userId = session.status === 'signedIn' ? session.user.id : null;
   // Signing out, or another user, starts again: what was loaded is never shown to someone else.
@@ -37,10 +40,11 @@ function Continue() {
   } else if (items.status === 'error') {
     state = {
       status: 'error',
-      message: errorMessage(items.error, {
-        tooMany: 'Too many requests.',
-        other: 'What you are watching couldn’t be loaded.',
-      }),
+      message: errorMessage(
+        items.error,
+        { tooMany: words.continue.tooMany, other: words.continue.failed },
+        words,
+      ),
       onRetry: items.retry,
     };
   } else {

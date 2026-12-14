@@ -262,31 +262,76 @@ describe('ContinueSection', () => {
       });
     });
 
-    describe('when the website is in Spanish and it is a book', () => {
+    describe('when the website is in Spanish', () => {
+      let card: (name: string) => ReturnType<typeof within>;
+
       beforeEach(() => {
-        const book: BookContinueItem = {
+        const book = (id: string, pageTotal: number | null): BookContinueItem => ({
           kind: 'pages',
           title: {
             ...breakingBad.title,
-            id: 'ak',
+            id,
             mediaType: 'book',
+            name: id,
             pageCount: 660,
             series: null,
           },
           currentPage: 120,
-          pageTotal: null,
-        };
+          pageTotal,
+        });
         render(
           <WordsContext value={es}>
             <MemoryRouter>
-              <ContinueSection state={{ status: 'ready', items: [book], language: 'es-ES' }} />
+              <ContinueSection
+                state={{
+                  status: 'ready',
+                  items: [breakingBad, severance, book('ak', null), book('dune', 605)],
+                  language: 'es-ES',
+                }}
+              />
+            </MemoryRouter>
+          </WordsContext>,
+        );
+        const region = within(screen.getByRole('region', { name: 'Continuar' }));
+        card = (name) => within(region.getByRole('link', { name }).closest('article')!);
+      });
+
+      it('should say where you are in Spanish', () => {
+        expect(card('Severance').getByText('T2 · E10')).toBeVisible();
+        expect(card('ak').getByText('Página 120 de unas 660')).toBeVisible();
+      });
+
+      it('should name the bars in Spanish', () => {
+        expect(
+          card('Severance').getByRole('progressbar', {
+            name: 'Severance: 9 de 10 episodios vistos',
+          }),
+        ).toBeInTheDocument();
+        expect(
+          card('dune').getByRole('progressbar', { name: 'dune: página 120 de 605' }),
+        ).toBeInTheDocument();
+      });
+
+      it('should offer to see all, in Spanish', () => {
+        expect(
+          screen.getByRole('link', { name: 'Ver todo lo que estás leyendo y viendo' }),
+        ).toHaveTextContent('Ver todo');
+      });
+    });
+
+    describe('when the website is in Spanish and nobody is signed in', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <MemoryRouter>
+              <ContinueSection state={{ status: 'signedOut', canSignIn: false }} />
             </MemoryRouter>
           </WordsContext>,
         );
       });
 
-      it('should say where you are in Spanish', () => {
-        expect(screen.getByText('Página 120 de unas 660')).toBeVisible();
+      it('should say what will show up, in Spanish', () => {
+        expect(screen.getByText(/^Aún no hay nada que continuar/)).toBeVisible();
       });
     });
 

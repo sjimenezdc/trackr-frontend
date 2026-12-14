@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { ContinueItem } from '../../api/types';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
+import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
@@ -17,9 +18,10 @@ export type ContinueState =
   | { status: 'ready'; items: readonly ContinueItem[]; language: string | null };
 
 export function ContinueSection({ state }: { state: ContinueState }) {
+  const words = useWords();
   return (
     <Section
-      title="Continue"
+      title={words.continue.title}
       action={state.status === 'ready' && state.items.length > 0 ? <SeeAll /> : null}
     >
       <Content state={state} />
@@ -28,22 +30,21 @@ export function ContinueSection({ state }: { state: ContinueState }) {
 }
 
 function Content({ state }: { state: ContinueState }) {
+  const words = useWords();
   switch (state.status) {
     case 'signedOut':
       return state.canSignIn ? (
         <EmptyState
           action={
             <button type="button" className={button.button} popoverTarget={SIGN_IN_PANEL_ID}>
-              Sign in
+              {words.account.signIn}
             </button>
           }
         >
-          Sign in to see the series you are watching, and what comes next.
+          {words.continue.signedOut}
         </EmptyState>
       ) : (
-        <EmptyState>
-          Nothing to continue yet. What you are reading and watching will show up here.
-        </EmptyState>
+        <EmptyState>{words.continue.nothingYet}</EmptyState>
       );
     case 'loading':
       return (
@@ -59,9 +60,7 @@ function Content({ state }: { state: ContinueState }) {
       return <ErrorState onRetry={state.onRetry}>{state.message}</ErrorState>;
     case 'ready':
       return state.items.length === 0 ? (
-        <EmptyState>
-          Nothing to continue. Series you are watching show up here when they have an episode next.
-        </EmptyState>
+        <EmptyState>{words.continue.nothing}</EmptyState>
       ) : (
         <ul className={row.row}>
           {state.items.map((item) => (
@@ -75,9 +74,10 @@ function Content({ state }: { state: ContinueState }) {
 }
 
 function SeeAll() {
+  const words = useWords();
   return (
-    <Link to="/library" aria-label="See all you are reading and watching">
-      See all
+    <Link to="/library" aria-label={words.continue.seeAllLabel}>
+      {words.continue.seeAll}
     </Link>
   );
 }

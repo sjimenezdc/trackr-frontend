@@ -1,5 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
-import { FEED_MOCK } from './feed.mock';
+import { en } from '../../lib/words/index';
+import { feedMock } from './feed.mock';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { FeedPreview } from './FeedPreview';
 
 describe('FeedPreview', () => {
@@ -36,7 +39,7 @@ describe('FeedPreview', () => {
       });
     });
 
-    describe.each(FEED_MOCK.map((item) => [item.person, item] as const))(
+    describe.each(feedMock(en).map((item) => [item.person, item] as const))(
       'when showing %s',
       (_person, item) => {
         let card: HTMLElement;
@@ -52,5 +55,28 @@ describe('FeedPreview', () => {
         });
       },
     );
+  });
+
+  describe('render in Spanish', () => {
+    beforeEach(() => {
+      render(
+        <WordsContext value={es}>
+          <FeedPreview />
+        </WordsContext>,
+      );
+    });
+
+    describe('when shown', () => {
+      it('should be in Spanish, with the invented activity too', () => {
+        const feed = within(screen.getByRole('region', { name: 'Novedades' }));
+
+        expect(feed.getByText('Vista previa')).toBeVisible();
+        expect(feed.getByRole('group', { name: 'Actividad de ejemplo' })).toBeInTheDocument();
+        expect(feed.getByText('ayer')).toBeVisible();
+        expect(feed.getByRole('heading', { name: 'Jonas' }).closest('article')).toHaveTextContent(
+          'empezó a ver Severance · T2 E1',
+        );
+      });
+    });
   });
 });
