@@ -116,7 +116,7 @@ export const es: Words = {
     restoring: 'Restaurando…',
     undo: 'Deshacer',
     notInLibrary: 'Aún no está en tu biblioteca',
-    alreadyFinished: '¿Ya lo terminaste? Márcalo como terminado',
+    alreadyFinished: '¿Ya has terminado? Marcar como completado',
     tooMany: 'Demasiadas solicitudes.',
     loadFailed: 'No se pudo cargar dónde está en tu lista.',
     changeFailed: 'No se pudo cambiar tu lista. Inténtalo de nuevo.',
@@ -136,7 +136,7 @@ export const es: Words = {
     notRated: 'sin valorar',
     clear: 'Borrar',
     clearLabel: 'Borrar tu valoración',
-    overallFirst: 'Primero valóralo en conjunto.',
+    overallFirst: 'Primero pon una valoración general.',
     partNotRated: 'Sin valorar',
     /** After the number: "4,5 stars". */
     star: { one: 'estrella', other: 'estrellas' },

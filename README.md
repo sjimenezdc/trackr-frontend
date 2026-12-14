@@ -47,6 +47,11 @@ saves it to the account and shows the page again in it: the titles, and the webs
 menus, buttons, messages, dates and numbers), which are in English and Spanish. Signed out, both come in the
 browser's language when the API has it. Unset, the website lists `en-US` only and offers no choice.
 
+The website's words are in `src/lib/words/`: `en.ts` is the source, and each word goes in `es.ts` too
+(TypeScript asks for it). Components take them from `useWords()`, never as text of their own. A unit test
+fails on a Spanish word left the same as the English, and `e2e/languageSweep.spec.ts` on English left on
+any page in Spanish.
+
 ## Title pages
 
 A title's page shows what the API knows, and leaves out what it doesn't. Every title has a header (name,

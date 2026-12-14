@@ -670,7 +670,7 @@ describe('ListStatus', () => {
         expect(buttons()).toEqual([
           'Empezar a ver',
           'Ver más tarde',
-          '¿Ya lo terminaste? Márcalo como terminado',
+          '¿Ya has terminado? Marcar como completado',
         ]);
       });
     });

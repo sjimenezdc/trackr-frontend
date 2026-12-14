@@ -320,7 +320,7 @@ describe('Rating', () => {
 
       it('should say to rate it overall first, and that it is saving, in Spanish', () => {
         expect(panel('Tu valoración')).toHaveTextContent('sin valorar');
-        expect(screen.getByText('Primero valóralo en conjunto.')).toBeVisible();
+        expect(screen.getByText('Primero pon una valoración general.')).toBeVisible();
         expect(screen.getByRole('status')).toHaveTextContent('Guardando…');
         expect(screen.getByRole('button', { name: 'Cerrar los aspectos' })).toBeInTheDocument();
       });
