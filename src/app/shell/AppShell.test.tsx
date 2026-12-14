@@ -407,4 +407,60 @@ describe('AppShell', () => {
       });
     });
   });
+
+  describe('words', () => {
+    describe('when someone whose account is in Spanish signs in', () => {
+      beforeEach(() => {
+        open('/');
+        act(() => sessionStore.signIn({ id: 'a1', name: 'Ana', picture: null, language: 'es-ES' }));
+      });
+
+      afterEach(() => {
+        act(() => sessionStore.signOut());
+      });
+
+      it('should show the shell in Spanish at once, and say so on the page', () => {
+        expect(
+          within(screen.getByRole('navigation', { name: 'Principal' }))
+            .getAllByRole('link')
+            .map((link) => link.textContent),
+        ).toEqual(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+        expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Cambiar al tema/ })).toBeVisible();
+        expect(screen.getByText(/TMDB no lo respalda/)).toBeVisible();
+        expect(document.documentElement.lang).toBe('es');
+      });
+    });
+
+    describe('when someone in Spanish is on a page with a back button', () => {
+      beforeEach(() => {
+        open(
+          '/back',
+          withShell([{ path: 'back', element: <h1>Atrás</h1>, handle: { hasBack: true } }]),
+        );
+        act(() => sessionStore.signIn({ id: 'a1', name: 'Ana', picture: null, language: 'es-ES' }));
+      });
+
+      afterEach(() => {
+        act(() => sessionStore.signOut());
+      });
+
+      it('should name it in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Atrás' })).toBeVisible();
+      });
+    });
+
+    describe('when they sign out again', () => {
+      beforeEach(() => {
+        open('/');
+        act(() => sessionStore.signIn({ id: 'a1', name: 'Ana', picture: null, language: 'es-ES' }));
+        act(() => sessionStore.signOut());
+      });
+
+      it("should go back to the browser's language", () => {
+        expect(tab('Home')).toBeVisible();
+        expect(document.documentElement.lang).toBe('en');
+      });
+    });
+  });
 });

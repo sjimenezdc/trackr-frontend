@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ApiError } from '../../api/client';
 import { createSessionStore, type SessionStore } from '../../lib/session';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
+import { en, type Words } from '../../lib/words/index';
 import type { SignInFlow, SignInStatus } from '../signInFlow';
 import { Account, type LanguageChoice } from './Account';
 
@@ -33,11 +36,13 @@ describe('Account', () => {
       fireEvent(panel, toggle);
     });
   };
-  const show = () =>
+  const show = (words: Words = en) =>
     render(
-      <MemoryRouter>
-        <Account flow={flow as unknown as SignInFlow} session={session} language={language} />
-      </MemoryRouter>,
+      <WordsContext value={words}>
+        <MemoryRouter>
+          <Account flow={flow as unknown as SignInFlow} session={session} language={language} />
+        </MemoryRouter>
+      </WordsContext>,
     );
   const setStatus = (next: SignInStatus) =>
     act(() => {
@@ -69,6 +74,51 @@ describe('Account', () => {
   });
 
   describe('Account', () => {
+    describe('when the website is in Spanish and nobody is signed in', () => {
+      beforeEach(() => {
+        show(es);
+      });
+
+      it('should offer to sign in, in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
+        expect(screen.getByText(/^Inicia sesión para ver/)).toBeInTheDocument();
+      });
+    });
+
+    describe('when the website is in Spanish and signing in failed', () => {
+      beforeEach(() => {
+        show(es);
+        setStatus({ state: 'error', reason: 'refused' });
+      });
+
+      it('should say why, in Spanish', () => {
+        expect(panelStatus()).toHaveTextContent('Trackr no aceptó esta cuenta de Google.');
+      });
+    });
+
+    describe('when the website is in Spanish and someone is signed in', () => {
+      beforeEach(() => {
+        language.languages = ['en-US', 'es-ES'];
+        show(es);
+        act(() => {
+          session.signIn({ ...sandra, language: 'es-ES' });
+        });
+      });
+
+      it('should show the menu in Spanish', () => {
+        expect(screen.getByRole('button', { name: 'Cuenta de Sandra Jiménez' })).toBeVisible();
+        expect(
+          screen.getByRole('link', { name: 'Mis servicios', hidden: true }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('group', { name: 'Idioma de los títulos', hidden: true }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: 'Cerrar sesión', hidden: true }),
+        ).toBeInTheDocument();
+      });
+    });
+
     describe('when the website has no Google client', () => {
       beforeEach(() => {
         flow.offered = false;
@@ -163,7 +213,7 @@ describe('Account', () => {
     describe('when Google is unavailable', () => {
       beforeEach(async () => {
         flow.open.mockImplementation(async () => {
-          status = { state: 'error', message: "Google sign-in isn't available." };
+          status = { state: 'error', reason: 'googleUnavailable' };
           notify();
           return false;
         });
@@ -191,7 +241,7 @@ describe('Account', () => {
     describe('when signing in failed', () => {
       beforeEach(() => {
         show();
-        setStatus({ state: 'error', message: "Trackr didn't accept this Google account." });
+        setStatus({ state: 'error', reason: 'refused' });
       });
 
       it('should say why', () => {
@@ -394,7 +444,7 @@ describe('Account', () => {
         act(() => {
           session.signIn(sandra);
         });
-        setStatus({ state: 'error', message: "Couldn't sign out. Try again." });
+        setStatus({ state: 'error', reason: 'signOut' });
       });
 
       it('should say why, and let them try again', () => {

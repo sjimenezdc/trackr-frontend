@@ -2,9 +2,14 @@ import type { Page } from '@playwright/test';
 import { BOOK, BOOK_IN_SPANISH, expect, fakeGoogle, haveSession, test } from './fixtures';
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const openMenu = (page: Page) => page.getByRole('button', { name: /^Account of/ }).click();
+// The menu is in the website's language, which follows the choice (website-language.md W1).
+const openMenu = (page: Page) =>
+  page.getByRole('button', { name: /^(Account of|Cuenta de)/ }).click();
 const choice = (page: Page, name: string) =>
-  page.getByRole('group', { name: 'Language of titles' }).getByRole('radio', { name });
+  page
+    .getByRole('group', { name: /^(Language of titles|Idioma de los títulos)$/ })
+    .getByRole('radio', { name });
+const tabs = (page: Page) => page.getByRole('navigation').first().getByRole('link');
 
 test.describe('Language of titles', () => {
   test.describe('when signed in, on a title', () => {
@@ -84,6 +89,41 @@ test.describe('Language of titles', () => {
 
       await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
       await expect(heading(page)).toHaveAttribute('lang', 'es-ES');
+    });
+
+    test("should show the website's own words in Spanish, and say so on the page", async ({
+      page,
+    }) => {
+      await page.goto('/');
+
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    });
+  });
+
+  test.describe('when signed in, and Español is chosen', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto('/');
+      await expect(tabs(page)).toHaveText(['Home', 'Feed', 'Library', 'Discover']);
+      await openMenu(page);
+      await choice(page, 'Español').click();
+    });
+
+    test("should show the website's own words in Spanish, without a reload", async ({ page }) => {
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+      await expect(choice(page, 'English')).toBeVisible();
+    });
+
+    test('should go back to English when English is chosen', async ({ page }) => {
+      await expect(tabs(page)).toHaveText(['Inicio', 'Novedades', 'Biblioteca', 'Descubrir']);
+
+      await choice(page, 'English').click();
+
+      await expect(tabs(page)).toHaveText(['Home', 'Feed', 'Library', 'Discover']);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     });
   });
 });

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
 import { useReloads, type Reloads } from '../../lib/reloads';
+import { useWords } from '../../lib/words/context';
 import { pageReloads } from '../language';
 import styles from './AppShell.module.css';
 import { Footer } from './Footer';
@@ -18,6 +19,7 @@ export function AppShell({ reloads = pageReloads }: Props) {
   useFocusOnNavigation(main);
   // A new key loads the page again, e.g. in the language just chosen.
   const reload = useReloads(reloads);
+  const { shell } = useWords();
 
   return (
     <div className={styles.shell}>
@@ -30,7 +32,7 @@ export function AppShell({ reloads = pageReloads }: Props) {
           main.current?.focus();
         }}
       >
-        Skip to content
+        {shell.skip}
       </a>
       <TopBar />
       <TabNav />

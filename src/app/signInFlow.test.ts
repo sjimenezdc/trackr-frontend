@@ -73,13 +73,9 @@ describe('signInFlow', () => {
         google.ready.mockRejectedValue(new GoogleUnavailableError('blocked'));
       });
 
-      it('should say it is not, and explain', async () => {
+      it('should say it is not, and why', async () => {
         expect(await flow.open()).toBe(false);
-        expect(flow.status()).toEqual({
-          state: 'error',
-          message:
-            "Google sign-in isn't available. Check your connection, or whether something blocks accounts.google.com.",
-        });
+        expect(flow.status()).toEqual({ state: 'error', reason: 'googleUnavailable' });
       });
     });
 
@@ -222,26 +218,22 @@ describe('signInFlow', () => {
     });
 
     describe.each([
-      [
-        'Trackr refuses the token',
-        new ApiError(401),
-        "Trackr didn't accept this Google account. Try another one.",
-      ],
-      ['Trackr fails', new ApiError(500), "Couldn't reach Trackr. Try again."],
-      ['there is no connection', new ApiError(null), "Couldn't reach Trackr. Try again."],
-      ['something else fails', new Error('bug'), "Couldn't reach Trackr. Try again."],
-    ])('when %s', (_label, error, message) => {
+      ['Trackr refuses the token', new ApiError(401), 'refused'],
+      ['Trackr fails', new ApiError(500), 'unreachable'],
+      ['there is no connection', new ApiError(null), 'unreachable'],
+      ['something else fails', new Error('bug'), 'unreachable'],
+    ])('when %s', (_label, error, reason) => {
       beforeEach(() => {
         session.signOut();
         api.start.mockRejectedValue(error);
       });
 
-      it('should stay signed out, and explain', async () => {
+      it('should stay signed out, and say why', async () => {
         await flow.receive('google-token');
 
         expect([session.get().status, flow.status()]).toEqual([
           'signedOut',
-          { state: 'error', message },
+          { state: 'error', reason },
         ]);
       });
     });
@@ -332,10 +324,10 @@ describe('signInFlow', () => {
         await flow.signOut();
       });
 
-      it('should stay signed in, as the cookie still is, and explain', () => {
+      it('should stay signed in, as the cookie still is, and say why', () => {
         expect([session.get().status, flow.status()]).toEqual([
           'signedIn',
-          { state: 'error', message: "Couldn't sign out. Try again." },
+          { state: 'error', reason: 'signOut' },
         ]);
       });
     });

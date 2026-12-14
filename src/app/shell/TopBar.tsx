@@ -1,5 +1,6 @@
 import { Link, useMatches } from 'react-router';
 import { useTheme } from '../../lib/theme';
+import { useWords } from '../../lib/words/context';
 import { BackIcon, MoonIcon, SunIcon } from '../../ui/icons/icons';
 import { themeStore } from '../themeStore';
 import { Account } from './Account';
@@ -14,13 +15,19 @@ export interface RouteHandle {
 
 export function TopBar() {
   const isDark = useTheme(themeStore) === 'dark';
+  const { shell } = useWords();
   const goBack = useGoBack();
   const hasBack = useMatches().some(({ handle }) => (handle as RouteHandle | undefined)?.hasBack);
 
   return (
     <header className={styles.bar} data-back={hasBack || undefined}>
       {hasBack && (
-        <button type="button" className={styles.iconButton} aria-label="Back" onClick={goBack}>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={shell.back}
+          onClick={goBack}
+        >
           <BackIcon />
         </button>
       )}
@@ -31,7 +38,7 @@ export function TopBar() {
       <button
         type="button"
         className={`${styles.iconButton} ${styles.theme}`}
-        aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+        aria-label={isDark ? shell.toLight : shell.toDark}
         onClick={themeStore.toggle}
       >
         {isDark ? <SunIcon /> : <MoonIcon />}

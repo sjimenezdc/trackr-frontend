@@ -5,6 +5,7 @@ import { languageName } from '../../lib/catalogLanguages';
 import { useSession, type SessionStore, type SignedInUser } from '../../lib/session';
 import { SIGN_IN_PANEL_ID } from '../../lib/sessionContext';
 import { useTheme } from '../../lib/theme';
+import { useWords } from '../../lib/words/context';
 import { sessionStore } from '../sessionStore';
 import { signInFlow } from '../signIn';
 import type { SignInFlow } from '../signInFlow';
@@ -44,6 +45,7 @@ function SignIn({ flow }: { flow: SignInFlow }) {
   const status = useSyncExternalStore(flow.subscribe, flow.status);
   const dark = useTheme(themeStore) === 'dark';
   const button = useRef<HTMLDivElement>(null);
+  const { account } = useWords();
 
   const open = async () => {
     if (!(await flow.open()) || !button.current) return;
@@ -54,7 +56,7 @@ function SignIn({ flow }: { flow: SignInFlow }) {
   return (
     <>
       <button type="button" className={styles.signIn} popoverTarget={SIGN_IN_PANEL_ID}>
-        Sign in
+        {account.signIn}
       </button>
       {/* Loads Google when it opens, whichever button opened it. */}
       <div
@@ -65,11 +67,11 @@ function SignIn({ flow }: { flow: SignInFlow }) {
           if (event.newState === 'open') void open();
         }}
       >
-        <p className={styles.lead}>Sign in to see what you are watching and your list.</p>
+        <p className={styles.lead}>{account.lead}</p>
         <div ref={button} className={styles.google} />
         <p role="status" className={styles.status}>
-          {status.state === 'busy' && 'Signing in…'}
-          {status.state === 'error' && status.message}
+          {status.state === 'busy' && account.signingIn}
+          {status.state === 'error' && account.failed[status.reason]}
         </p>
       </div>
     </>
@@ -86,6 +88,7 @@ function AccountMenu({
   language: LanguageChoice;
 }) {
   const status = useSyncExternalStore(flow.subscribe, flow.status);
+  const { account } = useWords();
 
   return (
     <>
@@ -93,7 +96,7 @@ function AccountMenu({
         type="button"
         className={styles.avatar}
         popoverTarget="account"
-        aria-label={user.name ? `Account of ${user.name}` : 'Your account'}
+        aria-label={user.name ? account.accountOf(user.name) : account.yourAccount}
       >
         <Avatar user={user} />
       </button>
@@ -105,7 +108,7 @@ function AccountMenu({
           // A link doesn't close the menu it is in: going to the page does.
           onClick={() => document.getElementById('account')?.hidePopover()}
         >
-          My services
+          {account.myServices}
         </Link>
         {language.languages.length > 1 && <Languages user={user} choice={language} />}
         <button
@@ -115,11 +118,11 @@ function AccountMenu({
           // Signing out removes this menu, which closes it.
           onClick={() => void flow.signOut()}
         >
-          Sign out
+          {account.signOut}
         </button>
         <p role="status" className={styles.status}>
-          {status.state === 'busy' && 'Signing out…'}
-          {status.state === 'error' && status.message}
+          {status.state === 'busy' && account.signingOut}
+          {status.state === 'error' && account.failed[status.reason]}
         </p>
       </div>
     </>
@@ -131,7 +134,9 @@ function AccountMenu({
  * screen then loads again in it.
  */
 function Languages({ user, choice }: { user: SignedInUser; choice: LanguageChoice }) {
-  const [state, setState] = useState<{ busy: boolean; error: string | null }>({
+  const { account } = useWords();
+  // The error, not its message: the message is said in the words of the moment.
+  const [state, setState] = useState<{ busy: boolean; error: unknown }>({
     busy: false,
     error: null,
   });
@@ -142,19 +147,13 @@ function Languages({ user, choice }: { user: SignedInUser; choice: LanguageChoic
       await choice.change(language);
       setState({ busy: false, error: null });
     } catch (error) {
-      setState({
-        busy: false,
-        error: errorMessage(error, {
-          tooMany: 'Too many changes at once.',
-          other: 'The language couldn’t be changed. Try again.',
-        }),
-      });
+      setState({ busy: false, error });
     }
   };
 
   return (
     <fieldset className={styles.languages} disabled={state.busy}>
-      <legend className={styles.legend}>Language of titles</legend>
+      <legend className={styles.legend}>{account.languages}</legend>
       {choice.languages.map((language) => (
         <label key={language} className={styles.language} lang={language}>
           <input
@@ -168,8 +167,12 @@ function Languages({ user, choice }: { user: SignedInUser; choice: LanguageChoic
         </label>
       ))}
       <p role="status" className={styles.status}>
-        {state.busy && 'Changing the language…'}
-        {state.error}
+        {state.busy && account.changingLanguage}
+        {state.error !== null &&
+          errorMessage(state.error, {
+            tooMany: account.languageTooMany,
+            other: account.languageFailed,
+          })}
       </p>
     </fieldset>
   );

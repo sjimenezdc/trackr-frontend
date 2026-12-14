@@ -5,7 +5,10 @@ import type { SessionStore, SignedInUser } from '../lib/session';
 export type SignInStatus =
   | { readonly state: 'idle' }
   | { readonly state: 'busy' }
-  | { readonly state: 'error'; readonly message: string };
+  /** Why it failed: the account menu says it in the website's words. */
+  | { readonly state: 'error'; readonly reason: SignInFailure };
+
+export type SignInFailure = 'googleUnavailable' | 'refused' | 'unreachable' | 'signOut';
 
 /** Trackr's sessions: a cookie that the browser keeps, and that scripts can't read. */
 export interface SessionApi {
@@ -58,7 +61,7 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
     status = next;
     listeners.forEach((listener) => listener());
   };
-  const fail = (message: string): void => set({ state: 'error', message });
+  const fail = (reason: SignInFailure): void => set({ state: 'error', reason });
 
   const start = async (): Promise<void> => {
     const mine = ++attempt;
@@ -86,9 +89,7 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
         await google.ready();
         return true;
       } catch {
-        fail(
-          "Google sign-in isn't available. Check your connection, or whether something blocks accounts.google.com.",
-        );
+        fail('googleUnavailable');
         return false;
       }
     },
@@ -105,11 +106,7 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
         user = await api.start(token);
       } catch (error) {
         if (mine !== attempt) return;
-        fail(
-          error instanceof ApiError && error.status === 401
-            ? "Trackr didn't accept this Google account. Try another one."
-            : "Couldn't reach Trackr. Try again.",
-        );
+        fail(error instanceof ApiError && error.status === 401 ? 'refused' : 'unreachable');
         return;
       }
       if (mine !== attempt) return;
@@ -133,7 +130,7 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
       try {
         await api.end();
       } catch {
-        if (mine === attempt) fail("Couldn't sign out. Try again.");
+        if (mine === attempt) fail('signOut');
         return;
       }
       if (mine !== attempt) return;
