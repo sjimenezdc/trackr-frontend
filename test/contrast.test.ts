@@ -66,7 +66,7 @@ const worst = (tokens: Tokens, text: string, surfaces: Colour[]) =>
 
 describe('tokens.css', () => {
   describe.each(Object.entries(THEMES))('%s theme', (_theme, tokens) => {
-    describe.each(['text', 'text-2', 'text-3', 'accent'])('when --%s is on', (text) => {
+    describe.each(['text', 'text-2', 'text-3', 'accent', 'danger'])('when --%s is on', (text) => {
       it('should meet AA on the page', () => {
         expect(worst(tokens, text, pages(tokens))).toBeGreaterThanOrEqual(4.5);
       });

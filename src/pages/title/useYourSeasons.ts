@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { errorMessage } from '../../api/errorMessage';
 import { getProgress, markWatched, unmarkWatched } from '../../api/progress';
 import type { EpisodeSelection, SeriesProgress } from '../../api/types';
+import type { TrackProgress } from '../../features/title/ListStatus';
 import type { SeasonsProgress } from '../../features/title/Seasons';
 import { utcDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
@@ -14,6 +15,8 @@ interface Changes {
   data?: SeriesProgress;
   saving: boolean;
   error: string | null;
+  /** Which control asked for the last change: its saving and error show there only. */
+  from?: 'bar' | 'seasons';
   /** Goes up after each change, so that what it changes elsewhere (the status) loads again. */
   version: number;
 }
@@ -25,7 +28,12 @@ interface Changes {
 export function useYourSeasons(
   titleId: string,
   isSeries: boolean,
-): { progress?: SeasonsProgress; version: number } {
+): {
+  progress?: SeasonsProgress;
+  /** The counts and the next episode, for the tracking bar. */
+  tracking?: Extract<TrackProgress, { kind: 'episodes' }>;
+  version: number;
+} {
   const { session } = useCurrentSession();
   const userId = session.status === 'signedIn' ? session.user.id : null;
   const key = userId !== null && isSeries ? `${titleId} ${userId}` : null;
@@ -40,15 +48,15 @@ export function useYourSeasons(
     return { version: current.version };
   }
 
-  const change = async (selection: EpisodeSelection, watched: boolean) => {
-    setChanges({ ...current, data, saving: true, error: null });
+  const change = async (selection: EpisodeSelection, watched: boolean, from: 'bar' | 'seasons') => {
+    setChanges({ ...current, data, saving: true, error: null, from });
     try {
       await (watched ? markWatched : unmarkWatched)(titleId, selection);
       // The API answers 204: what it did, and what it changed with it, is loaded again.
       const next = await getProgress(titleId);
       setChanges((latest) =>
         latest.key === key
-          ? { key, data: next, saving: false, error: null, version: latest.version + 1 }
+          ? { key, data: next, saving: false, error: null, from, version: latest.version + 1 }
           : latest,
       );
     } catch (error) {
@@ -71,16 +79,26 @@ export function useYourSeasons(
 
   return {
     version: current.version,
+    tracking: {
+      kind: 'episodes',
+      watchedCount: data.watchedCount,
+      airedCount: data.airedCount,
+      next: data.next && { season: data.next.season, episode: data.next.episode },
+      saving: current.saving && current.from === 'bar',
+      error: current.from === 'bar' ? current.error : null,
+      onWatched: (season, episode) => void change({ episodes: [{ season, episode }] }, true, 'bar'),
+    },
     progress: {
       watched: new Set(data.watched.map(({ season, episode }) => `${season}x${episode}`)),
       today: utcDay(),
+      // Every control waits while anything saves; the error shows where it was asked.
       saving: current.saving,
-      error: current.error,
+      error: current.from === 'bar' ? null : current.error,
       onEpisode: (season, episode, watched) =>
-        void change({ episodes: [{ season, episode }] }, watched),
+        void change({ episodes: [{ season, episode }] }, watched, 'seasons'),
       // A range of one season: never `{}`, which would be the whole series.
       onSeason: (season, watched) =>
-        void change({ range: { first: { season }, last: { season } } }, watched),
+        void change({ range: { first: { season }, last: { season } } }, watched, 'seasons'),
     },
   };
 }

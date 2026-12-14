@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { EntryStatus, MediaType } from '../../api/types';
-import { ListStatus, type ListStatusState } from './ListStatus';
+import type { ReadingProgress } from './ReadingPage';
+import { ListStatus, type ListStatusState, type TrackProgress } from './ListStatus';
 
 describe('ListStatus', () => {
   let onChange: ReturnType<typeof vi.fn<(status: EntryStatus | null) => void>>;
@@ -197,10 +198,10 @@ describe('ListStatus', () => {
       });
     });
 
-    describe('when Not on my list is chosen', () => {
+    describe('when Remove from library is chosen', () => {
       beforeEach(async () => {
         ready({ status: 'paused' });
-        await userEvent.selectOptions(select(), 'Not on my list');
+        await userEvent.selectOptions(select(), 'Remove from library');
       });
 
       it('should ask to remove it', () => {
@@ -217,12 +218,20 @@ describe('ListStatus', () => {
         expect(screen.getByRole('region', { name: 'In your library' })).toBeVisible();
       });
 
-      it('should offer to stop tracking it', () => {
-        expect(screen.getByRole('button', { name: 'Stop tracking' })).toBeVisible();
+      it('should offer the statuses, then removing it', () => {
+        expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+          'In progress',
+          'Planned',
+          'Completed',
+          'Paused',
+          'Dropped',
+          'Repeating',
+          'Remove from library',
+        ]);
       });
     });
 
-    describe('when Stop tracking is pressed', () => {
+    describe('when it is removed from the select', () => {
       let view: ReturnType<typeof ready>;
       const rerender = (changes: Partial<ReadyState>) =>
         view.rerender(
@@ -239,7 +248,7 @@ describe('ListStatus', () => {
 
       beforeEach(async () => {
         view = ready({ status: 'paused' });
-        await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+        await userEvent.selectOptions(select(), 'Remove from library');
       });
 
       it('should ask to remove it', () => {
@@ -251,22 +260,9 @@ describe('ListStatus', () => {
           rerender({ saving: true });
         });
 
-        it('should say so on the button, which keeps the focus', () => {
-          expect(screen.getByRole('button', { name: 'Removing…' })).toHaveFocus();
-          expect(screen.getByRole('button', { name: 'Removing…' })).toHaveAttribute(
-            'aria-disabled',
-            'true',
-          );
-        });
-
-        describe('when it is pressed again', () => {
-          beforeEach(async () => {
-            await userEvent.click(screen.getByRole('button', { name: 'Removing…' }));
-          });
-
-          it('should ask nothing more', () => {
-            expect(onChange).toHaveBeenCalledTimes(1);
-          });
+        it("should say so, and can't be changed", () => {
+          expect(select()).toBeDisabled();
+          expect(screen.getByRole('status')).toHaveTextContent('Saving…');
         });
 
         describe('when it fails', () => {
@@ -274,21 +270,9 @@ describe('ListStatus', () => {
             rerender({ error: 'Your list couldn’t be changed.' });
           });
 
-          it('should offer it again, and say why', () => {
-            expect(screen.getByRole('button', { name: 'Stop tracking' })).toBeVisible();
+          it('should show the saved status again, and say why', () => {
+            expect(select()).toHaveDisplayValue('Paused');
             expect(screen.getByRole('status')).toHaveTextContent('Your list couldn’t be changed.');
-          });
-        });
-
-        describe('when it fails, and another status is chosen and saving', () => {
-          beforeEach(async () => {
-            rerender({ error: 'Your list couldn’t be changed.' });
-            await userEvent.selectOptions(select(), 'Completed');
-            rerender({ saving: true });
-          });
-
-          it('should not say it is removing it', () => {
-            expect(screen.getByRole('button', { name: 'Stop tracking' })).toBeVisible();
           });
         });
 
@@ -344,7 +328,7 @@ describe('ListStatus', () => {
       beforeEach(async () => {
         onUndo = vi.fn<() => void>();
         view = ready({ status: 'paused' });
-        await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+        await userEvent.selectOptions(select(), 'Remove from library');
         rerender({ saving: true });
         rerender({});
       });
@@ -419,6 +403,196 @@ describe('ListStatus', () => {
 
       it('should not say it was removed', () => {
         expect(screen.queryByRole('heading', { name: 'Removed from your library' })).toBeNull();
+      });
+    });
+
+    describe('when a series in progress has episodes to watch', () => {
+      let onWatched: ReturnType<typeof vi.fn<(season: number, episode: number) => void>>;
+      const episodes = (changes: Partial<Extract<TrackProgress, { kind: 'episodes' }>> = {}) => ({
+        kind: 'episodes' as const,
+        watchedCount: 3,
+        airedCount: 62,
+        next: { season: 1, episode: 4 },
+        saving: false,
+        error: null,
+        onWatched,
+        ...changes,
+      });
+
+      beforeEach(() => {
+        onWatched = vi.fn<(season: number, episode: number) => void>();
+      });
+
+      describe('when it is shown', () => {
+        beforeEach(() => {
+          ready({ mediaType: 'tv', status: 'in_progress', progress: episodes() });
+        });
+
+        it('should say how far, in words', () => {
+          expect(screen.getByText('3 of 62 episodes watched')).toBeInTheDocument();
+        });
+
+        it('should offer the next episode', () => {
+          expect(screen.getByRole('button', { name: 'Mark S1 E4 watched' })).toBeVisible();
+        });
+      });
+
+      describe('when the next episode is marked', () => {
+        beforeEach(async () => {
+          ready({ mediaType: 'tv', status: 'in_progress', progress: episodes() });
+          await userEvent.click(screen.getByRole('button', { name: 'Mark S1 E4 watched' }));
+        });
+
+        it('should mark that one episode', () => {
+          expect(onWatched).toHaveBeenCalledExactlyOnceWith(1, 4);
+        });
+      });
+
+      describe('when episodes are saving', () => {
+        beforeEach(async () => {
+          ready({ mediaType: 'tv', status: 'in_progress', progress: episodes({ saving: true }) });
+          await userEvent.click(screen.getByRole('button', { name: 'Mark S1 E4 watched' }));
+        });
+
+        it('should look disabled, and ask nothing', () => {
+          expect(screen.getByRole('button', { name: 'Mark S1 E4 watched' })).toHaveAttribute(
+            'aria-disabled',
+            'true',
+          );
+          expect(onWatched).not.toHaveBeenCalled();
+        });
+      });
+
+      describe('when saving episodes failed', () => {
+        beforeEach(() => {
+          ready({
+            mediaType: 'tv',
+            status: 'in_progress',
+            progress: episodes({ error: 'Your progress couldn’t be saved.' }),
+          });
+        });
+
+        it('should say why', () => {
+          expect(screen.getByRole('status')).toHaveTextContent('Your progress couldn’t be saved.');
+        });
+      });
+
+      describe.each<[EntryStatus, ReturnType<typeof episodes>['next']]>([
+        ['completed', { season: 1, episode: 4 }],
+        ['dropped', { season: 1, episode: 4 }],
+        ['in_progress', null],
+      ])('when it is %s with next %o', (status, next) => {
+        beforeEach(() => {
+          ready({ mediaType: 'tv', status, progress: episodes({ next }) });
+        });
+
+        it('should offer no episode to mark', () => {
+          expect(screen.queryByRole('button', { name: /^Mark S/ })).toBeNull();
+        });
+      });
+    });
+
+    describe.each<[MediaType, EntryStatus, string]>([
+      ['tv', 'planned', 'Start'],
+      ['anime', 'paused', 'Resume'],
+      ['manga', 'planned', 'Start'],
+    ])('when a %s is %s', (mediaType, status, name) => {
+      beforeEach(async () => {
+        ready({ mediaType, status });
+        await userEvent.click(screen.getByRole('button', { name }));
+      });
+
+      it('should ask to have it in progress', () => {
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('in_progress');
+      });
+    });
+
+    describe.each<[MediaType, EntryStatus]>([
+      ['movie', 'planned'],
+      ['book', 'paused'],
+      ['tv', 'completed'],
+    ])('when a %s is %s', (mediaType, status) => {
+      beforeEach(() => {
+        ready({ mediaType, status });
+      });
+
+      it('should offer neither Start nor Resume', () => {
+        expect(screen.queryByRole('button', { name: /^(Start|Resume)$/ })).toBeNull();
+      });
+    });
+
+    describe('when a book is on the list', () => {
+      const reading = (changes: Partial<ReadingProgress> = {}): TrackProgress => ({
+        kind: 'pages',
+        reading: {
+          kind: 'pages',
+          currentPage: 120,
+          pageTotal: 640,
+          pageCount: 660,
+          saving: false,
+          error: null,
+          onSave: vi.fn(),
+          ...changes,
+        },
+      });
+      const plus = () => screen.getByRole('button', { name: 'Update your page' });
+
+      describe.each<[Partial<ReadingProgress>, string]>([
+        [{}, 'Page 120 of 640'],
+        [{ pageTotal: null }, 'Page 120 of about 660'],
+        [{ pageTotal: null, pageCount: null }, 'Page 120'],
+        [{ currentPage: null }, 'No page yet'],
+      ])('when its page is %o', (changes, words) => {
+        beforeEach(() => {
+          ready({ status: 'in_progress', progress: reading(changes) });
+        });
+
+        it(`should say ${words}`, () => {
+          expect(screen.getByText(words, { exact: true })).toBeInTheDocument();
+        });
+      });
+
+      describe('when it is shown', () => {
+        beforeEach(() => {
+          ready({ status: 'in_progress', progress: reading() });
+        });
+
+        it('should keep the page field closed', () => {
+          expect(plus()).toHaveAttribute('aria-expanded', 'false');
+          expect(screen.queryByRole('spinbutton', { name: 'Page' })).toBeNull();
+        });
+      });
+
+      describe('when + is pressed', () => {
+        beforeEach(async () => {
+          ready({ status: 'in_progress', progress: reading() });
+          await userEvent.click(plus());
+        });
+
+        it('should open the page field, with the focus in it', () => {
+          expect(plus()).toHaveAttribute('aria-expanded', 'true');
+          expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveFocus();
+        });
+
+        describe('when it is pressed again', () => {
+          beforeEach(async () => {
+            await userEvent.click(plus());
+          });
+
+          it('should close it', () => {
+            expect(screen.queryByRole('spinbutton', { name: 'Page' })).toBeNull();
+          });
+        });
+      });
+
+      describe('when it is not on the list', () => {
+        beforeEach(() => {
+          ready({ status: null, progress: reading() });
+        });
+
+        it('should offer no page', () => {
+          expect(screen.queryByRole('button', { name: 'Update your page' })).toBeNull();
+        });
       });
     });
 

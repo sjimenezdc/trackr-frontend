@@ -232,6 +232,70 @@ describe('useYourSeasons', () => {
       });
     });
 
+    describe('when a series in progress is opened', () => {
+      beforeEach(async () => {
+        answers['GET /v1/me/progress/bb'] = [
+          json({
+            ...progress([1, 1]),
+            next: { season: 1, episode: 2, name: 'Cat', airDate: null },
+          }),
+        ];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
+        await open();
+        await screen.findByRole('button', { name: 'Mark S1 E2 watched' });
+      });
+
+      it('should say how far, in the bar', () => {
+        expect(screen.getByText('1 of 2 episodes watched')).toBeInTheDocument();
+      });
+    });
+
+    describe('when the next episode is marked from the bar', () => {
+      beforeEach(async () => {
+        answers['GET /v1/me/progress/bb'] = [
+          json({
+            ...progress([1, 1]),
+            next: { season: 1, episode: 2, name: 'Cat', airDate: null },
+          }),
+          json(progress([1, 1], [1, 2])),
+        ];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
+        answers['PUT /v1/me/progress/bb'] = [204];
+        await open();
+        await user.click(await screen.findByRole('button', { name: 'Mark S1 E2 watched' }));
+        await screen.findByText('2 of 2 episodes watched');
+      });
+
+      it('should mark that one episode', () => {
+        expect(sent('PUT', '/v1/me/progress/bb')).toEqual([
+          { episodes: [{ season: 1, episode: 2 }] },
+        ]);
+      });
+    });
+
+    describe('when marking from the bar fails', () => {
+      beforeEach(async () => {
+        answers['GET /v1/me/progress/bb'] = [
+          json({
+            ...progress([1, 1]),
+            next: { season: 1, episode: 2, name: 'Cat', airDate: null },
+          }),
+        ];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
+        answers['PUT /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
+        await open();
+        await user.click(await screen.findByRole('button', { name: 'Mark S1 E2 watched' }));
+        await screen.findByText('Your progress couldn’t be saved. Try again.');
+      });
+
+      it('should say why in the bar only', () => {
+        expect(screen.getByRole('region', { name: 'In your library' })).toHaveTextContent(
+          'Your progress couldn’t be saved. Try again.',
+        );
+        expect(screen.getAllByText('Your progress couldn’t be saved. Try again.')).toHaveLength(1);
+      });
+    });
+
     describe('when a mark is saved but loading the progress again fails', () => {
       beforeEach(async () => {
         await open();

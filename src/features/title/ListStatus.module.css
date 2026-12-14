@@ -1,37 +1,139 @@
-.status {
+/* The tracking bar, as design v3 (direction C of 2026-12-13): one glass pill row, then whatever it
+   opens. Apart from the cover above it on phones, and from the facts beside the cover on wide screens.
+   A bar as wide as the content column would put its ends too far apart. */
+.track {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-/* As far from the header as the panel it stands for. */
-.failed {
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 30rem;
   margin-block: var(--space-4) var(--space-5);
 }
 
-/* Tapping it focuses the list, so it is a target too: as tall as the list. */
-.label {
-  display: inline-flex;
+.bar {
+  display: flex;
   align-items: center;
-  /* "Status" alone is narrower than a target. */
-  min-width: var(--target);
-  min-height: var(--target);
-  color: var(--text-2);
+  gap: 0.375rem;
+  min-height: 3.625rem;
+  box-sizing: border-box;
+  padding: 0.375rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}
+
+/* The bar alone, when the status couldn't be loaded: as far from the header as the bar it stands for. */
+.failed {
+  max-width: 30rem;
+  margin-block: var(--space-4) var(--space-5);
+  border-color: var(--danger);
+}
+
+.failedText {
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: var(--space-3);
+  color: var(--danger);
   font-size: var(--text-sm);
   font-weight: 700;
 }
 
-.select {
+.skeleton {
+  display: block;
+  max-width: 30rem;
+  height: 3.625rem;
+  margin-block: var(--space-4) var(--space-5);
+  border-radius: var(--radius-full);
+}
+
+/* The main button takes what is left, the other one only what its words need. */
+.main {
+  flex: 1;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: var(--target);
   padding: 0 var(--space-4);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  background: var(--glass-strong);
+  background: var(--chip);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The status: the list's own select, drawn as a pill with a dot of its colour and a chevron. */
+.pill {
+  --dot: var(--accent);
+
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.pill[data-status='planned'] {
+  --dot: var(--text-2);
+}
+
+.pill[data-status='completed'] {
+  --dot: var(--status-done);
+}
+
+.pill[data-status='paused'] {
+  --dot: var(--status-paused);
+}
+
+.pill[data-status='dropped'] {
+  --dot: var(--status-dropped);
+}
+
+.pill::before,
+.pill::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.pill::before {
+  inset-inline-start: 0.8125rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.pill::after {
+  inset-inline-end: 0.875rem;
+  top: 50%;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-top: -0.3125rem;
+  border: solid var(--text-2);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.select {
+  appearance: none;
+  /* As wide as the chosen status, not as "Remove from library", where browsers can. */
+  field-sizing: content;
+  min-height: var(--target);
+  padding: 0 2rem 0 1.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
   color: var(--text);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
 }
 
@@ -40,111 +142,138 @@
   opacity: 0.7;
 }
 
-.message {
-  flex-basis: 100%;
-  color: var(--text-2);
+/* How far: a few characters over a thin line. Cut short rather than pushing the button out. */
+.middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3125rem;
+  min-width: 0;
+  padding-inline: var(--space-1);
+  overflow: hidden;
   font-size: var(--text-sm);
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.quiet {
+  color: var(--text-2);
+  font-weight: 700;
+}
+
+.line {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.3125rem;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.line::-webkit-progress-bar {
+  background: var(--track);
+}
+
+.line::-webkit-progress-value {
+  border-radius: var(--radius-full);
+  background: var(--accent-grad);
+}
+
+.line::-moz-progress-bar {
+  border-radius: var(--radius-full);
+  background: var(--accent-grad);
+}
+
+/* The next thing to do: "✓ E4", "Start", "Resume", or + for a book's page. */
+.action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent-grad);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.round {
+  padding: 0;
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.open {
+  border: 1px solid var(--glass-border);
+  background: var(--chip);
+  color: var(--text);
+}
+
+/* What + opens: the page form, in a glass card under the bar. */
+.editor {
+  padding: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}
+
+/* Read out while saving; seen only when it says why something failed. */
+.message {
+  padding-inline: var(--space-3);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
 .message:empty {
   display: none;
 }
 
-.retry {
-  min-height: var(--target);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  background: var(--glass-strong);
-  color: var(--text);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.skeleton {
-  display: block;
-  max-width: 30rem;
-  height: 9.5rem;
-  margin-block: var(--space-4) var(--space-5);
-  border-radius: var(--radius-md);
-}
-
-/* A panel with what can be done with the title, as design v3. */
-.panel {
-  /* Apart from the cover above it on phones, and from the facts beside the cover on wide screens.
-     Buttons as wide as the content column would be hard to read across. */
-  max-width: 30rem;
-  margin-block: var(--space-4) var(--space-5);
-}
-
-.heading {
-  width: fit-content;
-  margin-bottom: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: 800;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* Side by side while both fit; one under the other on the narrowest phones. */
-.action {
-  flex: 1 1 9rem;
-}
-
-.ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--target);
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  background: var(--chip);
-  color: var(--accent);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.quiet {
+/* "Already finished? Mark as finished", under the bar. */
+.track > .quiet {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
   min-height: var(--target);
-  margin-top: var(--space-2);
   border: none;
   background: none;
-  color: var(--text-2);
   font-size: var(--text-sm);
-  font-weight: 700;
   cursor: pointer;
 }
 
 @media (hover: hover) {
-  .quiet:hover {
+  .track > .quiet:hover {
     color: var(--text);
     text-decoration: underline;
   }
 }
 
-/* "It is no longer tracked. Undo", as design v3. */
-.undo {
+/* "Removed from your library · Undo", over the bar that adds it again. */
+.removed {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: var(--space-1);
-  margin-top: calc(-1 * var(--space-2));
-  margin-bottom: var(--space-2);
-  color: var(--text-2);
-  font-size: var(--text-sm);
+  padding-inline: var(--space-3);
 }
 
-.undoButton {
+.removedHeading {
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.undo {
   min-width: var(--target);
   min-height: var(--target);
   padding: 0 var(--space-2);
@@ -157,18 +286,35 @@
 }
 
 @media (hover: hover) {
-  .undoButton:hover {
+  .undo:hover {
     text-decoration: underline;
   }
 }
 
-.undoButton[aria-disabled='true'],
-.actions [aria-disabled='true'],
-.quiet[aria-disabled='true'] {
-  cursor: progress;
-  opacity: 0.7;
+.spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 
-.panel .message {
-  margin-top: var(--space-2);
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.bar [aria-disabled='true'],
+.track > [aria-disabled='true'],
+.undo[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
 }

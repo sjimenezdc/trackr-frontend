@@ -31,6 +31,11 @@
   --accent-grad: linear-gradient(135deg, var(--accent-grad-from), var(--accent-grad-to));
   --progress-grad: linear-gradient(135deg, #14b8a6, #2dd4bf);
   --star: #f59e0b;
+  /* The status dot of the tracking bar, and errors written in text. */
+  --status-done: #0f766e;
+  --status-paused: #b45309;
+  --status-dropped: #e11d48;
+  --danger: #9f1239;
 
   --font: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
@@ -98,6 +103,10 @@
   --badge-bg: rgba(129, 140, 248, 0.16);
   --badge-text: #c7d2fe;
   --star: #fbbf24;
+  --status-done: #2dd4bf;
+  --status-paused: #fbbf24;
+  --status-dropped: #fb7185;
+  --danger: #fecdd3;
 }
 
 /* Tablet */

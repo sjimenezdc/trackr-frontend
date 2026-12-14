@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { LibraryEntry, MediaType } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
@@ -34,6 +34,9 @@ describe('YourEntry', () => {
     });
   const select = () => screen.getByRole('combobox', { name: 'Status' });
   const notOnList = () => screen.getByRole('region', { name: 'Not in your library yet' });
+  /** What the tracking bar says. */
+  const barStatus = () =>
+    within(screen.getByRole('region', { name: 'In your library' })).getByRole('status');
   const calls = (method: string) =>
     fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
   const show = (signedIn = true, mediaType: MediaType = 'tv') => {
@@ -223,34 +226,20 @@ describe('YourEntry', () => {
       });
     });
 
-    describe('when Not on my list is chosen', () => {
+    describe('when Remove from library is chosen', () => {
       beforeEach(async () => {
         answers.DELETE = [new Response(null, { status: 204 })];
         show();
-        await screen.findByRole('combobox');
-        await user.selectOptions(select(), 'Not on my list');
-      });
-
-      it('should remove it, and say so', () => {
-        expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
-        expect(screen.getByRole('region', { name: 'Removed from your library' })).toBeVisible();
-      });
-
-      it('should send no body', () => {
-        expect(calls('DELETE')[0]![1]?.body).toBeUndefined();
-      });
-    });
-
-    describe('when Stop tracking is pressed', () => {
-      beforeEach(async () => {
-        answers.DELETE = [new Response(null, { status: 204 })];
-        show();
-        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
         await screen.findByRole('region', { name: 'Removed from your library' });
       });
 
-      it('should remove it', () => {
+      it('should remove it, with no body', () => {
         expect(calls('DELETE').map(([url]) => url)).toEqual(['/v1/me/entries/bb']);
+        expect(calls('DELETE')[0]![1]?.body).toBeUndefined();
       });
 
       it('should say so, with the focus on Undo, and offer to add it again', () => {
@@ -366,7 +355,10 @@ describe('YourEntry', () => {
         answers.DELETE = [new Response(null, { status: 204 })];
         answers.PUT = [new Response(null, { status: 204 }), json(book)];
         show(true, 'book');
-        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
         await user.click(await screen.findByRole('button', { name: 'Undo' }));
         await screen.findByRole('region', { name: 'In your library' });
       });
@@ -415,16 +407,17 @@ describe('YourEntry', () => {
           json({ title: 'Error', status: 500 }, 500),
         ];
         show(true, 'book');
-        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
         await user.click(await screen.findByRole('button', { name: 'Undo' }));
         await screen.findByRole('region', { name: 'In your library' });
       });
 
       it('should show it as the page left it, and say what is missing', () => {
         expect(select()).toHaveDisplayValue('In progress');
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Its status, dates and notes couldn’t be put back.',
-        );
+        expect(barStatus()).toHaveTextContent('Its status, dates and notes couldn’t be put back.');
       });
     });
 
@@ -436,7 +429,10 @@ describe('YourEntry', () => {
         answers.DELETE = [new Response(null, { status: 204 })];
         answers.PUT = [json({ title: 'Error', status: 500 }, 500)];
         show(true, 'book');
-        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
         await user.click(await screen.findByRole('button', { name: 'Undo' }));
         await screen.findByText(/couldn’t be put back/);
       });
@@ -455,11 +451,14 @@ describe('YourEntry', () => {
         answers.DELETE = [new Response(null, { status: 204 })];
         answers.PUT = [json({ ...saved, status: 'planned', startedOn: null, notes: null })];
         show();
-        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
         await user.click(await screen.findByRole('button', { name: 'Want to watch' }));
         await screen.findByRole('region', { name: 'In your library' });
         answers.DELETE = [new Response(null, { status: 204 })];
-        await user.click(screen.getByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(select(), 'Remove from library');
         await screen.findByRole('region', { name: 'Removed from your library' });
         answers.PUT = [json(saved)];
         await user.click(screen.getByRole('button', { name: 'Undo' }));
@@ -476,11 +475,14 @@ describe('YourEntry', () => {
       });
     });
 
-    describe('when stopping tracking fails', () => {
+    describe('when removing it fails', () => {
       beforeEach(async () => {
         answers.DELETE = [json({ title: 'Error', status: 500 }, 500)];
         show();
-        await user.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
         await screen.findByText(/couldn’t be changed/);
       });
 
@@ -491,8 +493,8 @@ describe('YourEntry', () => {
         expect(select()).toHaveDisplayValue('Paused');
       });
 
-      it('should keep the focus on the button', () => {
-        expect(screen.getByRole('button', { name: 'Stop tracking' })).toHaveFocus();
+      it('should put the focus back on the status', () => {
+        expect(select()).toHaveFocus();
       });
     });
 
@@ -506,7 +508,7 @@ describe('YourEntry', () => {
 
       it("should say so, and can't be changed again", () => {
         expect(select()).toBeDisabled();
-        expect(screen.getByRole('status')).toHaveTextContent('Saving…');
+        expect(barStatus()).toHaveTextContent('Saving…');
       });
     });
 
@@ -521,9 +523,7 @@ describe('YourEntry', () => {
 
       it('should show the saved status, and say why', () => {
         expect(select()).toHaveDisplayValue('Paused');
-        expect(screen.getByRole('status')).toHaveTextContent(
-          'Your list couldn’t be changed. Try again.',
-        );
+        expect(barStatus()).toHaveTextContent('Your list couldn’t be changed. Try again.');
       });
 
       describe('when it is changed again and works', () => {
@@ -534,7 +534,7 @@ describe('YourEntry', () => {
 
         it('should save it, and the message should go', () => {
           expect(select()).toHaveDisplayValue('Dropped');
-          expect(screen.getByRole('status')).toBeEmptyDOMElement();
+          expect(barStatus()).toBeEmptyDOMElement();
         });
       });
     });

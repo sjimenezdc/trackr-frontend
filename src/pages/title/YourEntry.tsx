@@ -3,7 +3,7 @@ import { deleteEntry, getEntry, setEntry } from '../../api/entries';
 import { errorMessage } from '../../api/errorMessage';
 import { saveReading } from '../../api/progress';
 import type { EntryStatus, LibraryEntry, MediaType } from '../../api/types';
-import { ListStatus } from '../../features/title/ListStatus';
+import { ListStatus, type TrackProgress } from '../../features/title/ListStatus';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 
@@ -15,10 +15,18 @@ interface Props {
   version?: number;
   /** After it is removed or put back: that removes or restores a book's page too. */
   onPageChanged?: () => void;
+  /** How far the user is, shown in the bar once it has loaded. */
+  progress?: TrackProgress;
 }
 
 /** Where the title is on the signed-in user's list. Nothing for someone signed out. */
-export function YourEntry({ titleId, mediaType, version = 0, onPageChanged = () => {} }: Props) {
+export function YourEntry({
+  titleId,
+  mediaType,
+  version = 0,
+  onPageChanged = () => {},
+  progress,
+}: Props) {
   const { session } = useCurrentSession();
   if (session.status !== 'signedIn') return null;
   // Another user, or another title, starts again.
@@ -29,6 +37,7 @@ export function YourEntry({ titleId, mediaType, version = 0, onPageChanged = () 
       mediaType={mediaType}
       version={version}
       onPageChanged={onPageChanged}
+      progress={progress}
     />
   );
 }
@@ -44,7 +53,13 @@ interface Saved {
   removed?: LibraryEntry;
 }
 
-function Entry({ titleId, mediaType, version, onPageChanged }: Required<Props>) {
+function Entry({
+  titleId,
+  mediaType,
+  version,
+  onPageChanged,
+  progress,
+}: Required<Omit<Props, 'progress'>> & Pick<Props, 'progress'>) {
   const loaded = useAsync(`${version}`, (signal) => getEntry(titleId, signal));
   const [saved, setSaved] = useState<Saved>({ saving: false, error: null, version });
   // While it loads again, what was there stays. Kept during the render, as useAsync does.
@@ -164,6 +179,7 @@ function Entry({ titleId, mediaType, version, onPageChanged }: Required<Props>) 
       error={saved.error}
       onChange={(status) => void change(status)}
       onUndo={removed && (() => void undo(removed))}
+      progress={progress}
     />
   );
 }

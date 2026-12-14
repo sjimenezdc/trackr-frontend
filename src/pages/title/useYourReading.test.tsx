@@ -72,6 +72,11 @@ describe('useYourReading', () => {
       .map(([, init]) => (init?.body === undefined ? undefined : JSON.parse(String(init.body))));
   const page = () => screen.getByRole('spinbutton', { name: 'Page' });
   const status = () => screen.getByRole('combobox', { name: 'Status' });
+  /** Opens the page field, which is behind + in the tracking bar. */
+  const openPage = async () => {
+    await user.click(await screen.findByRole('button', { name: 'Update your page' }));
+    await screen.findByRole('spinbutton', { name: 'Page' });
+  };
   /** Waits until `ready` is true. */
   const until = (ready: () => boolean) =>
     waitFor(() => {
@@ -111,7 +116,7 @@ describe('useYourReading', () => {
     describe('when a signed-in user opens a book', () => {
       beforeEach(async () => {
         await open();
-        await screen.findByRole('spinbutton', { name: 'Page' });
+        await openPage();
       });
 
       it('should offer the page, of about the typical count', () => {
@@ -126,7 +131,7 @@ describe('useYourReading', () => {
         answers['GET /v1/me/progress/ak']!.push(json(reading(120)));
         answers['GET /v1/me/entries/ak']!.push(json({ entry: entry('in_progress') }));
         await open();
-        await screen.findByRole('spinbutton', { name: 'Page' });
+        await openPage();
         await user.type(page(), '120{Enter}');
         await until(
           () => (page() as HTMLInputElement).value === '120' && !page().matches(':disabled'),
@@ -152,7 +157,7 @@ describe('useYourReading', () => {
           json({ type: 'about:blank', title: 'Unprocessable Content', status: 422 }, 422),
         ];
         await open();
-        await screen.findByRole('spinbutton', { name: 'Page' });
+        await openPage();
         await user.clear(page());
         await user.type(page(), '900');
         await user.click(screen.getByRole('button', { name: 'Save' }));

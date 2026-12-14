@@ -337,6 +337,23 @@ export interface Api {
   languages: string[];
 }
 
+/** How far the user is in DETAIL, as the API sums it up from `api.watched`. */
+function progressOf(api: Api) {
+  // Aired episodes count, and the first aired one not watched is next.
+  const aired = DETAIL.seasons.flatMap(({ number: season, episodes }) =>
+    (episodes ?? [])
+      .filter(({ airDate }) => airDate !== null)
+      .map(({ number: episode, name, airDate }) => ({ season, episode, name, airDate })),
+  );
+  const seen = ({ season, episode }: { season: number; episode: number }) =>
+    api.watched.has(`${season}x${episode}`);
+  return {
+    watchedCount: aired.filter(seen).length,
+    airedCount: aired.length,
+    next: aired.find((episode) => !seen(episode)) ?? null,
+  };
+}
+
 async function fakeApi(page: Page): Promise<Api> {
   const api: Api = {
     failWith: null,
@@ -463,15 +480,7 @@ async function fakeApi(page: Page): Promise<Api> {
           const [season, episode] = position.split('x').map(Number);
           return { season: season!, episode: episode!, watchedAt: '2026-12-01T00:00:00.000Z' };
         });
-        await route.fulfill({
-          json: {
-            kind: 'episodes',
-            watched,
-            watchedCount: watched.length,
-            airedCount: 1,
-            next: null,
-          },
-        });
+        await route.fulfill({ json: { kind: 'episodes', watched, ...progressOf(api) } });
       } else {
         // As the API: named episodes, or the aired ones of a season.
         const body = route.request().postDataJSON() as {

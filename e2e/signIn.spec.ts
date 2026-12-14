@@ -298,9 +298,11 @@ test.describe('Title page', () => {
       });
     });
 
-    test.describe('when they stop tracking it', () => {
+    test.describe('when they remove it from the library', () => {
       test.beforeEach(async ({ page }) => {
-        await page.getByRole('button', { name: 'Stop tracking' }).click();
+        await page
+          .getByRole('combobox', { name: 'Status' })
+          .selectOption({ label: 'Remove from library' });
         await page.getByRole('region', { name: 'Removed from your library' }).waitFor();
       });
 
@@ -330,22 +332,31 @@ test.describe('Title page', () => {
     });
   });
 
-  test.describe('when a signed-in user stops tracking a book they are reading', () => {
+  test.describe('when a signed-in user removes a book they are reading', () => {
     const page = (p: Page) => p.getByRole('spinbutton', { name: 'Page', exact: true });
+    /** The page field is behind + in the tracking bar. */
+    const openPage = (p: Page) => p.getByRole('button', { name: 'Update your page' }).click();
 
     test.beforeEach(async ({ page: p, api }) => {
       await fakeGoogle(p);
       await haveSession(p, api);
       await p.goto(`/title/${BOOK.id}`);
       await p.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await p.getByRole('button', { name: 'Want to read' }).click();
+      await openPage(p);
       await page(p).fill('120');
       await p.getByRole('button', { name: 'Save' }).click();
-      await p.getByRole('region', { name: 'In your library' }).waitFor();
-      await p.getByRole('button', { name: 'Stop tracking' }).click();
+      await expect(p.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
+      await p
+        .getByRole('combobox', { name: 'Status' })
+        .selectOption({ label: 'Remove from library' });
       await p.getByRole('region', { name: 'Removed from your library' }).waitFor();
     });
 
     test('should forget the page too', async ({ page: p }) => {
+      await p.getByRole('button', { name: 'Want to read' }).click();
+      await openPage(p);
+
       await expect(page(p)).toHaveValue('');
     });
 
@@ -361,14 +372,18 @@ test.describe('Title page', () => {
         await p.getByRole('region', { name: 'In your library' }).waitFor();
       });
 
-      test('should put back the page and the status, with the focus on it', async ({ page: p }) => {
-        await expect(page(p)).toHaveValue('120');
+      test('should put back the status, with the focus on it, and the page', async ({
+        page: p,
+      }) => {
         await expect(p.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
         await expect(p.getByRole('combobox', { name: 'Status' })).toBeFocused();
+        await openPage(p);
+        await expect(page(p)).toHaveValue('120');
       });
 
       test('should keep them after a reload', async ({ page: p }) => {
         await p.reload();
+        await openPage(p);
 
         await expect(page(p)).toHaveValue('120');
         await expect(p.getByRole('combobox', { name: 'Status' })).toHaveValue('in_progress');
@@ -416,6 +431,8 @@ test.describe('Reading', () => {
       await haveSession(page, api);
       await page.goto(`/title/${BOOK.id}`);
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('button', { name: 'Want to read' }).click();
+      await page.getByRole('button', { name: 'Update your page' }).click();
       await page.getByRole('spinbutton', { name: 'Page', exact: true }).fill('120');
       await page.getByRole('button', { name: 'Save' }).click();
       // Saved when the field is enabled again with the page.
@@ -428,6 +445,7 @@ test.describe('Reading', () => {
 
     test('should keep the page after a reload', async ({ page }) => {
       await page.reload();
+      await page.getByRole('button', { name: 'Update your page' }).click();
 
       await expect(page.getByRole('spinbutton', { name: 'Page', exact: true })).toHaveValue('120');
     });
@@ -471,6 +489,29 @@ test.describe('Episodes', () => {
 
     test('should say it in the summary', async ({ page }) => {
       await expect(page.getByText('2 episodes · 2008 · 1 watched')).toBeVisible();
+    });
+  });
+
+  test.describe('when a signed-in user marks the next episode from the bar', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('button', { name: 'Mark S1 E1 watched' }).click();
+      await expect(page.getByText('1 of 1 episodes watched')).toBeAttached();
+    });
+
+    test('should check it in Seasons', async ({ page }) => {
+      await page.getByText('Season 1', { exact: true }).click();
+
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).toBeChecked();
+    });
+
+    test('should offer no next episode, as none has aired', async ({ page }) => {
+      await expect(page.getByRole('button', { name: /^Mark S/ })).toHaveCount(0);
     });
   });
 });

@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import { ReadingPage } from '../../features/title/ReadingPage';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
@@ -77,8 +76,10 @@ export function TitlePage() {
                   mediaType={title.data.mediaType}
                   version={yours.version + reading.version}
                   onPageChanged={() => setPageChanges((count) => count + 1)}
+                  progress={
+                    reading.reading ? { kind: 'pages', reading: reading.reading } : yours.tracking
+                  }
                 />
-                {reading.reading && <ReadingPage progress={reading.reading} />}
                 <Watch watch={watch} />
                 <Synopsis text={title.data.synopsis} language={language} />
                 <Seasons
