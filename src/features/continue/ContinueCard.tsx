@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { ContinueItem, SeriesContinueItem } from '../../api/types';
 import { formatReading } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { Poster } from '../../ui/Poster';
@@ -16,15 +17,19 @@ export function ContinueCard({
   item: ContinueItem;
   language?: string | null;
 }) {
+  const words = useWords();
   const { title } = item;
   const position =
     item.kind === 'episodes'
       ? episodeOf(item)
-      : formatReading({
-          currentPage: item.currentPage,
-          pageTotal: item.pageTotal,
-          pageCount: item.title.pageCount,
-        });
+      : formatReading(
+          {
+            currentPage: item.currentPage,
+            pageTotal: item.pageTotal,
+            pageCount: item.title.pageCount,
+          },
+          words,
+        );
   return (
     <article className={styles.card}>
       <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />

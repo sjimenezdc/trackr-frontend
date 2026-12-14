@@ -1,3 +1,5 @@
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { render, screen } from '@testing-library/react';
 import { TitleHeader } from './TitleHeader';
 
@@ -229,6 +231,37 @@ describe('TitleHeader', () => {
 
       it('should show no separator', () => {
         expect(screen.getByRole('paragraph')).not.toHaveTextContent('·');
+      });
+    });
+  });
+
+  describe('render in Spanish', () => {
+    describe('when it is a long film, a book in a series, and has a score', () => {
+      beforeEach(() => {
+        ({ container } = render(
+          <WordsContext value={es}>
+            <TitleHeader
+              title={
+                {
+                  ...shogun,
+                  mediaType: 'book',
+                  status: 'released',
+                  runtimeMinutes: 166,
+                  pageCount: 1,
+                  series: { name: 'Dune', position: '1' },
+                  credits: people('A', 'B', 'C'),
+                  score: { value: 8.64, votes: 12400 },
+                } as unknown as Shown
+              }
+            />
+          </WordsContext>,
+        ));
+      });
+
+      it('should say its facts in Spanish', () => {
+        expect(screen.getByText('Libro 1 de la saga Dune')).toBeVisible();
+        expect(facts()).toContain('2024 · 2 h 46 min · A, B y 1 más · 1 página · ');
+        expect(facts()).toContain('★ 8,6 (12,4\u00a0mil)');
       });
     });
   });

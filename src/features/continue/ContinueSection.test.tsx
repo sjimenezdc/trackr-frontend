@@ -1,3 +1,5 @@
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -257,6 +259,34 @@ describe('ContinueSection', () => {
 
       it(`should ${hasBar ? '' : 'not '}show a bar`, () => {
         expect(section().queryAllByRole('progressbar')).toHaveLength(hasBar ? 1 : 0);
+      });
+    });
+
+    describe('when the website is in Spanish and it is a book', () => {
+      beforeEach(() => {
+        const book: BookContinueItem = {
+          kind: 'pages',
+          title: {
+            ...breakingBad.title,
+            id: 'ak',
+            mediaType: 'book',
+            pageCount: 660,
+            series: null,
+          },
+          currentPage: 120,
+          pageTotal: null,
+        };
+        render(
+          <WordsContext value={es}>
+            <MemoryRouter>
+              <ContinueSection state={{ status: 'ready', items: [book], language: 'es-ES' }} />
+            </MemoryRouter>
+          </WordsContext>,
+        );
+      });
+
+      it('should say where you are in Spanish', () => {
+        expect(screen.getByText('Página 120 de unas 660')).toBeVisible();
       });
     });
 

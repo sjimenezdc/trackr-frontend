@@ -1,3 +1,5 @@
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { SearchItem } from '../../api/types';
@@ -198,6 +200,27 @@ describe('SearchResults', () => {
 
       it('should be hidden from screen readers', () => {
         expect(screen.getByTestId('results-skeleton')).toHaveAttribute('aria-hidden', 'true');
+      });
+    });
+  });
+
+  describe('render in Spanish', () => {
+    describe('when a book is found', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <MemoryRouter>
+              <SearchResults
+                titles={[{ ...book, creators: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] }]}
+                query="dune"
+              />
+            </MemoryRouter>
+          </WordsContext>,
+        );
+      });
+
+      it('should give its authors and pages in Spanish', () => {
+        expect(row().getByText(/A, B y 1 más · 605 páginas$/)).toBeVisible();
       });
     });
   });

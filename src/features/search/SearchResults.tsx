@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import type { SearchItem, TitlePreview } from '../../api/types';
 import { formatNames, formatPages } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import { highlight } from '../../lib/highlight';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import panel from '../../ui/panel.module.css';
@@ -22,6 +24,7 @@ interface Props {
 
 /** One list at every width, as in design v3. */
 export function SearchResults({ titles, query, onOpen, language = null }: Props) {
+  const words = useWords();
   return (
     <ul className={`${panel.panel} ${styles.results}`}>
       {titles.map((title) => (
@@ -44,7 +47,7 @@ export function SearchResults({ titles, query, onOpen, language = null }: Props)
                 )}
               </Link>
             </h2>
-            <p className={styles.facts}>{factsOf(title)}</p>
+            <p className={styles.facts}>{factsOf(title, words)}</p>
           </div>
         </li>
       ))}
@@ -76,12 +79,12 @@ export function SearchResultsSkeleton() {
 /** Books found by name are told apart by their author and length. */
 const MAX_AUTHORS = 2;
 
-function factsOf(item: SearchItem): string {
+function factsOf(item: SearchItem, words: Words): string {
   const facts: (string | number | null)[] = [MEDIA_TYPES[item.mediaType].one, item.year];
   if (item.mediaType === 'book') {
     facts.push(
-      formatNames(item.creators?.map(({ name }) => name) ?? [], MAX_AUTHORS),
-      item.pageCount && formatPages(item.pageCount),
+      formatNames(item.creators?.map(({ name }) => name) ?? [], MAX_AUTHORS, words),
+      item.pageCount && formatPages(item.pageCount, words),
     );
   }
   return facts.filter(Boolean).join(' · ');

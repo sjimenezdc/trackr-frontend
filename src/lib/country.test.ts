@@ -53,6 +53,17 @@ describe('country', () => {
         expect(countryName(code)).toBe(name);
       });
     });
+
+    describe.each([
+      ['ES', 'es', 'España'],
+      ['US', 'es', 'Estados Unidos'],
+      ['??', 'es', '??'],
+      ['ES', 'en', 'Spain'],
+    ])('when the code is %s and the language %s', (code, language, name) => {
+      it(`should return ${name}`, () => {
+        expect(countryName(code, language)).toBe(name);
+      });
+    });
   });
 
   describe('chooseCountry', () => {

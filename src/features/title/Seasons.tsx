@@ -1,5 +1,7 @@
 import type { Episode, Season } from '../../api/types';
 import { formatDate, formatRuntime } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import panel from '../../ui/panel.module.css';
 import { Section } from '../../ui/Section';
 import styles from './Seasons.module.css';
@@ -89,6 +91,7 @@ function Episodes({
   progress?: SeasonsProgress;
   language: string | null;
 }) {
+  const words = useWords();
   const { episodes } = season;
   if (episodes === null) {
     return <p className={styles.note}>The episodes of this season are not available yet.</p>;
@@ -129,7 +132,7 @@ function Episodes({
                 ? `Episode ${episode.number}`
                 : `${episode.number}. ${episode.name}`}
             </span>{' '}
-            <span className={styles.facts}>{episodeFactsOf(episode)}</span>
+            <span className={styles.facts}>{episodeFactsOf(episode, words)}</span>
           </li>
         );
       })}
@@ -160,8 +163,11 @@ function factsOf(
   return facts.join(' · ');
 }
 
-function episodeFactsOf({ airDate, runtimeMinutes }: Episode): string {
-  return [airDate && formatDate(airDate), runtimeMinutes && formatRuntime(runtimeMinutes)]
+function episodeFactsOf({ airDate, runtimeMinutes }: Episode, words: Words): string {
+  return [
+    airDate && formatDate(airDate, words),
+    runtimeMinutes && formatRuntime(runtimeMinutes, words),
+  ]
     .filter(Boolean)
     .join(' · ');
 }

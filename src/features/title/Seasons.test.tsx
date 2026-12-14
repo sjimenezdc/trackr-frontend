@@ -1,3 +1,5 @@
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Episode, Season } from '../../api/types';
@@ -310,6 +312,23 @@ describe('Seasons', () => {
 
       it('should say why', () => {
         expect(screen.getByRole('status')).toHaveTextContent('It couldn’t be saved.');
+      });
+    });
+  });
+
+  describe('render in Spanish', () => {
+    describe('when a season is opened', () => {
+      beforeEach(async () => {
+        ({ container } = render(
+          <WordsContext value={es}>
+            <Seasons seasons={[first]} />
+          </WordsContext>,
+        ));
+        await userEvent.click(screen.getByText('Season 1'));
+      });
+
+      it("should give each episode's date and length in Spanish", () => {
+        expect(episodes()[0]).toContain('20 ene 2008 · 58 min');
       });
     });
   });

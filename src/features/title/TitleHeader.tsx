@@ -1,5 +1,7 @@
 import type { DistributiveOmit, TitleDetail } from '../../api/types';
 import { formatNames, formatPages, formatRuntime, formatSeries } from '../../lib/format';
+import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/index';
 import { MEDIA_TYPES } from '../../lib/mediaType';
 import { Badge } from '../../ui/Badge';
 import { PageTitle } from '../../ui/PageTitle';
@@ -23,6 +25,7 @@ export function TitleHeader({
   title: Shown;
   language?: string | null;
 }) {
+  const words = useWords();
   const { mediaType, name, originalName, score, genres, credits } = title;
   // Only movies and anime films have a length, and only books pages (their typical count).
   const runtimeMinutes = 'runtimeMinutes' in title ? title.runtimeMinutes : null;
@@ -30,9 +33,9 @@ export function TitleHeader({
   const series = title.mediaType === 'book' ? title.series : null;
   const facts = [
     whenOf(title),
-    runtimeMinutes && formatRuntime(runtimeMinutes),
-    creatorsOf(credits?.creators ?? []),
-    pageCount && formatPages(pageCount),
+    runtimeMinutes && formatRuntime(runtimeMinutes, words),
+    creatorsOf(credits?.creators ?? [], words),
+    pageCount && formatPages(pageCount, words),
   ].filter((fact) => fact !== null && fact !== '');
 
   return (
@@ -48,7 +51,7 @@ export function TitleHeader({
           {originalName}
         </p>
       )}
-      {series && <p className={styles.series}>{formatSeries(series)}</p>}
+      {series && <p className={styles.series}>{formatSeries(series, words)}</p>}
       {(facts.length > 0 || score) && (
         <p className={styles.facts}>
           {facts.join(' · ')}
@@ -78,10 +81,11 @@ function whenOf({ year, status }: Pick<Shown, 'year' | 'status'>): string | null
   }
 }
 
-function creatorsOf(creators: readonly { name: string }[]): string {
+function creatorsOf(creators: readonly { name: string }[], words: Words): string {
   return formatNames(
     creators.map(({ name }) => name),
     MAX_CREATORS,
+    words,
   );
 }
 

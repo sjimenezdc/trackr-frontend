@@ -19,10 +19,20 @@ export function isCountry(code: string): boolean {
   }
 }
 
-/** "Spain" for `ES`; the code itself if the browser doesn't know it. */
-export function countryName(code: string): string {
+const names = new Map<string, Intl.DisplayNames>([['en', REGIONS]]);
+
+/**
+ * "Spain" for `ES`, "España" when `language` is `es`; the code itself if the browser doesn't know
+ * it. English when no language is given: callers in areas not yet in the words' language.
+ */
+export function countryName(code: string, language = 'en'): string {
+  let regions = names.get(language);
+  if (!regions) {
+    regions = new Intl.DisplayNames([language], { type: 'region', fallback: 'none' });
+    names.set(language, regions);
+  }
   try {
-    return REGIONS.of(code) ?? code;
+    return regions.of(code) ?? code;
   } catch {
     return code;
   }

@@ -18,6 +18,22 @@ export const en = {
     /** TMDB requires this notice wherever its data is used. */
     tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   },
+  // Numbers come already formatted for the language (lib/format.ts).
+  format: {
+    hours: (hours: string) => `${hours}h`,
+    minutes: (minutes: string) => `${minutes}m`,
+    andMore: (names: string, more: string) => `${names} and ${more} more`,
+    pages: { one: (pages: string) => `${pages} page`, other: (pages: string) => `${pages} pages` },
+    reading: 'Reading',
+    page: (page: string) => `Page ${page}`,
+    pageOf: (page: string, total: string) => `Page ${page} of ${total}`,
+    pageOfAbout: (page: string, count: string) => `Page ${page} of about ${count}`,
+    /** Not "the The Expanse series", nor "the Discworld series series". */
+    series: (name: string, position: string | null) => {
+      const series = `${/^the\s/i.test(name) ? '' : 'the '}${name}${/\bseries$/i.test(name) ? '' : ' series'}`;
+      return position === null ? `Part of ${series}` : `Book ${position} of ${series}`;
+    },
+  },
   account: {
     signIn: 'Sign in',
     lead: 'Sign in to see what you are watching and your list.',

@@ -15,6 +15,18 @@ export const es: Words = {
     discover: 'Descubrir',
     tmdbNotice: 'Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.',
   },
+  format: {
+    hours: (hours) => `${hours} h`,
+    minutes: (minutes) => `${minutes} min`,
+    andMore: (names, more) => `${names} y ${more} más`,
+    pages: { one: (pages) => `${pages} página`, other: (pages) => `${pages} páginas` },
+    reading: 'Leyendo',
+    page: (page) => `Página ${page}`,
+    pageOf: (page, total) => `Página ${page} de ${total}`,
+    pageOfAbout: (page, count) => `Página ${page} de unas ${count}`,
+    series: (name, position) =>
+      `${position === null ? 'Parte' : `Libro ${position}`} de la saga ${name.replace(/\s+series$/i, '')}`,
+  },
   account: {
     signIn: 'Iniciar sesión',
     lead: 'Inicia sesión para ver lo que estás viendo y tu lista.',

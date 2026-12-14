@@ -9,6 +9,7 @@ import {
   formatSeries,
   utcDay,
 } from './format';
+import { es } from './words/es';
 
 describe('format', () => {
   describe('formatRuntime', () => {
@@ -130,6 +131,75 @@ describe('format', () => {
     ])('when it is %s', (time, expected) => {
       it(`should be ${expected}`, () => {
         expect(utcDay(new Date(time))).toBe(expected);
+      });
+    });
+  });
+
+  describe('in Spanish', () => {
+    describe.each([
+      ['formatRuntime', () => formatRuntime(1, es), '1 min'],
+      ['formatRuntime', () => formatRuntime(60, es), '1 h'],
+      ['formatRuntime', () => formatRuntime(166, es), '2 h 46 min'],
+      ['formatCount', () => formatCount(999, es), '999'],
+      ['formatCount', () => formatCount(12400, es), '12,4\u00a0mil'],
+      ['formatCount', () => formatCount(1250000, es), '1,3\u00a0M'],
+      ['formatNames', () => formatNames(['A', 'B'], 2, es), 'A, B'],
+      ['formatNames', () => formatNames(['A', 'B', 'C', 'D', 'E'], 2, es), 'A, B y 3 más'],
+      ['formatPages', () => formatPages(0, es), '0 páginas'],
+      ['formatPages', () => formatPages(1, es), '1 página'],
+      ['formatPages', () => formatPages(2, es), '2 páginas'],
+      ['formatPages', () => formatPages(12000, es), '12.000 páginas'],
+      [
+        'formatReading',
+        () => formatReading({ currentPage: null, pageTotal: 605, pageCount: null }, es),
+        'Leyendo',
+      ],
+      [
+        'formatReading',
+        () => formatReading({ currentPage: 120, pageTotal: 605, pageCount: 660 }, es),
+        'Página 120 de 605',
+      ],
+      [
+        'formatReading',
+        () => formatReading({ currentPage: 120, pageTotal: null, pageCount: 660 }, es),
+        'Página 120 de unas 660',
+      ],
+      [
+        'formatReading',
+        () => formatReading({ currentPage: 120, pageTotal: null, pageCount: null }, es),
+        'Página 120',
+      ],
+      [
+        'formatSeries',
+        () => formatSeries({ name: 'Dune', position: '1' }, es),
+        'Libro 1 de la saga Dune',
+      ],
+      [
+        'formatSeries',
+        () => formatSeries({ name: 'Discworld Series', position: null }, es),
+        'Parte de la saga Discworld',
+      ],
+      ['formatScore', () => formatScore(8.6, es), '8,6'],
+      ['formatScore', () => formatScore(8, es), '8,0'],
+      ['formatDate', () => formatDate('2026-12-12', es), '12 dic 2026'],
+    ])('when %s is asked in Spanish', (_, format, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(format()).toBe(expected);
+      });
+    });
+  });
+
+  describe('in English', () => {
+    describe.each([
+      ['formatPages', () => formatPages(0), '0 pages'],
+      ['formatPages', () => formatPages(1), '1 page'],
+      ['formatPages', () => formatPages(2), '2 pages'],
+      ['formatPages', () => formatPages(1200), '1200 pages'],
+      ['formatPages', () => formatPages(12000), '12,000 pages'],
+      ['formatScore', () => formatScore(8), '8.0'],
+    ])('when %s is asked with numbers above a thousand or none', (_, format, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(format()).toBe(expected);
       });
     });
   });
