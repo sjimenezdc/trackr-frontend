@@ -8,7 +8,10 @@ import { ApiError, type InLanguage } from '../../api/client';
 import type { TitleDetail } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
+import { WordsContext } from '../../lib/words/context';
+import { es } from '../../lib/words/es';
 import { TitlePage } from './TitlePage';
+import { WAIT_MS } from './useInLanguage';
 
 vi.mock('../../api/catalog');
 // Where to watch is tested on its own; here it stays loading.
@@ -100,6 +103,37 @@ describe('TitlePage', () => {
           'lang',
           'es-ES',
         );
+      });
+    });
+
+    describe('when the website is in Spanish, and the API first answers in English', () => {
+      beforeEach(async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        vi.mocked(getTitle)
+          .mockResolvedValueOnce(inEnglish(breakingBad))
+          .mockResolvedValue({
+            data: { ...breakingBad, synopsis: 'Un profesor de química.' },
+            language: 'es-ES',
+          });
+        router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
+          initialEntries: ['/title/bb'],
+        });
+        render(
+          <WordsContext value={es}>
+            <RouterProvider router={router} />
+          </WordsContext>,
+        );
+        await settle();
+        await act(() => vi.advanceTimersByTimeAsync(WAIT_MS));
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('should ask again a little later, and show it in Spanish', () => {
+        expect(asked()).toEqual(['bb', 'bb']);
+        expect(screen.getByText('Un profesor de química.')).toHaveAttribute('lang', 'es-ES');
       });
     });
 

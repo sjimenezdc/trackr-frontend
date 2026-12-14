@@ -16,6 +16,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import styles from './TitlePage.module.css';
+import { useInLanguage } from './useInLanguage';
 import { useYourReading } from './useYourReading';
 import { useWatchOptions, type WatchOptionsLoad } from './useWatchOptions';
 import { useYourSeasons } from './useYourSeasons';
@@ -24,7 +25,13 @@ import { YourEntry } from './YourEntry';
 export function TitlePage() {
   const words = useWords();
   const { titleId = '' } = useParams();
-  const answer = useAsync(titleId, (signal) => getTitle(titleId, signal));
+  // In the website's language, which is the one asked for, once the API has it.
+  const answer = useInLanguage(
+    titleId,
+    useAsync(titleId, (signal) => getTitle(titleId, signal)),
+    words.language,
+    (signal) => getTitle(titleId, signal),
+  );
   const title = mapAsync(answer, ({ data }) => data);
   const language = languageOf(answer);
   const content = useRef<HTMLDivElement>(null);
