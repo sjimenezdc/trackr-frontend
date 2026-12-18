@@ -29,6 +29,8 @@ export function asTitle({ mediaType, ...preview }: TitlePreview): TitleDetail {
     originalName: null,
     status: null,
     synopsis: null,
+    synopsisLanguage: null,
+    synopsisSource: null,
     genres: [],
     score: null,
     completeness: 'stub' as const,

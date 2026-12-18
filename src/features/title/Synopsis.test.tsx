@@ -53,6 +53,75 @@ describe('Synopsis', () => {
     });
   });
 
+  describe('render with a source', () => {
+    describe('when the text is from Wikipedia', () => {
+      beforeEach(() => {
+        render(
+          <Synopsis
+            text="Ana Karénina es una novela."
+            language="es-ES"
+            source={{ name: 'Wikipedia', url: 'https://es.wikipedia.org/wiki/Ana_Karenina' }}
+          />,
+        );
+      });
+
+      it('should credit it under the text, linking to the article in a new tab', () => {
+        const link = screen.getByRole('link', { name: 'Wikipedia (opens in a new tab)' });
+
+        expect(link.closest('p')).toHaveTextContent(/^From Wikipedia/);
+        expect(link).toHaveAttribute('href', 'https://es.wikipedia.org/wiki/Ana_Karenina');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link.closest('p')).not.toHaveAttribute('lang');
+      });
+    });
+
+    describe('when the text needs no credit', () => {
+      beforeEach(() => {
+        render(<Synopsis text="A chemistry teacher." source={null} />);
+      });
+
+      it('should credit nothing', () => {
+        expect(screen.queryByRole('link')).toBeNull();
+      });
+    });
+
+    describe('when there is a source but no text', () => {
+      beforeEach(() => {
+        ({ container } = render(
+          <Synopsis
+            text={null}
+            source={{ name: 'Wikipedia', url: 'https://es.wikipedia.org/wiki/Ana_Karenina' }}
+          />,
+        ));
+      });
+
+      it('should show nothing', () => {
+        expect(container).toBeEmptyDOMElement();
+      });
+    });
+
+    describe('when the website is in Spanish', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <Synopsis
+              text="Ana Karénina es una novela."
+              source={{ name: 'Wikipedia', url: 'https://es.wikipedia.org/wiki/Ana_Karenina' }}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should credit it in Spanish', () => {
+        const link = screen.getByRole('link', {
+          name: 'Wikipedia (se abre en una pestaña nueva)',
+        });
+
+        expect(link.closest('p')).toHaveTextContent(/^De Wikipedia/);
+      });
+    });
+  });
+
   describe('render in Spanish', () => {
     beforeEach(() => {
       render(

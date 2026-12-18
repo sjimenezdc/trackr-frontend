@@ -194,6 +194,8 @@ export const en = {
   titlePage: {
     loading: 'Loading…',
     synopsis: 'Synopsis',
+    /** Before the synopsis's source, a link: "From Wikipedia". */
+    synopsisFrom: 'From',
     notAvailable: 'Title not available',
     tooMany: 'Too many requests.',
     failed: 'Something went wrong while loading this title.',

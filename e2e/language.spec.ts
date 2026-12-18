@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test';
-import { BOOK, BOOK_IN_SPANISH, DETAIL, expect, fakeGoogle, haveSession, test } from './fixtures';
+import {
+  BOOK,
+  BOOK_ARTICLE_IN_SPANISH,
+  BOOK_IN_SPANISH,
+  BOOK_SYNOPSIS_IN_SPANISH,
+  DETAIL,
+  expect,
+  fakeGoogle,
+  haveSession,
+  test,
+} from './fixtures';
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 // The menu is in the website's language, which follows the choice (website-language.md W1).
@@ -101,6 +111,18 @@ test.describe('Language of titles', () => {
 
       await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
       await expect(heading(page)).toHaveAttribute('lang', 'es-ES');
+    });
+
+    test("should show a book's synopsis in Spanish, credited to Wikipedia", async ({ page }) => {
+      await page.goto(`/title/${BOOK.id}`);
+      const synopsis = page.getByRole('region', { name: 'Sinopsis' });
+
+      await expect(synopsis.getByText(BOOK_SYNOPSIS_IN_SPANISH)).toHaveAttribute('lang', 'es-ES');
+      await expect(synopsis.getByText(/^De\s+Wikipedia/)).toBeVisible();
+      await expect(synopsis.getByRole('link', { name: /^Wikipedia/ })).toHaveAttribute(
+        'href',
+        BOOK_ARTICLE_IN_SPANISH,
+      );
     });
 
     test("should show the website's own words in Spanish, and say so on the page", async ({

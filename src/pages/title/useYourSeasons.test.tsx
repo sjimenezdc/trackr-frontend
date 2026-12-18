@@ -31,6 +31,8 @@ describe('useYourSeasons', () => {
     year: 2008,
     status: 'finished',
     synopsis: null,
+    synopsisLanguage: null,
+    synopsisSource: null,
     coverUrl: null,
     genres: [],
     score: null,

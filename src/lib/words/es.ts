@@ -176,6 +176,7 @@ export const es: Words = {
   titlePage: {
     loading: 'Cargando…',
     synopsis: 'Sinopsis',
+    synopsisFrom: 'De',
     notAvailable: 'Título no disponible',
     tooMany: 'Demasiadas solicitudes.',
     failed: 'Algo salió mal al cargar este título.',

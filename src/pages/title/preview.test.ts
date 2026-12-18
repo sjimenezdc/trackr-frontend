@@ -58,6 +58,8 @@ describe('preview', () => {
           originalName: null,
           status: null,
           synopsis: null,
+          synopsisLanguage: null,
+          synopsisSource: null,
           genres: [],
           score: null,
           completeness: 'stub',

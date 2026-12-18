@@ -13,7 +13,14 @@ const MAX_CREATORS = 2;
 
 type Shown = DistributiveOmit<
   TitleDetail,
-  'id' | 'synopsis' | 'coverUrl' | 'completeness' | 'externalIds' | 'seasons'
+  | 'id'
+  | 'synopsis'
+  | 'synopsisLanguage'
+  | 'synopsisSource'
+  | 'coverUrl'
+  | 'completeness'
+  | 'externalIds'
+  | 'seasons'
 >;
 
 /** `language`: what the name is in (`Content-Language`), for screen readers; null if unknown. */

@@ -90,7 +90,11 @@ export function TitlePage() {
                   }
                 />
                 <Watch watch={watch} />
-                <Synopsis text={title.data.synopsis} language={language} />
+                <Synopsis
+                  text={title.data.synopsis}
+                  language={title.data.synopsisLanguage ?? language}
+                  source={title.data.synopsisSource}
+                />
                 <Seasons
                   seasons={'seasons' in title.data ? title.data.seasons : []}
                   progress={yours.progress}

@@ -1,9 +1,33 @@
-.text {
+/* The text and its credit, which ends where the text's box ends. */
+.body {
   /* Longer lines are hard to read. */
   max-width: 70ch;
+}
+
+.text {
   color: var(--text-2);
   line-height: 1.6;
   overflow-wrap: anywhere;
   /* The API's line breaks separate paragraphs. */
   white-space: pre-line;
+}
+
+/* As the credit of where to watch: small print, its link a target of its own. */
+.credit {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  margin-inline-start: 0.3em;
+  color: inherit;
+  font-weight: 700;
 }

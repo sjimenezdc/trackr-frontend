@@ -11,6 +11,8 @@ describe('TitleLayout', () => {
     year: 2021,
     status: null,
     synopsis: null,
+    synopsisLanguage: null,
+    synopsisSource: null,
     coverUrl: 'https://image.tmdb.org/t/p/w500/dune.jpg',
     genres: [],
     runtimeMinutes: null,

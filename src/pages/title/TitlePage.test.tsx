@@ -33,6 +33,8 @@ describe('TitlePage', () => {
     year: 2008,
     status: 'finished',
     synopsis: 'A chemistry teacher.',
+    synopsisLanguage: 'en-US',
+    synopsisSource: null,
     coverUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
     genres: [],
     score: null,
@@ -49,6 +51,8 @@ describe('TitlePage', () => {
     year: null,
     status: null,
     synopsis: null,
+    synopsisLanguage: null,
+    synopsisSource: null,
     coverUrl: null,
     completeness: 'stub',
     credits: null,
@@ -88,6 +92,7 @@ describe('TitlePage', () => {
           data: {
             ...breakingBad,
             name: 'Breaking Bad: Spanish',
+            synopsisLanguage: 'es-ES',
             seasons: [{ ...breakingBad.seasons[0]!, name: 'Temporada 1' }],
           },
           language: 'es-ES',
@@ -106,13 +111,44 @@ describe('TitlePage', () => {
       });
     });
 
+    describe('when it is in Spanish, but its synopsis is the English one, from Wikipedia', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue({
+          data: {
+            ...breakingBad,
+            name: 'Breaking Bad: Spanish',
+            synopsisLanguage: 'en-US',
+            synopsisSource: {
+              name: 'Wikipedia',
+              url: 'https://en.wikipedia.org/wiki/Breaking_Bad',
+            },
+          },
+          language: 'es-ES',
+        });
+        await open('/title/bb');
+      });
+
+      it('should mark the synopsis as English, and credit it', () => {
+        expect(heading()).toHaveAttribute('lang', 'es-ES');
+        expect(screen.getByText('A chemistry teacher.')).toHaveAttribute('lang', 'en-US');
+        expect(screen.getByRole('link', { name: /^Wikipedia/ })).toHaveAttribute(
+          'href',
+          'https://en.wikipedia.org/wiki/Breaking_Bad',
+        );
+      });
+    });
+
     describe('when the website is in Spanish, and the API first answers in English', () => {
       beforeEach(async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         vi.mocked(getTitle)
           .mockResolvedValueOnce(inEnglish(breakingBad))
           .mockResolvedValue({
-            data: { ...breakingBad, synopsis: 'Un profesor de química.' },
+            data: {
+              ...breakingBad,
+              synopsis: 'Un profesor de química.',
+              synopsisLanguage: 'es-ES',
+            },
             language: 'es-ES',
           });
         router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
@@ -652,6 +688,8 @@ describe('TitlePage', () => {
             year: 1876,
             status: null,
             synopsis: null,
+            synopsisLanguage: null,
+            synopsisSource: null,
             coverUrl: null,
             genres: [],
             score: null,

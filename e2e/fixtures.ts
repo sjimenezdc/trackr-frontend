@@ -61,6 +61,8 @@ export const DETAIL: Extract<TitleDetail, { mediaType: 'tv' }> = {
   name: 'Breaking Bad',
   originalName: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerk',
   synopsis: 'A chemistry teacher turns to crime. '.repeat(20),
+  synopsisLanguage: 'en-US',
+  synopsisSource: null,
   genres: ['Drama', 'Crime', 'Science Fiction & Fantasy', 'Documentary'],
   score: { value: 8.6, votes: 340_000 },
   credits: {
@@ -95,6 +97,8 @@ export const FILM: Extract<TitleDetail, { mediaType: 'movie' }> = {
   name: 'Perfect Days',
   year: 2023,
   synopsis: 'A toilet cleaner in Tokyo goes about his days. '.repeat(6),
+  synopsisLanguage: 'en-US',
+  synopsisSource: null,
   coverUrl: COVER,
   genres: ['Drama'],
   score: { value: 7.9, votes: 1_200 },
@@ -195,6 +199,8 @@ export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
   originalName: 'Анна Каренина',
   year: 1876,
   synopsis: 'A married woman falls for a young officer. '.repeat(8),
+  synopsisLanguage: 'en-US',
+  synopsisSource: null,
   coverUrl: COVER,
   pageCount: 660,
   credits: { creators: [{ name: 'Leo Tolstoy' }], cast: [] },
@@ -296,6 +302,9 @@ export const LANGUAGES = ['en-US', 'es-ES'];
 
 /** BOOK's name when the API is asked in Spanish. */
 export const BOOK_IN_SPANISH = 'Ana Karenina';
+/** The book's synopsis in Spanish: the summary of its Spanish Wikipedia article. */
+export const BOOK_SYNOPSIS_IN_SPANISH = 'Ana Karénina es una novela de León Tolstói.';
+export const BOOK_ARTICLE_IN_SPANISH = 'https://es.wikipedia.org/wiki/Ana_Karenina';
 
 /** The cookie of a session, as Trackr's. */
 export const SESSION_COOKIE = '__Host-trackr_session';
@@ -613,7 +622,15 @@ async function fakeApi(page: Page): Promise<Api> {
     } else {
       await new Promise((resolve) => setTimeout(resolve, api.titleDelay));
       const detail: Record<string, TitleDetail> = {
-        [`/v1/titles/${BOOK.id}`]: spanish ? { ...api.book, name: BOOK_IN_SPANISH } : api.book,
+        [`/v1/titles/${BOOK.id}`]: spanish
+          ? {
+              ...api.book,
+              name: BOOK_IN_SPANISH,
+              synopsis: BOOK_SYNOPSIS_IN_SPANISH,
+              synopsisLanguage: 'es-ES',
+              synopsisSource: { name: 'Wikipedia' as const, url: BOOK_ARTICLE_IN_SPANISH },
+            }
+          : api.book,
         [`/v1/titles/${MERGED_ID}`]: api.book,
         [`/v1/titles/${FILM.id}`]: FILM,
       };
