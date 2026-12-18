@@ -19,8 +19,19 @@ export function securityHeaders(html: string): Record<string, string> {
     // be inline. style="…" attributes still may not (style-src above). See .context/sign-in.md.
     'style-src-elem': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
     'frame-src': ['https://accounts.google.com/gsi/'],
-    // data: is for the empty icon in index.html. Google's for the pictures of signed-in users.
-    'img-src': ["'self'", 'data:', 'https://image.tmdb.org', 'https://lh3.googleusercontent.com'],
+    // data: is for the empty icon in index.html. TMDB's and Open Library's for covers (books are
+    // Open Library's), Google's for the pictures of signed-in users. Open Library's covers redirect
+    // to archive.org, then to one of its servers (ia800404.us.archive.org), and every step of a
+    // redirect must be allowed.
+    'img-src': [
+      "'self'",
+      'data:',
+      'https://image.tmdb.org',
+      'https://covers.openlibrary.org',
+      'https://archive.org',
+      'https://*.us.archive.org',
+      'https://lh3.googleusercontent.com',
+    ],
     'connect-src': ["'self'", 'https://accounts.google.com/gsi/'],
     'base-uri': ["'none'"],
     'form-action': ["'self'"],

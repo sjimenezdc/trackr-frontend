@@ -12,6 +12,8 @@ import type {
 } from '../src/api/types';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
+/** Books' covers come from Open Library, as the API's. */
+const BOOK_COVER = 'https://covers.openlibrary.org/b/id/1-L.jpg';
 
 /** Title `index`, as the given media type: each has its own fields. */
 function aTitleOf(index: number, mediaType: Title['mediaType']): Title {
@@ -201,7 +203,7 @@ export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
   synopsis: 'A married woman falls for a young officer. '.repeat(8),
   synopsisLanguage: 'en-US',
   synopsisSource: null,
-  coverUrl: COVER,
+  coverUrl: BOOK_COVER,
   pageCount: 660,
   credits: { creators: [{ name: 'Leo Tolstoy' }], cast: [] },
   otherNames: ['Ana Karenina'],
@@ -392,12 +394,17 @@ async function fakeApi(page: Page): Promise<Api> {
     .route('**/*', (route) =>
       new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort(),
     );
-  await page.context().route('https://image.tmdb.org/**', (route) =>
-    route.fulfill({
-      contentType: 'image/svg+xml',
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750"><rect width="500" height="750" fill="#335"/></svg>',
-    }),
-  );
+  const picture = {
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="750"><rect width="500" height="750" fill="#335"/></svg>',
+  };
+  // Open Library's real covers redirect to archive.org's servers, which the page's policy allows
+  // (test/headers.test.ts); WebKit's and Firefox's fakes can't redirect, so this answers at once.
+  await page
+    .context()
+    .route(/^https:\/\/(image\.tmdb\.org|covers\.openlibrary\.org)\//, (route) =>
+      route.fulfill(picture),
+    );
   await page.context().route('**/v1/**', async (route) => {
     const request = route.request();
     const { pathname, search } = new URL(request.url());

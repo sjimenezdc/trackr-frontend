@@ -40,7 +40,7 @@ describe('headers', () => {
       it("should allow nothing unsafe but inline <style> tags, which Google's button needs", () => {
         const unsafe = policy()
           .split('; ')
-          .filter((directive) => /unsafe|\*/.test(directive));
+          .filter((directive) => /unsafe|(^|\s)\*(\s|$)/.test(directive));
 
         expect(unsafe).toEqual([
           "style-src-elem 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
@@ -53,10 +53,14 @@ describe('headers', () => {
         );
       });
 
-      it('should only load pictures from itself, TMDB and Google accounts', () => {
+      it('should only load pictures from itself, TMDB, Open Library (with its archive.org redirects) and Google accounts', () => {
         expect(policy()).toContain(
-          "img-src 'self' data: https://image.tmdb.org https://lh3.googleusercontent.com;",
+          "img-src 'self' data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.us.archive.org https://lh3.googleusercontent.com;",
         );
+      });
+
+      it('should have no wildcard host but the servers of archive.org, for covers', () => {
+        expect(policy().match(/\S*\*\S*/g)).toEqual(['https://*.us.archive.org']);
       });
 
       it("should allow Google's sign-in script and nothing else of Google's", () => {
