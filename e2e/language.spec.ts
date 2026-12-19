@@ -177,9 +177,9 @@ test.describe('Language of titles', () => {
     test('should show Home in Spanish', async ({ page }) => {
       await page.goto('/');
 
-      await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Continuar', 'Novedades']);
+      // Signed out, Home has no Feed (feed.md N-D13).
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Continuar']);
       await expect(page.getByText(/^Inicia sesión para ver las series/)).toBeVisible();
-      await expect(page.getByText('Vista previa')).toBeVisible();
     });
   });
 

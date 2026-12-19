@@ -288,6 +288,19 @@ export const en = {
       one: (count: string) => `${count} to watch`,
       other: (count: string) => `${count} to watch`,
     },
+    /** A film you plan to watch, on its release date. */
+    released: 'Released',
+    inCinemas: 'In cinemas',
+    /** The ✓ button's name: `what` is the row, "Severance S2 · E1–3". */
+    markWatched: (what: string) => `Mark ${what} as watched`,
+    marked: (what: string) => `${what} marked as watched`,
+    markFailed: 'It couldn’t be marked as watched. Try again.',
+    undoFailed: 'It couldn’t be put back. Try again.',
+    undo: 'Undo',
+    /** The service's logo is the image; this is said for it. */
+    watchOn: (service: string) => `On ${service}`,
+    credit: 'Availability from',
+    newTab: '(opens in a new tab)',
   },
   account: {
     signIn: 'Sign in',

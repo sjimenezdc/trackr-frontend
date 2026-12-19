@@ -292,12 +292,14 @@ const feedItem = (
   episodeCount: 1,
   seasonPremiere: false,
   seriesPremiere: false,
+  watchOn: null,
   ...changes,
 });
 
 /**
  * The feed, from the day the tests run, with names that are hard to fit. Breaking Bad is DETAIL.
- * An aired item is a season's episodes left to watch (feed.md N-D15): three of Breaking Bad's.
+ * An aired item is a season's episodes left to watch (feed.md N-D15): three of Breaking Bad's, on
+ * Netflix. A film comes last (N-D27).
  */
 export const FEED: FeedList = {
   aired: [
@@ -305,6 +307,7 @@ export const FEED: FeedList = {
       firstEpisode: 4,
       lastEpisode: 6,
       episodeCount: 3,
+      watchOn: { id: 8, name: 'Netflix', logoUrl: `${LOGOS}/8.png` },
     }),
     feedItem(
       { ...aTitleOf(3, 'tv'), name: 'A name that goes on and on, '.repeat(4) },
@@ -329,6 +332,12 @@ export const FEED: FeedList = {
       lastEpisode: null,
       episodeCount: 0,
       seasonPremiere: true,
+    }),
+    feedItem({ ...aTitleOf(1, 'movie'), name: 'Harbour Lights' }, dayFrom(40), {
+      season: null,
+      firstEpisode: null,
+      lastEpisode: null,
+      episodeCount: 0,
     }),
   ],
 };
@@ -671,7 +680,15 @@ async function fakeApi(page: Page): Promise<Api> {
     } else if (pathname === '/v1/me/continue') {
       await route.fulfill({ headers: inLanguage, json: { items: api.continue } });
     } else if (pathname === '/v1/me/feed') {
-      await route.fulfill({ headers: inLanguage, json: api.feed });
+      // As the API: where things stream only when asked for a country.
+      const country = new URL(request.url()).searchParams.get('country');
+      const feed = country
+        ? api.feed
+        : {
+            aired: api.feed.aired.map((item) => ({ ...item, watchOn: null })),
+            upcoming: api.feed.upcoming.map((item) => ({ ...item, watchOn: null })),
+          };
+      await route.fulfill({ headers: inLanguage, json: feed });
     } else if (pathname === '/v1/search') {
       // As the API: each with who made it, known here for books only.
       // Asked in Spanish, its own titles are named in Spanish: Title 0 is Título 0.

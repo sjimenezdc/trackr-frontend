@@ -1,13 +1,16 @@
 import { errorMessage } from '../../api/errorMessage';
-import { listFeed } from '../../api/feed';
+import { listFeed, markFeedItem } from '../../api/feed';
 import { listContinue } from '../../api/progress';
 import { ContinueSection, type ContinueState } from '../../features/continue/ContinueSection';
+import { feedItemKey } from '../../features/feed/FeedItemRow';
 import type { FeedState } from '../../features/feed/FeedList';
 import { FeedSection } from '../../features/feed/FeedSection';
 import { SearchLink } from '../../features/search/SearchLink';
 import { localDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
+import { useCountry } from '../../lib/useCountry';
+import { useMarks } from '../../lib/useMarks';
 import { useWords } from '../../lib/words/context';
 import { PageTitle } from '../../ui/PageTitle';
 
@@ -61,8 +64,12 @@ function Feed() {
   const words = useWords();
   const { session } = useCurrentSession();
   const userId = session.status === 'signedIn' ? session.user.id : null;
+  const [country] = useCountry();
   // As Continue: another user starts again.
-  const feed = useAsync(userId, (signal) => listFeed({ signal }));
+  const feed = useAsync(userId && `${userId} ${country}`, (signal) =>
+    listFeed({ signal, country }),
+  );
+  const marks = useMarks(userId);
 
   let state: FeedState;
   if (userId === null) {
@@ -73,6 +80,11 @@ function Feed() {
       feed: feed.data.data,
       language: feed.data.language,
       today: localDay(),
+      marks: {
+        ...marks,
+        onMark: (item, label) => marks.mark(feedItemKey(item), label, () => markFeedItem(item)),
+        onUndo: marks.undo,
+      },
     };
   } else if (feed.status === 'error') {
     state = {

@@ -49,7 +49,7 @@ describe('HomePage', () => {
   /** What every request but the feed's gets. */
   const answer = (status: number, body: unknown, language?: string) =>
     fetch.mockImplementation(async (url) =>
-      url === '/v1/me/feed'
+      String(url).startsWith('/v1/me/feed')
         ? reply(feedReply.status, feedReply.body)
         : reply(status, body, language),
     );
@@ -320,7 +320,7 @@ describe('HomePage', () => {
     describe('when the feed is loading', () => {
       beforeEach(() => {
         fetch.mockImplementation(async (url) =>
-          url === '/v1/me/feed' ? new Promise(() => {}) : reply(200, { items: [] }),
+          String(url).startsWith('/v1/me/feed') ? new Promise(() => {}) : reply(200, { items: [] }),
         );
         session.signIn(person());
         open();
@@ -379,6 +379,24 @@ describe('HomePage', () => {
       });
     });
 
+    describe('when a country is chosen in this browser', () => {
+      beforeEach(async () => {
+        localStorage.setItem('trackr-country', 'ES');
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+        await feedSection().findByText(/Nothing new/);
+      });
+
+      afterEach(() => {
+        localStorage.clear();
+      });
+
+      it('should ask the feed where things stream there', () => {
+        expect(fetch.mock.calls.map(([url]) => url)).toContain('/v1/me/feed?country=ES');
+      });
+    });
+
     describe('when there are more items than Home shows', () => {
       beforeEach(async () => {
         feedReply = {
@@ -422,6 +440,45 @@ describe('HomePage', () => {
 
         it('should open the Feed page', () => {
           expect(router.state.location.pathname).toBe('/feed');
+        });
+      });
+
+      it('should offer ✓ on new episodes only', () => {
+        expect(
+          feedSection()
+            .getAllByRole('button', { name: /as watched/ })
+            .map((button) => button.getAttribute('aria-label')),
+        ).toEqual([
+          'Mark Aired 1 S2 · E6 as watched',
+          'Mark Aired 2 S2 · E6 as watched',
+          'Mark Aired 3 S2 · E6 as watched',
+        ]);
+      });
+
+      describe('when a new episode is marked as watched', () => {
+        beforeEach(async () => {
+          await user.click(
+            feedSection().getByRole('button', { name: 'Mark Aired 1 S2 · E6 as watched' }),
+          );
+          await feedSection().findByText('Aired 1 S2 · E6 marked as watched');
+        });
+
+        it('should mark it', () => {
+          expect(fetch).toHaveBeenCalledWith(
+            '/v1/me/progress/a',
+            expect.objectContaining({
+              method: 'PUT',
+              body: JSON.stringify({ episodes: [{ season: 2, episode: 6 }] }),
+            }),
+          );
+        });
+
+        it('should show the next item in its place', () => {
+          expect(
+            feedSection()
+              .getAllByRole('heading', { level: 3 })
+              .map((heading) => heading.textContent),
+          ).toEqual(['Aired 2', 'Aired 3', 'Coming 1', 'Coming 2']);
         });
       });
     });

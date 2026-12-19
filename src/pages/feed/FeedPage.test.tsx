@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { createSessionStore, type SessionStore } from '../../lib/session';
@@ -42,6 +42,7 @@ describe('FeedPage', () => {
       episodeCount: number;
       seasonPremiere: boolean;
       seriesPremiere: boolean;
+      watchOn: { id: number; name: string; logoUrl: string | null } | null;
     }> = {},
   ) => ({
     title: series(id, name),
@@ -52,7 +53,45 @@ describe('FeedPage', () => {
     episodeCount: 1,
     seasonPremiere: false,
     seriesPremiere: false,
+    watchOn: null,
     ...fields,
+  });
+  const film = (id: string, name: string, airDate: string) => ({
+    ...item(id, name, airDate),
+    title: { ...series(id, name), mediaType: 'movie' },
+    season: null,
+    firstEpisode: null,
+    lastEpisode: null,
+    episodeCount: 0,
+  });
+  const json = (status: number, body?: unknown) =>
+    new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+      headers: { 'content-type': status < 300 ? 'application/json' : 'application/problem+json' },
+    });
+  /**
+   * The feed for GET /v1/me/feed, `watched` for GET of progress, and `writes` (status) for marking
+   * and unmarking.
+   */
+  const serve = (
+    feed: unknown,
+    { watched = [], writes = 204 }: { watched?: unknown[]; writes?: number } = {},
+  ) =>
+    fetch.mockImplementation(async (url, init) => {
+      if (String(url).startsWith('/v1/me/feed')) return json(200, feed);
+      if (!init?.method || init.method === 'GET') {
+        return json(200, { kind: 'episodes', watched, watchedCount: 0, airedCount: 0, next: null });
+      }
+      return writes < 300
+        ? new Response(null, { status: writes })
+        : json(writes, { status: writes });
+    });
+  const writes = () =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'PUT' || init?.method === 'DELETE')
+      .map(([url, init]) => [init?.method, url, JSON.parse(String(init?.body))]);
+  const episodes = (season: number, ...numbers: number[]) => ({
+    episodes: numbers.map((episode) => ({ season, episode })),
   });
   const answer = (status: number, body: unknown, language?: string) =>
     fetch.mockImplementation(
@@ -271,7 +310,7 @@ describe('FeedPage', () => {
 
       it('should ask for the feed once', () => {
         expect(fetch).toHaveBeenCalledTimes(1);
-        expect(fetch.mock.calls[0]?.[0]).toBe('/v1/me/feed');
+        expect(fetch.mock.calls[0]?.[0]).toBe('/v1/me/feed?country=US');
       });
     });
 
@@ -301,6 +340,235 @@ describe('FeedPage', () => {
 
       it('should show only that section', () => {
         expect(screen.queryByRole('region', { name: 'New episodes' })).toBeNull();
+      });
+    });
+
+    describe('when a country is chosen in this browser', () => {
+      beforeEach(async () => {
+        localStorage.setItem('trackr-country', 'ES');
+        serve({ aired: [], upcoming: [] });
+        session.signIn(person());
+        open();
+        await screen.findByText(/Nothing new/);
+      });
+
+      afterEach(() => {
+        localStorage.clear();
+      });
+
+      it('should ask where things stream there', () => {
+        expect(fetch.mock.calls[0]?.[0]).toBe('/v1/me/feed?country=ES');
+      });
+    });
+
+    describe('when new episodes stream on a service', () => {
+      const logo = 'https://image.tmdb.org/t/p/w92/apple.jpg';
+
+      beforeEach(async () => {
+        serve({
+          aired: [
+            item('sev', 'Severance', '2026-12-18', {
+              watchOn: { id: 350, name: 'Apple TV+', logoUrl: logo },
+            }),
+          ],
+          upcoming: [],
+        });
+        session.signIn(person());
+        open();
+        await screen.findByRole('link', { name: 'Severance' });
+      });
+
+      it('should show its logo, named', () => {
+        expect(screen.getByRole('img', { name: 'On Apple TV+' })).toHaveAttribute('src', logo);
+      });
+
+      it('should credit JustWatch, in a new tab', () => {
+        expect(
+          screen.getByRole('link', { name: 'JustWatch (opens in a new tab)' }),
+        ).toHaveAttribute('href', 'https://www.justwatch.com');
+      });
+    });
+
+    describe('when nothing says where it streams', () => {
+      beforeEach(async () => {
+        serve({ aired: [item('sev', 'Severance', '2026-12-18')], upcoming: [] });
+        session.signIn(person());
+        open();
+        await screen.findByRole('link', { name: 'Severance' });
+      });
+
+      it('should show no logo and no credit', () => {
+        expect(screen.queryByRole('img')).toBeNull();
+        expect(screen.queryByRole('link', { name: /JustWatch/ })).toBeNull();
+      });
+    });
+
+    describe('when films you plan to watch come out', () => {
+      beforeEach(async () => {
+        serve({
+          aired: [film('dune', 'Dune: Part Three', '2026-12-18')],
+          upcoming: [film('lights', 'Harbour Lights', '2026-12-31')],
+        });
+        session.signIn(person());
+        open();
+        await screen.findByRole('link', { name: 'Dune: Part Three' });
+      });
+
+      it('should say they are out, or in cinemas when', () => {
+        expect([...rows('New episodes'), ...rows('Coming up')]).toEqual([
+          'Dune: Part Three | Released | Yesterday',
+          'Harbour Lights | In cinemas | Dec 31',
+        ]);
+      });
+
+      it('should offer no ✓: a film is marked on its page', () => {
+        expect(screen.queryByRole('button', { name: /as watched/ })).toBeNull();
+      });
+    });
+
+    describe('when new episodes are marked as watched', () => {
+      beforeEach(async () => {
+        serve({
+          aired: [
+            item('sev', 'Severance', '2026-12-18', {
+              firstEpisode: 1,
+              lastEpisode: 3,
+              episodeCount: 3,
+            }),
+          ],
+          upcoming: [item('sev', 'Severance', '2026-12-25', { firstEpisode: 4, lastEpisode: 4 })],
+        });
+        session.signIn(person());
+        open();
+        await user.click(
+          await screen.findByRole('button', { name: 'Mark Severance S2 · E1–3 as watched' }),
+        );
+        await screen.findByText('Severance S2 · E1–3 marked as watched');
+      });
+
+      it('should mark those episodes, by number', () => {
+        expect(writes()).toEqual([['PUT', '/v1/me/progress/sev', episodes(2, 1, 2, 3)]]);
+      });
+
+      it('should take the row away, leaving those coming', () => {
+        expect(screen.queryByRole('region', { name: 'New episodes' })).toBeNull();
+        expect(rows('Coming up')).toEqual(['Severance | S2 · E4 | Friday']);
+      });
+
+      it('should offer Undo, and move there', () => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+      });
+
+      it('should offer no ✓ for episodes still to come', () => {
+        expect(screen.queryByRole('button', { name: /as watched/ })).toBeNull();
+      });
+    });
+
+    describe('when some in the range were already watched, and the mark is undone', () => {
+      beforeEach(async () => {
+        serve(
+          {
+            aired: [
+              item('sev', 'Severance', '2026-12-18', {
+                firstEpisode: 1,
+                lastEpisode: 4,
+                episodeCount: 2,
+              }),
+            ],
+            upcoming: [],
+          },
+          {
+            watched: [
+              { season: 2, episode: 2, watchedAt: '2026-12-10T20:00:00.000Z' },
+              { season: 1, episode: 3, watchedAt: '2026-01-01T20:00:00.000Z' },
+              { season: 2, episode: 3, watchedAt: '2026-12-11T20:00:00.000Z' },
+            ],
+          },
+        );
+        session.signIn(person());
+        open();
+        await user.click(
+          await screen.findByRole('button', { name: 'Mark Severance S2 · E1–4 as watched' }),
+        );
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByRole('link', { name: 'Severance' });
+      });
+
+      it('should mark and unmark only those left to watch', () => {
+        expect(writes()).toEqual([
+          ['PUT', '/v1/me/progress/sev', episodes(2, 1, 4)],
+          ['DELETE', '/v1/me/progress/sev', episodes(2, 1, 4)],
+        ]);
+      });
+
+      it('should put the row back, and say nothing more', () => {
+        expect(rows('New episodes')).toEqual(['Severance | S2 · E1–4 · 2 to watch | Yesterday']);
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      });
+    });
+
+    describe('when the episodes could not be marked', () => {
+      beforeEach(async () => {
+        serve({ aired: [item('sev', 'Severance', '2026-12-18')], upcoming: [] }, { writes: 503 });
+        session.signIn(person());
+        open();
+        await user.click(
+          await screen.findByRole('button', { name: 'Mark Severance S2 · E6 as watched' }),
+        );
+        await screen.findByText(/couldn’t be marked/);
+      });
+
+      it('should say so, and keep the row to try again', () => {
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'It couldn’t be marked as watched. Try again.',
+        );
+        expect(
+          screen.getByRole('button', { name: 'Mark Severance S2 · E6 as watched' }),
+        ).toBeVisible();
+      });
+    });
+
+    describe('when the mark could not be undone', () => {
+      beforeEach(async () => {
+        serve({ aired: [item('sev', 'Severance', '2026-12-18')], upcoming: [] });
+        session.signIn(person());
+        open();
+        await user.click(
+          await screen.findByRole('button', { name: 'Mark Severance S2 · E6 as watched' }),
+        );
+        serve({ aired: [], upcoming: [] }, { writes: 503 });
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByText(/couldn’t be put back/);
+      });
+
+      it('should say so, and offer Undo again', () => {
+        expect(screen.getByRole('status')).toHaveTextContent('It couldn’t be put back. Try again.');
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible();
+        expect(screen.queryByRole('link', { name: 'Severance' })).toBeNull();
+      });
+    });
+
+    describe('when another user signs in after one marked a row', () => {
+      beforeEach(async () => {
+        serve({ aired: [item('sev', 'Severance', '2026-12-18')], upcoming: [] });
+        session.signIn(person());
+        open();
+        await user.click(
+          await screen.findByRole('button', { name: 'Mark Severance S2 · E6 as watched' }),
+        );
+        await screen.findByRole('button', { name: 'Undo' });
+        act(() => {
+          session.signOut();
+          session.signIn({ ...person(), id: '2', name: 'Bea' });
+        });
+        await screen.findByRole('link', { name: 'Severance' });
+      });
+
+      it('should show them the row, with nothing to undo', () => {
+        expect(
+          screen.getByRole('button', { name: 'Mark Severance S2 · E6 as watched' }),
+        ).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
       });
     });
 

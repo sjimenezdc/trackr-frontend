@@ -99,3 +99,67 @@
     background: var(--track);
   }
 }
+
+/* The day, and under it where the item streams: a logo only (feed.md N-D24). */
+.side {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 0.25rem;
+}
+
+.logo {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+}
+
+/* Above the row's link, which covers the whole row. */
+.mark {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1.5px solid var(--track);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-md);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .mark:hover {
+    border-color: var(--accent);
+  }
+}
+
+.mark[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

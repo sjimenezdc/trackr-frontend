@@ -33,6 +33,40 @@ test.describe('Feed', () => {
       expect(errors).toEqual([]);
     });
 
+    test('should show where it streams, a film coming, and the credit', async ({ page, api }) => {
+      const aired = section(page, 'New episodes').getByRole('listitem');
+      await expect(aired.first().getByRole('img', { name: 'On Netflix' })).toBeVisible();
+      await expect(section(page, 'Coming up').getByRole('listitem').last()).toContainText(
+        'Harbour LightsIn cinemas',
+      );
+      await expect(
+        page.getByRole('link', { name: 'JustWatch (opens in a new tab)' }),
+      ).toBeVisible();
+      // Home's and the Feed's: both say the country.
+      for (const request of api.requests.filter((path) => path.startsWith('/v1/me/feed'))) {
+        expect(request).toMatch(/^\/v1\/me\/feed\?country=[A-Z]{2}$/);
+      }
+    });
+
+    test('should mark new episodes as watched, and undo it', async ({ page, api }) => {
+      await section(page, 'New episodes')
+        .getByRole('button', { name: 'Mark Breaking Bad S2 · E4–6 as watched' })
+        .click();
+
+      await expect(page.getByRole('status')).toHaveText(
+        'Breaking Bad S2 · E4–6 marked as watchedUndo',
+      );
+      expect([...api.watched].sort()).toEqual(['2x4', '2x5', '2x6']);
+      await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
+      await expect(section(page, 'New episodes').getByRole('listitem')).toHaveCount(1);
+
+      await page.getByRole('button', { name: 'Undo' }).click();
+
+      await expect(section(page, 'New episodes').getByRole('listitem')).toHaveCount(2);
+      await expect(page.getByRole('status')).toBeEmpty();
+      expect([...api.watched]).toEqual([]);
+    });
+
     test("should open a series' page from its row", async ({ page }) => {
       await section(page, 'New episodes').getByRole('link', { name: 'Breaking Bad' }).click();
 
