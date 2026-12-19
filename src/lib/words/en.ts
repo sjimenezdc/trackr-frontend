@@ -277,6 +277,8 @@ export const en = {
     nothing: 'Nothing new. New episodes of the series on your list show up here.',
     tooMany: 'Too many requests.',
     failed: 'The feed couldn’t be loaded.',
+    seeAll: 'See all',
+    seeAllLabel: 'See all new and coming episodes',
     /** `episodes`: "4", or a range, "1–8". */
     episodes: (season: string, episodes: string) => `S${season} · E${episodes}`,
     seasonPremiere: (season: string) => `Season ${season} premiere`,
@@ -286,19 +288,6 @@ export const en = {
       one: (count: string) => `${count} to watch`,
       other: (count: string) => `${count} to watch`,
     },
-    preview: 'Preview',
-    note: 'An example of what your friends’ activity will look like.',
-    example: 'Example activity',
-    // The preview's invented activity (feed.mock.ts).
-    reading: 'is reading',
-    startedWatching: 'started watching',
-    finished: 'finished',
-    watching: 'is watching',
-    hoursAgo: (hours: string) => `${hours}h`,
-    yesterday: 'yesterday',
-    daysAgo: (days: string) => `${days}d`,
-    book: 'Book',
-    episode: (season: string, episode: string) => `S${season} E${episode}`,
   },
   account: {
     signIn: 'Sign in',

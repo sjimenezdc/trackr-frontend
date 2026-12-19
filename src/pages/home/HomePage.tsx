@@ -1,8 +1,11 @@
 import { errorMessage } from '../../api/errorMessage';
+import { listFeed } from '../../api/feed';
 import { listContinue } from '../../api/progress';
 import { ContinueSection, type ContinueState } from '../../features/continue/ContinueSection';
-import { FeedPreview } from '../../features/feed/FeedPreview';
+import type { FeedState } from '../../features/feed/FeedList';
+import { FeedSection } from '../../features/feed/FeedSection';
 import { SearchLink } from '../../features/search/SearchLink';
+import { localDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 import { useWords } from '../../lib/words/context';
@@ -17,7 +20,7 @@ export function HomePage() {
       </PageTitle>
       <SearchLink />
       <Continue />
-      <FeedPreview />
+      <Feed />
     </>
   );
 }
@@ -51,4 +54,38 @@ function Continue() {
     state = { status: 'loading' };
   }
   return <ContinueSection state={state} />;
+}
+
+/** The first items of the feed; nothing until someone is known to be signed in (feed.md N-D13). */
+function Feed() {
+  const words = useWords();
+  const { session } = useCurrentSession();
+  const userId = session.status === 'signedIn' ? session.user.id : null;
+  // As Continue: another user starts again.
+  const feed = useAsync(userId, (signal) => listFeed({ signal }));
+
+  let state: FeedState;
+  if (userId === null) {
+    state = { status: 'signedOut', canSignIn: false };
+  } else if (feed.status === 'success') {
+    state = {
+      status: 'ready',
+      feed: feed.data.data,
+      language: feed.data.language,
+      today: localDay(),
+    };
+  } else if (feed.status === 'error') {
+    state = {
+      status: 'error',
+      message: errorMessage(
+        feed.error,
+        { tooMany: words.feed.tooMany, other: words.feed.failed },
+        words,
+      ),
+      onRetry: feed.retry,
+    };
+  } else {
+    state = { status: 'loading' };
+  }
+  return <FeedSection state={state} />;
 }

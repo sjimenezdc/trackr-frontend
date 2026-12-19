@@ -13,6 +13,8 @@ describe('HomePage', () => {
   let user: ReturnType<typeof userEvent.setup>;
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
   let session: SessionStore;
+  /** What GET /v1/me/feed answers: status and body. Nothing new, unless a test says. */
+  let feedReply: { status: number; body: unknown };
 
   /** Who Trackr says is signed in. */
   const person = (id = '1') => ({ id, name: 'Ana', picture: null, language: 'en-US' });
@@ -36,17 +38,34 @@ describe('HomePage', () => {
     airedCount: 62,
     next: { season: 1, episode: 4, name: 'Cancer Man', airDate: '2008-02-17' },
   });
+  const reply = (status: number, body: unknown, language?: string) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: {
+        'content-type': status < 300 ? 'application/json' : 'application/problem+json',
+        ...(language && { 'content-language': language }),
+      },
+    });
+  /** What every request but the feed's gets. */
   const answer = (status: number, body: unknown, language?: string) =>
-    fetch.mockImplementation(
-      async () =>
-        new Response(JSON.stringify(body), {
-          status,
-          headers: {
-            'content-type': status < 300 ? 'application/json' : 'application/problem+json',
-            ...(language && { 'content-language': language }),
-          },
-        }),
+    fetch.mockImplementation(async (url) =>
+      url === '/v1/me/feed'
+        ? reply(feedReply.status, feedReply.body)
+        : reply(status, body, language),
     );
+  /** The calls to Continue's endpoint. */
+  const continueCalls = () => fetch.mock.calls.filter(([url]) => url === '/v1/me/continue');
+  /** A feed item of one episode. */
+  const feedItem = (id: string, name: string, airDate: string) => ({
+    title: series(id, name).title,
+    airDate,
+    season: 2,
+    firstEpisode: 6,
+    lastEpisode: 6,
+    episodeCount: 1,
+    seasonPremiere: false,
+    seriesPremiere: false,
+  });
   const openInSpanish = () =>
     render(
       <WordsContext value={es}>
@@ -67,11 +86,13 @@ describe('HomePage', () => {
     vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
     fetch = vi.fn<typeof globalThis.fetch>();
     vi.stubGlobal('fetch', fetch);
+    feedReply = { status: 200, body: { aired: [], upcoming: [] } };
     user = userEvent.setup();
     session = createSessionStore();
     router = createMemoryRouter([
       { path: '/', element: <HomePage /> },
       { path: '/search', element: <p>Results</p> },
+      { path: '/feed', element: <p>Feed page</p> },
     ]);
   });
 
@@ -265,7 +286,7 @@ describe('HomePage', () => {
       });
 
       it("should never show the first one's series", async () => {
-        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(continueCalls()).toHaveLength(2));
 
         expect(continueSection().queryByRole('article')).toBeNull();
       });
@@ -273,15 +294,135 @@ describe('HomePage', () => {
   });
 
   describe('Feed', () => {
-    beforeEach(() => {
-      open();
-    });
+    const feedSection = () => within(screen.getByRole('region', { name: 'Feed' }));
 
     describe('when nobody is signed in', () => {
-      it('should be a preview', () => {
-        const feed = within(screen.getByRole('region', { name: 'Feed' }));
+      beforeEach(() => {
+        open();
+      });
 
-        expect(feed.getByText('Preview')).toBeVisible();
+      it('should not be there', () => {
+        expect(screen.queryByRole('region', { name: 'Feed' })).toBeNull();
+      });
+    });
+
+    describe('when it is not known yet whether someone is signed in', () => {
+      beforeEach(() => {
+        session = createSessionStore({ status: 'unknown' });
+        open();
+      });
+
+      it('should not be there yet', () => {
+        expect(screen.queryByRole('region', { name: 'Feed' })).toBeNull();
+      });
+    });
+
+    describe('when the feed is loading', () => {
+      beforeEach(() => {
+        fetch.mockImplementation(async (url) =>
+          url === '/v1/me/feed' ? new Promise(() => {}) : reply(200, { items: [] }),
+        );
+        session.signIn(person());
+        open();
+      });
+
+      it('should hold its place', () => {
+        expect(feedSection().getByTestId('feed-skeleton')).toBeInTheDocument();
+      });
+    });
+
+    describe('when there is nothing new', () => {
+      beforeEach(() => {
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+      });
+
+      it('should say so, with nothing to see all of', async () => {
+        expect(await feedSection().findByText(/^Nothing new\./)).toBeVisible();
+        expect(feedSection().queryByRole('link', { name: /See all/ })).toBeNull();
+      });
+    });
+
+    describe('when the feed fails', () => {
+      beforeEach(() => {
+        feedReply = { status: 500, body: { title: 'Internal Server Error', status: 500 } };
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+      });
+
+      it('should say so, with a way to try again', async () => {
+        expect(await feedSection().findByRole('alert')).toHaveTextContent(
+          'The feed couldn’t be loaded.',
+        );
+        expect(feedSection().getByRole('button', { name: 'Try again' })).toBeVisible();
+      });
+    });
+
+    describe('when the feed fails and then works', () => {
+      beforeEach(async () => {
+        feedReply = { status: 500, body: { title: 'Internal Server Error', status: 500 } };
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+        await feedSection().findByRole('alert');
+        feedReply = {
+          status: 200,
+          body: { aired: [feedItem('a', 'Severance', '2026-12-04')], upcoming: [] },
+        };
+        await user.click(feedSection().getByRole('button', { name: 'Try again' }));
+      });
+
+      it('should show it', async () => {
+        expect(await feedSection().findByRole('heading', { name: 'Severance' })).toBeVisible();
+      });
+    });
+
+    describe('when there are more items than Home shows', () => {
+      beforeEach(async () => {
+        feedReply = {
+          status: 200,
+          body: {
+            aired: [
+              feedItem('a', 'Aired 1', '2026-12-04'),
+              feedItem('b', 'Aired 2', '2026-12-03'),
+              feedItem('c', 'Aired 3', '2026-12-02'),
+            ],
+            upcoming: [
+              feedItem('d', 'Coming 1', '2026-12-06'),
+              feedItem('e', 'Coming 2', '2026-12-07'),
+            ],
+          },
+        };
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+        await feedSection().findAllByRole('listitem');
+      });
+
+      it('should show the first four, new ones first', () => {
+        expect(
+          feedSection()
+            .getAllByRole('heading', { level: 3 })
+            .map((heading) => heading.textContent),
+        ).toEqual(['Aired 1', 'Aired 2', 'Aired 3', 'Coming 1']);
+      });
+
+      it('should say when, from today', () => {
+        expect(feedSection().getAllByRole('listitem')[0]).toHaveTextContent('Yesterday');
+      });
+
+      describe('when See all is clicked', () => {
+        beforeEach(async () => {
+          await user.click(
+            feedSection().getByRole('link', { name: 'See all new and coming episodes' }),
+          );
+        });
+
+        it('should open the Feed page', () => {
+          expect(router.state.location.pathname).toBe('/feed');
+        });
       });
     });
   });
@@ -292,10 +433,10 @@ describe('HomePage', () => {
     });
 
     describe('when Home is open', () => {
-      it('should have Continue and then Feed', () => {
+      it('should have Continue, and no Feed while signed out', () => {
         const titles = screen.getAllByRole('heading', { level: 2 });
 
-        expect(titles.map((title) => title.textContent)).toEqual(['Continue', 'Feed']);
+        expect(titles.map((title) => title.textContent)).toEqual(['Continue']);
       });
 
       it('should have nothing left to come', () => {
@@ -324,14 +465,35 @@ describe('HomePage', () => {
         openInSpanish();
       });
 
-      it('should show Continue and the feed in Spanish', () => {
+      it('should show Continue in Spanish', () => {
         expect(
           screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent),
-        ).toEqual(['Continuar', 'Novedades']);
+        ).toEqual(['Continuar']);
         expect(region('Continuar').getByText(/^Inicia sesión para ver las series/)).toBeVisible();
         expect(region('Continuar').getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
         expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Buscar títulos…' })).toBeVisible();
+      });
+    });
+
+    describe('when the website is in Spanish and the feed has news', () => {
+      beforeEach(async () => {
+        feedReply = {
+          status: 200,
+          body: { aired: [feedItem('a', 'Separación', '2026-12-04')], upcoming: [] },
+        };
+        answer(200, { items: [] });
+        session.signIn(person());
+        openInSpanish();
+        await region('Novedades').findByRole('listitem');
+      });
+
+      it('should show it in Spanish', () => {
+        expect(region('Novedades').getByRole('listitem')).toHaveTextContent('T2 · E6');
+        expect(region('Novedades').getByRole('listitem')).toHaveTextContent('Ayer');
+        expect(
+          region('Novedades').getByRole('link', { name: /^Ver todos los episodios/ }),
+        ).toHaveTextContent('Ver todo');
       });
     });
 

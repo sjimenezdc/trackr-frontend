@@ -41,6 +41,36 @@ test.describe('Feed', () => {
     });
   });
 
+  test.describe('when signed in, on Home', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await signIn(page, api);
+      await page.goto('/');
+    });
+
+    test('should show the first items, and open the Feed from See all', async ({ page }) => {
+      const feed = section(page, 'Feed');
+      await expect(feed.getByRole('listitem')).toHaveCount(4);
+      await expect(feed.getByRole('listitem').first()).toContainText('Yesterday');
+
+      await feed.getByRole('link', { name: 'See all new and coming episodes' }).click();
+
+      await expect(page).toHaveURL('/feed');
+      await expect(page.getByRole('heading', { level: 1, name: 'Feed' })).toBeVisible();
+    });
+  });
+
+  test.describe('when signed out, on Home', () => {
+    test.beforeEach(async ({ page }) => {
+      await fakeGoogle(page);
+      await page.goto('/');
+    });
+
+    test('should show no Feed section', async ({ page }) => {
+      await expect(page.getByRole('region', { name: 'Continue' })).toBeVisible();
+      await expect(section(page, 'Feed')).toHaveCount(0);
+    });
+  });
+
   test.describe('when signed in, with nothing new', () => {
     test.beforeEach(async ({ page, api }) => {
       api.feed = { aired: [], upcoming: [] };
