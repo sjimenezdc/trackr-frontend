@@ -217,18 +217,20 @@
   justify-content: flex-end;
   align-items: center;
   gap: 0.3em;
-  margin: 0;
+  /* The link's 44 px reach from the bar's edge (never over it: the country is just above) into the
+     space before what follows, so the small print sits as close as a 24 px line would. */
+  margin: calc(-1 * var(--space-1)) 0 -0.625rem;
   padding-inline: var(--space-3);
   color: var(--text-3);
   font-size: var(--text-xs);
 }
 
-/* A target of its own, on a line that is otherwise small print: WCAG's 24 px, so the line stays close
-   to the bar above and what comes below. */
+/* A target of its own, on a line that is otherwise small print: 44 px, as every target. */
 .credit a {
   display: inline-flex;
   align-items: center;
-  min-height: 1.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   color: inherit;
   font-weight: 700;
 }
