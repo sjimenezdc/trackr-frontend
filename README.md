@@ -104,6 +104,20 @@ their counts jumps to them; each shelf holds 20 titles ("20+" when there are mor
 first (Planned: the most recently added), and "See all" opens that status alone (`/library?status=completed`)
 in the same order, as a grid, with "Load more".
 
+## Feed
+
+Signed in, the Feed (`/feed`) lists new episodes of the series on your list, except those you dropped, under
+"New episodes" (aired in the last 14 days, the most recent first) and "Coming up" (the next 60 days, the
+soonest first). A row is one series, season and day: "S2 · E6", or "S2 · E1–8 · 5 to watch" when some are
+watched, with "Season 3 premiere" or "Series premiere" first; a season with a date but no episodes yet is only
+"Season 4 premiere". Its day is "Today", "Yesterday", "Tomorrow", a weekday within the week, else "15 Jan".
+Episodes you have watched are left out, and so is a row with none left. Specials (season 0) never show. A row
+opens the series' page. Signed out, the Feed asks you to sign in, without asking the API.
+
+Home shows the first four rows, the new ones first, with "See all" opening the Feed; signed out, Home has no
+Feed section. The days are UTC, as the API's are. To see a feed on a fresh database, track "Lighthouse Hours"
+(a made-up series the backend's `npm run seed:dev` dates from the day it runs) or any series airing now.
+
 ## Checks
 
 ```bash
