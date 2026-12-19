@@ -3,9 +3,14 @@
 .watch {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   max-width: 30rem;
-  margin-block: var(--space-4) var(--space-5);
+  margin-block: var(--space-4) var(--space-3);
+}
+
+/* What follows (the synopsis) starts close under the credit: the watch section's margin is the gap. */
+.watch + section {
+  margin-top: 0;
 }
 
 .bar {
@@ -218,11 +223,12 @@
   font-size: var(--text-xs);
 }
 
-/* A target of its own, on a line that is otherwise small print. */
+/* A target of its own, on a line that is otherwise small print: WCAG's 24 px, so the line stays close
+   to the bar above and what comes below. */
 .credit a {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target);
+  min-height: 1.5rem;
   color: inherit;
   font-weight: 700;
 }
