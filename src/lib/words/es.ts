@@ -70,6 +70,8 @@ export const es: Words = {
     },
     genres: 'Géneros',
     seasons: 'Temporadas',
+    basedOn: 'Basado en',
+    adaptations: 'Adaptaciones',
     season: (season) => `Temporada ${season}`,
     specials: 'Especiales',
     episodes: {

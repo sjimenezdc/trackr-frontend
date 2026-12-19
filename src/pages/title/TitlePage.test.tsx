@@ -1,11 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { getTitle } from '../../api/catalog';
+import { getTitle, listAdaptations } from '../../api/catalog';
 import { getMyServices } from '../../api/services';
 import { getWatchOptions } from '../../api/watch';
 import { ApiError, type InLanguage } from '../../api/client';
-import type { TitleDetail } from '../../api/types';
+import type { Title, TitleDetail } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { WordsContext } from '../../lib/words/context';
@@ -82,6 +82,9 @@ describe('TitlePage', () => {
     user = userEvent.setup();
     vi.mocked(getTitle).mockReset();
     vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
+    vi.mocked(listAdaptations)
+      .mockReset()
+      .mockReturnValue(new Promise(() => {}));
     vi.mocked(getTitle).mockResolvedValue(inEnglish(breakingBad));
   });
 
@@ -726,6 +729,116 @@ describe('TitlePage', () => {
       it('should say why, and still show the rest', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Too many requests.');
         expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
+      });
+    });
+  });
+
+  describe('adaptations', () => {
+    const dune: Title = {
+      id: 'dune',
+      mediaType: 'book',
+      name: 'Dune',
+      originalName: null,
+      year: 1965,
+      status: null,
+      coverUrl: null,
+      genres: [],
+      score: null,
+      completeness: 'basic',
+      synopsis: null,
+      externalIds: {},
+      pageCount: null,
+      series: null,
+    };
+    const asked = () => vi.mocked(listAdaptations).mock.calls.map(([id]) => id);
+
+    describe('when a series is based on a book', () => {
+      beforeEach(async () => {
+        vi.mocked(listAdaptations).mockResolvedValue({
+          data: { basedOn: [dune], adaptations: [] },
+          language: 'es-ES',
+        });
+        await open('/title/bb');
+      });
+
+      it('should show it after the synopsis, its name in the language it came in', () => {
+        const basedOn = screen.getByRole('region', { name: 'Based on' });
+        const synopsis = screen.getByRole('region', { name: 'Synopsis' });
+
+        expect(
+          synopsis.compareDocumentPosition(basedOn) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Dune 1965 · Book' })).toHaveAttribute(
+          'href',
+          '/title/dune',
+        );
+        expect(asked()).toEqual(['bb']);
+      });
+    });
+
+    describe('when its book is opened from it', () => {
+      beforeEach(async () => {
+        vi.mocked(listAdaptations).mockResolvedValue({
+          data: { basedOn: [dune], adaptations: [] },
+          language: 'en-US',
+        });
+        await open('/title/bb');
+        vi.mocked(getTitle).mockReturnValue(new Promise(() => {}));
+        await user.click(screen.getByRole('link', { name: 'Dune 1965 · Book' }));
+      });
+
+      it("should go to the book's page, showing its name while it loads", () => {
+        expect([router.state.location.pathname, heading().textContent]).toEqual([
+          '/title/dune',
+          'Dune',
+        ]);
+      });
+    });
+
+    describe('when they are loading', () => {
+      beforeEach(async () => {
+        await open('/title/bb');
+      });
+
+      it('should show nothing for them', () => {
+        expect(screen.queryByRole('region', { name: 'Based on' })).toBeNull();
+        expect(screen.getByRole('region', { name: 'Synopsis' })).toBeVisible();
+      });
+    });
+
+    describe('when they could not be loaded', () => {
+      beforeEach(async () => {
+        vi.mocked(listAdaptations).mockRejectedValue(new ApiError(500, null));
+        await open('/title/bb');
+      });
+
+      it('should show nothing for them, and no error', () => {
+        expect(screen.queryByRole('region', { name: 'Based on' })).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+      });
+    });
+
+    describe('when it was merged into another', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(inEnglish({ ...breakingBad, id: 'kept' }));
+        await open('/title/bb');
+      });
+
+      it('should ask for the kept one', () => {
+        expect(asked()).toEqual(['kept']);
+      });
+    });
+
+    describe('when it is an anime', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(
+          inEnglish({ ...breakingBad, mediaType: 'anime' } as TitleDetail),
+        );
+        await open('/title/bb');
+      });
+
+      it('should not ask', () => {
+        expect(listAdaptations).not.toHaveBeenCalled();
       });
     });
   });

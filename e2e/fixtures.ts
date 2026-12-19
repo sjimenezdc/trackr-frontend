@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, type BrowserContext, type Page, type Request } from '@playwright/test';
 import type {
+  Adaptations,
   ContinueItem,
   FeedItem,
   FeedList,
@@ -113,6 +114,19 @@ export const FILM: Extract<TitleDetail, { mediaType: 'movie' }> = {
   },
 };
 
+/** A film based on BOOK (adaptations.md AD5). */
+export const ADAPTATION: Extract<TitleDetail, { mediaType: 'movie' }> = {
+  ...(aTitleOf(5, 'movie') as Extract<Title, { mediaType: 'movie' }>),
+  id: '00000000-0000-4000-8000-000000000097',
+  name: 'Anna Karenina',
+  year: 2012,
+  synopsis: 'Tolstoy’s novel, staged as a play in a theatre. '.repeat(4),
+  synopsisLanguage: 'en-US',
+  synopsisSource: null,
+  coverUrl: COVER,
+  credits: null,
+};
+
 /** The id of a book merged into BOOK: the API answers it with BOOK, whose id differs. */
 export const MERGED_ID = '00000000-0000-4000-8000-00000000e4ad';
 
@@ -216,6 +230,34 @@ export const BOOK: Extract<TitleDetail, { mediaType: 'book' }> = {
   places: ['Russia'],
   wikipedia: 'https://en.wikipedia.org/wiki/Anna_Karenina',
   authors: [{ name: 'Leo Tolstoy', birthYear: 1828, deathYear: 1910 }],
+};
+
+/** A title as lists give it: its own page's fields left out. */
+function listed(detail: TitleDetail): Title {
+  const { id, mediaType, name, originalName, year, status, synopsis, coverUrl, genres } = detail;
+  const { score, completeness, externalIds } = detail;
+  const extra = mediaType === 'book' ? { pageCount: detail.pageCount, series: detail.series } : {};
+  return {
+    ...aTitleOf(0, mediaType),
+    ...{ id, name, originalName, year, status, synopsis, coverUrl, genres, score },
+    ...{ completeness, externalIds, ...extra },
+  } as Title;
+}
+
+/**
+ * What GET /v1/titles/{id}/adaptations answers, by title: BOOK's films and series, newest first,
+ * one undated with a long name; the film's book. Nothing for any other.
+ */
+export const ADAPTATIONS: Record<string, Adaptations> = {
+  [BOOK.id]: {
+    basedOn: [],
+    adaptations: [
+      listed(ADAPTATION),
+      { ...aTitleOf(7, 'tv'), name: 'A name that goes on and on, '.repeat(4), year: null },
+      { ...aTitleOf(6, 'movie'), name: 'Anna Karenina', year: 1948 },
+    ],
+  },
+  [ADAPTATION.id]: { basedOn: [listed(BOOK)], adaptations: [] },
 };
 
 /** The book as Continue lists it, with a page of the reader's edition. */
@@ -407,6 +449,8 @@ export interface Api {
   watched: Set<string>;
   /** What GET /v1/titles/{BOOK.id} answers: BOOK, unless a screen gives another book. */
   book: TitleDetail;
+  /** What GET /v1/titles/{id}/adaptations answers from, by title. */
+  adaptations: Record<string, Adaptations>;
   /** What GET /v1/titles/{id}/watch answers from, by title and country. */
   watch: Record<string, Record<string, CountryOffers>>;
   /** What GET /v1/watch-providers answers from, by country. */
@@ -454,6 +498,7 @@ async function fakeApi(page: Page): Promise<Api> {
     watched: new Set(),
     book: BOOK,
     watch: WATCH,
+    adaptations: ADAPTATIONS,
     providers: PROVIDERS,
     myServices: [],
     reading: { currentPage: null, pageTotal: null },
@@ -698,6 +743,16 @@ async function fakeApi(page: Page): Promise<Api> {
         creators: title.mediaType === 'book' ? [{ name: `Author ${title.name}` }] : null,
       }));
       await route.fulfill({ headers: inLanguage, json: { items } });
+    } else if (pathname.endsWith('/adaptations')) {
+      // As the API: in the language asked, both empty where nothing is known.
+      const titleId = pathname.split('/')[3] ?? '';
+      const { basedOn, adaptations } = api.adaptations[titleId] ?? { basedOn: [], adaptations: [] };
+      const named = (title: Title): Title =>
+        spanish && title.id === BOOK.id ? { ...title, name: BOOK_IN_SPANISH } : title;
+      await route.fulfill({
+        headers: inLanguage,
+        json: { basedOn: basedOn.map(named), adaptations } satisfies Adaptations,
+      });
     } else if (pathname.endsWith('/watch')) {
       // As the API: empty lists and no link where nothing is known.
       const titleId = pathname.split('/')[3] ?? '';
@@ -726,6 +781,7 @@ async function fakeApi(page: Page): Promise<Api> {
           : api.book,
         [`/v1/titles/${MERGED_ID}`]: api.book,
         [`/v1/titles/${FILM.id}`]: FILM,
+        [`/v1/titles/${ADAPTATION.id}`]: ADAPTATION,
       };
       await route.fulfill({ headers: inLanguage, json: detail[pathname] ?? DETAIL });
     }
@@ -931,6 +987,7 @@ export const SCREENS: {
     press: 'Edit the parts',
   },
   { name: 'Film, signed in', path: `/title/${FILM.id}`, signedIn: true },
+  { name: 'Film based on a book', path: `/title/${ADAPTATION.id}` },
   { name: 'Film, streaming nowhere', path: `/title/${FILM.id}`, api: { watch: {} } },
   {
     name: 'Film, signed in, on two of your services',

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { getTitle } from '../../api/catalog';
+import { getTitle, listAdaptations } from '../../api/catalog';
 import type { BookProgress, TitleDetail } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
@@ -102,6 +102,7 @@ describe('useYourReading', () => {
   beforeEach(() => {
     user = userEvent.setup();
     session = createSessionStore();
+    vi.mocked(listAdaptations).mockReturnValue(new Promise(() => {}));
     answers = {
       'GET /v1/me/progress/ak': [json(reading(null))],
       'GET /v1/me/entries/ak': [json({ entry: entry('planned') })],

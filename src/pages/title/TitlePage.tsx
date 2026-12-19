@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
+import { Adaptations } from '../../features/title/Adaptations';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
@@ -15,6 +16,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
+import { useAdaptations } from './useAdaptations';
 import styles from './TitlePage.module.css';
 import { useInLanguage } from './useInLanguage';
 import { useYourReading } from './useYourReading';
@@ -47,6 +49,11 @@ export function TitlePage() {
   const preview = previewFrom(useLocation().state, titleId);
   const navigate = useNavigate();
   const keptId = title.status === 'success' && title.data.id !== titleId ? title.data.id : null;
+  // A merged title's are asked for once the address is the kept one's, so only once.
+  const adaptations = useAdaptations(
+    titleId,
+    title.status === 'success' && keptId === null ? title.data.mediaType : null,
+  );
   useEffect(() => {
     if (keptId === null || title.status !== 'success') return;
     // A title merged into another answers as the kept one: its address is the kept one's, in
@@ -95,6 +102,12 @@ export function TitlePage() {
                   language={title.data.synopsisLanguage ?? language}
                   source={title.data.synopsisSource}
                 />
+                {adaptations && (
+                  <Adaptations
+                    adaptations={adaptations.adaptations}
+                    language={adaptations.language}
+                  />
+                )}
                 <Seasons
                   seasons={'seasons' in title.data ? title.data.seasons : []}
                   progress={yours.progress}

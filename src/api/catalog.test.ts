@@ -1,4 +1,4 @@
-import { getTitle, searchTitles } from './catalog';
+import { getTitle, listAdaptations, searchTitles } from './catalog';
 
 describe('catalog', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
@@ -73,6 +73,32 @@ describe('catalog', () => {
     ])('when the id is %s', (id, url) => {
       it(`should ask for ${url}, with the signal`, async () => {
         await getTitle(id, controller.signal);
+
+        expect(asked()).toEqual([url, controller.signal]);
+      });
+    });
+  });
+
+  describe('listAdaptations', () => {
+    beforeEach(() => {
+      reply({ basedOn: [{ id: '2', name: 'Dune' }], adaptations: [] }, 'es-ES');
+    });
+
+    describe('when it answers', () => {
+      it('should return the lists, and the language they are in', async () => {
+        expect(await listAdaptations('1')).toEqual({
+          data: { basedOn: [{ id: '2', name: 'Dune' }], adaptations: [] },
+          language: 'es-ES',
+        });
+      });
+    });
+
+    describe.each([
+      ['abc-1', '/v1/titles/abc-1/adaptations'],
+      ['../me', '/v1/titles/..%2Fme/adaptations'],
+    ])('when the id is %s', (id, url) => {
+      it(`should ask for ${url}, with the signal`, async () => {
+        await listAdaptations(id, controller.signal);
 
         expect(asked()).toEqual([url, controller.signal]);
       });

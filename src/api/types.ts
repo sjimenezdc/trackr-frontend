@@ -35,6 +35,7 @@ export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omi
 
 /** What a link to a title already knows, to show while the rest loads. Not from the API. */
 export type TitlePreview = Pick<Title, 'id' | 'mediaType' | 'name' | 'year' | 'coverUrl'>;
+export type Adaptations = components['schemas']['Adaptations'];
 export type WatchOptions = components['schemas']['WatchOptions'];
 export type WatchService = components['schemas']['WatchService'];
 export type WatchProvider = components['schemas']['WatchProvider'];

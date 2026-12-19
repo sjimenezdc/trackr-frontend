@@ -77,9 +77,9 @@ test.describe('Language of titles', () => {
       await choice(page, 'Español').click();
       await expect(heading(page)).toHaveText(BOOK_IN_SPANISH);
 
-      expect(api.languages.filter((line) => line.startsWith('/v1/titles/')).pop()).toBe(
-        `/v1/titles/${BOOK.id} es-ES`,
-      );
+      // The title itself, not what is asked about it after (its adaptations).
+      const title = `/v1/titles/${BOOK.id} `;
+      expect(api.languages.filter((line) => line.startsWith(title)).pop()).toBe(`${title}es-ES`);
     });
   });
 

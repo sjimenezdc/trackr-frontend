@@ -83,6 +83,10 @@ export const en = {
     },
     genres: 'Genres',
     seasons: 'Seasons',
+    /** The books a film or series is based on (adaptations.md AD-D11). */
+    basedOn: 'Based on',
+    /** The films and series based on a book. */
+    adaptations: 'Adaptations',
     season: (season: string) => `Season ${season}`,
     specials: 'Specials',
     episodes: {

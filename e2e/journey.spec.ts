@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+  ADAPTATION,
   BOOK,
   collectErrors,
   DETAIL,
@@ -170,6 +171,43 @@ test.describe('Journey', () => {
 
         await expect(page).toHaveURL('/');
       });
+    });
+  });
+
+  test.describe('when a film is opened from the book it is based on', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`/title/${BOOK.id}`);
+      const adaptations = page.getByRole('region', { name: 'Adaptations' });
+      await adaptations.getByRole('link', { name: 'Anna Karenina 2012 · Film' }).click();
+    });
+
+    test('should show the film, and the book under "Based on"', async ({ page }) => {
+      await expect(page).toHaveURL(`/title/${ADAPTATION.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(ADAPTATION.name);
+      await expect(
+        page
+          .getByRole('region', { name: 'Based on' })
+          .getByRole('link', { name: `${BOOK.name} ${BOOK.year} · Book` }),
+      ).toBeVisible();
+    });
+
+    test('should go back to the book with Back', async ({ page }) => {
+      await expect(page).toHaveURL(`/title/${ADAPTATION.id}`);
+      await page.getByRole('button', { name: 'Back' }).click();
+
+      await expect(page).toHaveURL(`/title/${BOOK.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(BOOK.name);
+      await expect(page.getByRole('region', { name: 'Adaptations' })).toBeVisible();
+    });
+
+    test('should open the book from it', async ({ page }) => {
+      await page
+        .getByRole('region', { name: 'Based on' })
+        .getByRole('link', { name: `${BOOK.name} ${BOOK.year} · Book` })
+        .click();
+
+      await expect(page).toHaveURL(`/title/${BOOK.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(BOOK.name);
     });
   });
 
