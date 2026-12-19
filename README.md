@@ -104,6 +104,11 @@ their counts jumps to them; each shelf holds 20 titles ("20+" when there are mor
 first (Planned: the most recently added), and "See all" opens that status alone (`/library?status=completed`)
 in the same order, as a grid, with "Load more".
 
+Under the synopsis, a film or series shows the books it is based on ("Based on"), and a book the films and
+series based on it ("Adaptations"), from Wikidata: a row of small covers with name, year and type, each
+opening its page. Nothing shows while they load, when there are none, or if they can't be loaded, as they are
+extra. Anime and manga have none. With the seed, open Dune (2021) to see its book.
+
 ## Feed
 
 Signed in, the Feed (`/feed`) lists new episodes of the series on your list, except those you dropped.
