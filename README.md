@@ -109,6 +109,13 @@ series based on it ("Adaptations"), from Wikidata: a row of small covers with na
 opening its page. Nothing shows while they load, when there are none, or if they can't be loaded, as they are
 extra. Anime and manga have none. With the seed, open Dune (2021) to see its book.
 
+A book in a series shows it under the synopsis, before the adaptations: "The Dune series" ("La saga Dune"), a
+row of small covers with each book's name and place ("Book 2"), each opening its page, in order. The book
+you are on is ringed and says "This book", and isn't a link; on small screens the row scrolls sideways to
+it. A long series shows the 30 around it, saying which ("21–50 of 84"). The header's "Book 2 of the Dune
+series" then links down to it. Nothing shows while it loads, if it can't be loaded, or for a series of one.
+With the seed, open Dune Messiah.
+
 ## Feed
 
 Signed in, the Feed (`/feed`) lists new episodes of the series on your list, except those you dropped.
