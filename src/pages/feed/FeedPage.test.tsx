@@ -157,7 +157,9 @@ describe('FeedPage', () => {
       it('should offer to sign in, without asking the API', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Feed' })).toBeVisible();
         expect(
-          screen.getByText('Sign in to see new episodes of the series you track.'),
+          screen.getByText(
+            'Sign in to see new episodes of the series you track, and films coming out.',
+          ),
         ).toBeVisible();
         expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
         expect(fetch).not.toHaveBeenCalled();
@@ -171,7 +173,9 @@ describe('FeedPage', () => {
 
       it('should say what the feed is for, with no button', () => {
         expect(
-          screen.getByText('Sign in to see new episodes of the series you track.'),
+          screen.getByText(
+            'Sign in to see new episodes of the series you track, and films coming out.',
+          ),
         ).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
       });
@@ -226,7 +230,9 @@ describe('FeedPage', () => {
 
       it('should say so, with no sections', () => {
         expect(
-          screen.getByText('Nothing new. New episodes of the series on your list show up here.'),
+          screen.getByText(
+            'Nothing new. New episodes of the series on your list, and films you plan to watch, show up here.',
+          ),
         ).toBeVisible();
         expect(screen.queryByRole('region')).toBeNull();
       });
@@ -275,11 +281,11 @@ describe('FeedPage', () => {
         );
         session.signIn(person());
         open();
-        await screen.findByRole('region', { name: 'New episodes' });
+        await screen.findByRole('region', { name: 'Out now' });
       });
 
       it('should list the new ones, with their episodes and when they aired', () => {
-        expect(rows('New episodes')).toEqual([
+        expect(rows('Out now')).toEqual([
           'Severance | S2 · E6 | Yesterday',
           'The Bear | Season 3 premiere · S3 · E1–8 | Thursday',
           'Fallout | S1 · E2–8 · 5 to watch | Dec 10',
@@ -302,7 +308,7 @@ describe('FeedPage', () => {
       });
 
       it('should mark the names with their language, for screen readers', () => {
-        expect(section('New episodes').getByRole('link', { name: 'Severance' })).toHaveAttribute(
+        expect(section('Out now').getByRole('link', { name: 'Severance' })).toHaveAttribute(
           'lang',
           'en-US',
         );
@@ -339,7 +345,7 @@ describe('FeedPage', () => {
       });
 
       it('should show only that section', () => {
-        expect(screen.queryByRole('region', { name: 'New episodes' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Out now' })).toBeNull();
       });
     });
 
@@ -415,7 +421,7 @@ describe('FeedPage', () => {
       });
 
       it('should say they are out, or in cinemas when', () => {
-        expect([...rows('New episodes'), ...rows('Coming up')]).toEqual([
+        expect([...rows('Out now'), ...rows('Coming up')]).toEqual([
           'Dune: Part Three | Released | Yesterday',
           'Harbour Lights | In cinemas | Dec 31',
         ]);
@@ -451,7 +457,7 @@ describe('FeedPage', () => {
       });
 
       it('should take the row away, leaving those coming', () => {
-        expect(screen.queryByRole('region', { name: 'New episodes' })).toBeNull();
+        expect(screen.queryByRole('region', { name: 'Out now' })).toBeNull();
         expect(rows('Coming up')).toEqual(['Severance | S2 · E4 | Friday']);
       });
 
@@ -502,7 +508,7 @@ describe('FeedPage', () => {
       });
 
       it('should put the row back, and say nothing more', () => {
-        expect(rows('New episodes')).toEqual(['Severance | S2 · E1–4 · 2 to watch | Yesterday']);
+        expect(rows('Out now')).toEqual(['Severance | S2 · E1–4 · 2 to watch | Yesterday']);
         expect(screen.getByRole('status')).toBeEmptyDOMElement();
       });
     });
@@ -588,12 +594,12 @@ describe('FeedPage', () => {
         });
         session.signIn(person());
         openInSpanish();
-        await screen.findByRole('region', { name: 'Episodios nuevos' });
+        await screen.findByRole('region', { name: 'Ya disponible' });
       });
 
       it('should say it all in Spanish', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Novedades' })).toBeVisible();
-        expect(rows('Episodios nuevos')).toEqual(['Separación | T2 · E6 | Ayer']);
+        expect(rows('Ya disponible')).toEqual(['Separación | T2 · E6 | Ayer']);
         expect(rows('Próximamente')).toEqual(['The Bear | Estreno de la temporada 4 | 15 ene']);
       });
     });
@@ -605,7 +611,9 @@ describe('FeedPage', () => {
 
       it('should offer to sign in in Spanish', () => {
         expect(
-          screen.getByText('Inicia sesión para ver los episodios nuevos de las series que sigues.'),
+          screen.getByText(
+            'Inicia sesión para ver los episodios nuevos de las series que sigues y las películas que se estrenan.',
+          ),
         ).toBeVisible();
         expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
       });

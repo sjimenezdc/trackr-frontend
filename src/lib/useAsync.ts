@@ -7,13 +7,22 @@ export type AsyncState<T> =
   | { status: 'success'; data: T }
   | { status: 'error'; error: unknown };
 
-export type Async<T> = AsyncState<T> & { retry: () => void };
+export type Async<T> = AsyncState<T> & {
+  retry: () => void;
+  /**
+   * Loads again, still giving what was loaded until the new data comes; if that load fails, what
+   * was loaded stays. With nothing loaded yet, the same as `retry`.
+   */
+  refresh: () => void;
+};
 
 /** One go at loading. Compared by identity: the same key can be loaded more than once. */
 interface Run<T> {
   key: string | null;
   /** What was remembered of it, which makes loading unnecessary. */
   known?: { data: T };
+  /** What was loaded before a refresh: given until this run settles, and if it fails. */
+  previous?: { data: T };
 }
 
 /**
@@ -21,7 +30,7 @@ interface Run<T> {
  * everything `load` depends on; null means there is nothing to load.
  *
  * With a cache, what it remembers is returned from the first render on, and isn't loaded.
- * `retry` always loads.
+ * `retry` always loads; `refresh` too, without going back to loading.
  *
  * Only the latest run counts, so data of an earlier key is never returned, not even for one render.
  */
@@ -61,10 +70,19 @@ export function useAsync<T>(
   const retry = useCallback(() => setRun(({ key }) => ({ key })), []);
 
   // `run` is still the old one in the render where the key changes: the caller sees that render too.
-  if (key === null) return { status: 'idle', retry };
-  if (run.key === key && run.known) return { status: 'success', data: run.known.data, retry };
-  if (run.key === key && settled?.run === run) return { ...settled.state, retry };
-  return { status: 'loading', retry };
+  const state = ((): AsyncState<T> => {
+    if (key === null) return { status: 'idle' };
+    if (run.key !== key) return { status: 'loading' };
+    if (run.known) return { status: 'success', data: run.known.data };
+    if (settled?.run === run && (settled.state.status === 'success' || !run.previous)) {
+      return settled.state;
+    }
+    if (run.previous) return { status: 'success', data: run.previous.data };
+    return { status: 'loading' };
+  })();
+  const refresh = () =>
+    setRun({ key, ...(state.status === 'success' && { previous: { data: state.data } }) });
+  return { ...state, retry, refresh };
 }
 
 /** The same state, with its data changed by `pick`: e.g. an answer without its language. */

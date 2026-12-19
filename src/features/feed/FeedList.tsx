@@ -94,7 +94,7 @@ export function FeedNotice({ marks }: { marks: FeedMarks | undefined }) {
   );
 }
 
-/** New episodes and those coming up, in the series on the user's list. */
+/** What is out and what is coming: new episodes of the user's series, and films they plan to watch. */
 export function FeedList({ state }: { state: FeedState }) {
   const words = useWords();
   switch (state.status) {

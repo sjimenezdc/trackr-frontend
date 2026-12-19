@@ -397,6 +397,37 @@ describe('HomePage', () => {
       });
     });
 
+    describe('when a new episode is marked while Continue has cards', () => {
+      beforeEach(async () => {
+        feedReply = {
+          status: 200,
+          body: { aired: [feedItem('a', 'Aired 1', '2026-12-04')], upcoming: [] },
+        };
+        answer(200, { items: [series('bb', 'Breaking Bad')] });
+        session.signIn(person());
+        open();
+        await screen.findByRole('article');
+        // Continue's second answer never comes.
+        fetch.mockImplementation(async (url) =>
+          String(url).startsWith('/v1/me/feed')
+            ? reply(feedReply.status, feedReply.body)
+            : url === '/v1/me/continue'
+              ? new Promise(() => {})
+              : new Response(null, { status: 204 }),
+        );
+        await user.click(
+          feedSection().getByRole('button', { name: 'Mark Aired 1 S2 · E6 as watched' }),
+        );
+        await feedSection().findByRole('button', { name: 'Undo' });
+      });
+
+      it('should keep showing its cards while it loads again', () => {
+        expect(continueCalls()).toHaveLength(2);
+        expect(screen.getByRole('article')).toHaveTextContent('Breaking Bad');
+        expect(screen.queryByTestId('continue-skeleton')).toBeNull();
+      });
+    });
+
     describe('when there are more items than Home shows', () => {
       beforeEach(async () => {
         feedReply = {
@@ -434,7 +465,7 @@ describe('HomePage', () => {
       describe('when See all is clicked', () => {
         beforeEach(async () => {
           await user.click(
-            feedSection().getByRole('link', { name: 'See all new and coming episodes' }),
+            feedSection().getByRole('link', { name: 'See all that is out and coming' }),
           );
         });
 
@@ -471,6 +502,21 @@ describe('HomePage', () => {
               body: JSON.stringify({ episodes: [{ season: 2, episode: 6 }] }),
             }),
           );
+        });
+
+        it('should ask Continue again, as what is next changed', () => {
+          expect(continueCalls()).toHaveLength(2);
+        });
+
+        describe('when it is undone', () => {
+          beforeEach(async () => {
+            await user.click(feedSection().getByRole('button', { name: 'Undo' }));
+            await feedSection().findByRole('button', { name: 'Mark Aired 1 S2 · E6 as watched' });
+          });
+
+          it('should ask Continue again', () => {
+            expect(continueCalls()).toHaveLength(3);
+          });
         });
 
         it('should show the next item in its place', () => {
@@ -549,7 +595,7 @@ describe('HomePage', () => {
         expect(region('Novedades').getByRole('listitem')).toHaveTextContent('T2 · E6');
         expect(region('Novedades').getByRole('listitem')).toHaveTextContent('Ayer');
         expect(
-          region('Novedades').getByRole('link', { name: /^Ver todos los episodios/ }),
+          region('Novedades').getByRole('link', { name: 'Ver todo lo disponible y lo próximo' }),
         ).toHaveTextContent('Ver todo');
       });
     });

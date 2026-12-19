@@ -12,6 +12,7 @@ describe('useInLanguage', () => {
     status: 'success',
     data: { data, language },
     retry: () => {},
+    refresh: () => {},
   });
   const show = (answer: Async<InLanguage<string>>, language = 'es') => {
     ({ result, rerender } = renderHook(
@@ -138,7 +139,7 @@ describe('useInLanguage', () => {
 
     describe('when it is still loading', () => {
       beforeEach(async () => {
-        show({ status: 'loading', retry: () => {} });
+        show({ status: 'loading', retry: () => {}, refresh: () => {} });
         await wait(WAIT_MS * TRIES);
       });
 

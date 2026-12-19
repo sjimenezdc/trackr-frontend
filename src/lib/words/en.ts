@@ -271,14 +271,15 @@ export const en = {
   },
   feed: {
     title: 'Feed',
-    aired: 'New episodes',
+    aired: 'Out now',
     upcoming: 'Coming up',
-    signedOut: 'Sign in to see new episodes of the series you track.',
-    nothing: 'Nothing new. New episodes of the series on your list show up here.',
+    signedOut: 'Sign in to see new episodes of the series you track, and films coming out.',
+    nothing:
+      'Nothing new. New episodes of the series on your list, and films you plan to watch, show up here.',
     tooMany: 'Too many requests.',
     failed: 'The feed couldn’t be loaded.',
     seeAll: 'See all',
-    seeAllLabel: 'See all new and coming episodes',
+    seeAllLabel: 'See all that is out and coming',
     /** `episodes`: "4", or a range, "1–8". */
     episodes: (season: string, episodes: string) => `S${season} · E${episodes}`,
     seasonPremiere: (season: string) => `Season ${season} premiere`,

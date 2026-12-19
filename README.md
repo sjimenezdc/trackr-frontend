@@ -107,7 +107,7 @@ in the same order, as a grid, with "Load more".
 ## Feed
 
 Signed in, the Feed (`/feed`) lists new episodes of the series on your list, except those you dropped.
-"New episodes" has one row per season with aired episodes you haven't watched: "S2 · E4–6", or "S2 · E1–8 ·
+"Out now" has one row per season with aired episodes you haven't watched: "S2 · E4–6", or "S2 · E1–8 ·
 5 to watch" when some in between are watched, on the day of its latest episode. It stays while the season
 airs and for 14 days after its last episode, and goes once you have watched them; the most recent first.
 "Coming up" has one row per season and day in the next 60 days, the soonest first. "Season 3 premiere" or
@@ -116,16 +116,17 @@ airs and for 14 days after its last episode, and goes once you have watched them
 Specials (season 0) never show. A row opens the series' page. Signed out, the Feed asks you to sign in,
 without asking the API.
 
-A new episodes row has a ✓ button: it marks the episodes left to watch in it, by number, and the row goes.
+An Out now row of episodes has a ✓ button: it marks the episodes left to watch in it, by number, and the row goes.
 "Severance S2 · E1–3 marked as watched" then shows above the lists with Undo, which takes the focus and
 stays until the next mark; Undo unmarks only those episodes, so any watched before stay watched. Films
-you plan to watch show on their release date: "Released" under New episodes, "In cinemas" under Coming up,
+you plan to watch show on their release date: "Released" under Out now, "In cinemas" under Coming up,
 with no ✓ (a film is marked on its page). The Feed asks for the country chosen in this browser (the one a
 title's page uses) and shows, under the day, the logo of one service that streams the item there: the
 first of yours, else the first known. Logos are images only, not links, and "Availability from
 JustWatch" is credited under the lists when one shows.
 
-Home shows the first four rows, the new ones first, with "See all" opening the Feed; signed out, Home has no
+Home shows the first four rows, the new ones first, with "See all" opening the Feed; a ✓ or Undo there
+loads Continue again, which keeps its cards until the new ones come; signed out, Home has no
 Feed section. The days are UTC, as the API's are. To see a feed on a fresh database, track "Lighthouse Hours"
 (a made-up series the backend's `npm run seed:dev` dates from the day it runs) or any series airing now.
 

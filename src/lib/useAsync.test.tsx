@@ -49,6 +49,7 @@ describe('useAsync', () => {
   };
   const search = (searched: string | null) => hook.rerender({ searched });
   const retry = () => act(() => hook.result.current.retry());
+  const refresh = () => act(() => hook.result.current.refresh());
   const call = (index: number): Call => {
     const found = calls[index];
     if (!found) throw new Error(`There was no load ${index}`);
@@ -57,6 +58,7 @@ describe('useAsync', () => {
   const state = () => {
     const rest: Partial<Async<string>> = { ...hook.result.current };
     delete rest.retry;
+    delete rest.refresh;
     return rest;
   };
   const keys = () => calls.map(({ key }) => key);
@@ -281,6 +283,58 @@ describe('useAsync', () => {
       it('should return the error if it fails again', async () => {
         await call(1).reject(error);
         expect(state()).toEqual({ status: 'error', error });
+      });
+    });
+
+    describe('when it is refreshed after the data arrived', () => {
+      beforeEach(async () => {
+        mount('dune');
+        await call(0).resolve('Dune');
+        refresh();
+      });
+
+      it('should still return the data, and load it again', () => {
+        expect(state()).toEqual({ status: 'success', data: 'Dune' });
+        expect(keys()).toEqual(['dune', 'dune']);
+      });
+
+      it('should return the new data when it arrives', async () => {
+        await call(1).resolve('Dune: Part Two');
+        expect(state()).toEqual({ status: 'success', data: 'Dune: Part Two' });
+      });
+
+      it('should keep the data if the new load fails', async () => {
+        await call(1).reject(error);
+        expect(state()).toEqual({ status: 'success', data: 'Dune' });
+      });
+
+      it('should never have gone back to loading', () => {
+        expect(seen.slice(1).map(({ status }) => status)).not.toContain('loading');
+      });
+    });
+
+    describe('when it is refreshed before anything arrived', () => {
+      beforeEach(() => {
+        mount('dune');
+        refresh();
+      });
+
+      it('should load again, as retry does', () => {
+        expect(state()).toEqual({ status: 'loading' });
+        expect(call(0).signal.aborted).toBe(true);
+      });
+    });
+
+    describe('when the key changes after a refresh', () => {
+      beforeEach(async () => {
+        mount('dune');
+        await call(0).resolve('Dune');
+        refresh();
+        search('arrival');
+      });
+
+      it("should not return the first key's data", () => {
+        expect(state()).toEqual({ status: 'loading' });
       });
     });
 

@@ -249,14 +249,16 @@ export const es: Words = {
   },
   feed: {
     title: 'Novedades',
-    aired: 'Episodios nuevos',
+    aired: 'Ya disponible',
     upcoming: 'Próximamente',
-    signedOut: 'Inicia sesión para ver los episodios nuevos de las series que sigues.',
-    nothing: 'Nada nuevo. Los episodios nuevos de las series de tu lista aparecerán aquí.',
+    signedOut:
+      'Inicia sesión para ver los episodios nuevos de las series que sigues y las películas que se estrenan.',
+    nothing:
+      'Nada nuevo. Los episodios nuevos de las series de tu lista y las películas que quieres ver aparecerán aquí.',
     tooMany: 'Demasiadas solicitudes.',
     failed: 'No se pudieron cargar las novedades.',
     seeAll: 'Ver todo',
-    seeAllLabel: 'Ver todos los episodios nuevos y próximos',
+    seeAllLabel: 'Ver todo lo disponible y lo próximo',
     episodes: (season, episodes) => `T${season} · E${episodes}`,
     seasonPremiere: (season) => `Estreno de la temporada ${season}`,
     seriesPremiere: 'Estreno de la serie',

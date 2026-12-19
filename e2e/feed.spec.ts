@@ -21,7 +21,7 @@ test.describe('Feed', () => {
 
     test('should list new and coming episodes, with their days', async ({ page }) => {
       await expect(page.getByRole('heading', { level: 1, name: 'Feed' })).toBeVisible();
-      const aired = section(page, 'New episodes').getByRole('listitem');
+      const aired = section(page, 'Out now').getByRole('listitem');
       await expect(aired).toHaveCount(2);
       await expect(aired.first()).toContainText('Breaking Bad');
       await expect(aired.first()).toContainText('S2 · E4–6');
@@ -34,7 +34,7 @@ test.describe('Feed', () => {
     });
 
     test('should show where it streams, a film coming, and the credit', async ({ page, api }) => {
-      const aired = section(page, 'New episodes').getByRole('listitem');
+      const aired = section(page, 'Out now').getByRole('listitem');
       await expect(aired.first().getByRole('img', { name: 'On Netflix' })).toBeVisible();
       await expect(section(page, 'Coming up').getByRole('listitem').last()).toContainText(
         'Harbour LightsIn cinemas',
@@ -49,7 +49,7 @@ test.describe('Feed', () => {
     });
 
     test('should mark new episodes as watched, and undo it', async ({ page, api }) => {
-      await section(page, 'New episodes')
+      await section(page, 'Out now')
         .getByRole('button', { name: 'Mark Breaking Bad S2 · E4–6 as watched' })
         .click();
 
@@ -58,17 +58,17 @@ test.describe('Feed', () => {
       );
       expect([...api.watched].sort()).toEqual(['2x4', '2x5', '2x6']);
       await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
-      await expect(section(page, 'New episodes').getByRole('listitem')).toHaveCount(1);
+      await expect(section(page, 'Out now').getByRole('listitem')).toHaveCount(1);
 
       await page.getByRole('button', { name: 'Undo' }).click();
 
-      await expect(section(page, 'New episodes').getByRole('listitem')).toHaveCount(2);
+      await expect(section(page, 'Out now').getByRole('listitem')).toHaveCount(2);
       await expect(page.getByRole('status')).toBeEmpty();
       expect([...api.watched]).toEqual([]);
     });
 
     test("should open a series' page from its row", async ({ page }) => {
-      await section(page, 'New episodes').getByRole('link', { name: 'Breaking Bad' }).click();
+      await section(page, 'Out now').getByRole('link', { name: 'Breaking Bad' }).click();
 
       await expect(page).toHaveURL(`/title/${DETAIL.id}`);
       await expect(page.getByRole('heading', { level: 1, name: 'Breaking Bad' })).toBeVisible();
@@ -86,7 +86,7 @@ test.describe('Feed', () => {
       await expect(feed.getByRole('listitem')).toHaveCount(4);
       await expect(feed.getByRole('listitem').first()).toContainText('Yesterday');
 
-      await feed.getByRole('link', { name: 'See all new and coming episodes' }).click();
+      await feed.getByRole('link', { name: 'See all that is out and coming' }).click();
 
       await expect(page).toHaveURL('/feed');
       await expect(page.getByRole('heading', { level: 1, name: 'Feed' })).toBeVisible();
@@ -126,7 +126,7 @@ test.describe('Feed', () => {
 
     test('should say it in Spanish', async ({ page }) => {
       await expect(page.getByRole('heading', { level: 1, name: 'Novedades' })).toBeVisible();
-      const aired = section(page, 'Episodios nuevos').getByRole('listitem');
+      const aired = section(page, 'Ya disponible').getByRole('listitem');
       await expect(aired.first()).toContainText('T2 · E4–6');
       await expect(aired.first()).toContainText('Ayer');
       await expect(section(page, 'Próximamente').getByRole('listitem').first()).toContainText(
@@ -143,7 +143,9 @@ test.describe('Feed', () => {
 
     test('should offer to sign in, without asking for the feed', async ({ page, api }) => {
       await expect(
-        page.getByText('Sign in to see new episodes of the series you track.'),
+        page.getByText(
+          'Sign in to see new episodes of the series you track, and films coming out.',
+        ),
       ).toBeVisible();
       await expect(page.getByRole('main').getByRole('button', { name: 'Sign in' })).toBeVisible();
       expect(api.requests.filter((request) => request.startsWith('/v1/me/feed'))).toEqual([]);
