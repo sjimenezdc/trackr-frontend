@@ -24,7 +24,7 @@ test.describe('Feed', () => {
       const aired = section(page, 'New episodes').getByRole('listitem');
       await expect(aired).toHaveCount(2);
       await expect(aired.first()).toContainText('Breaking Bad');
-      await expect(aired.first()).toContainText('S2 · E6');
+      await expect(aired.first()).toContainText('S2 · E4–6');
       await expect(aired.first()).toContainText('Yesterday');
       await expect(aired.nth(1)).toContainText('Season 12 premiere · S12 · E1–121 · 120 to watch');
       const upcoming = section(page, 'Coming up').getByRole('listitem');
@@ -93,7 +93,7 @@ test.describe('Feed', () => {
     test('should say it in Spanish', async ({ page }) => {
       await expect(page.getByRole('heading', { level: 1, name: 'Novedades' })).toBeVisible();
       const aired = section(page, 'Episodios nuevos').getByRole('listitem');
-      await expect(aired.first()).toContainText('T2 · E6');
+      await expect(aired.first()).toContainText('T2 · E4–6');
       await expect(aired.first()).toContainText('Ayer');
       await expect(section(page, 'Próximamente').getByRole('listitem').first()).toContainText(
         'Mañana',

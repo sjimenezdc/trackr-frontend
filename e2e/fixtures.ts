@@ -295,10 +295,17 @@ const feedItem = (
   ...changes,
 });
 
-/** The feed, from the day the tests run, with names that are hard to fit. Breaking Bad is DETAIL. */
+/**
+ * The feed, from the day the tests run, with names that are hard to fit. Breaking Bad is DETAIL.
+ * An aired item is a season's episodes left to watch (feed.md N-D15): three of Breaking Bad's.
+ */
 export const FEED: FeedList = {
   aired: [
-    feedItem({ ...aTitleOf(0, 'tv'), name: 'Breaking Bad' }, dayFrom(-1)),
+    feedItem({ ...aTitleOf(0, 'tv'), name: 'Breaking Bad' }, dayFrom(-1), {
+      firstEpisode: 4,
+      lastEpisode: 6,
+      episodeCount: 3,
+    }),
     feedItem(
       { ...aTitleOf(3, 'tv'), name: 'A name that goes on and on, '.repeat(4) },
       dayFrom(-3),

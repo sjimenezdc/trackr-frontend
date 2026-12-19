@@ -15,7 +15,10 @@ interface Props {
   today: string;
 }
 
-/** A series and its episodes of one day, or the season that starts that day (feed.md N-D12). */
+/**
+ * One row of the feed (feed.md N-D12): a season's aired episodes left to watch, the episodes of one
+ * season coming up on one day, or a season that starts that day (N-D15, N-D19).
+ */
 export function FeedItemRow({ item, language, today }: Props) {
   const words = useWords();
   const { title } = item;

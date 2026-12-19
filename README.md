@@ -106,13 +106,15 @@ in the same order, as a grid, with "Load more".
 
 ## Feed
 
-Signed in, the Feed (`/feed`) lists new episodes of the series on your list, except those you dropped, under
-"New episodes" (aired in the last 14 days, the most recent first) and "Coming up" (the next 60 days, the
-soonest first). A row is one series, season and day: "S2 · E6", or "S2 · E1–8 · 5 to watch" when some are
-watched, with "Season 3 premiere" or "Series premiere" first; a season with a date but no episodes yet is only
-"Season 4 premiere". Its day is "Today", "Yesterday", "Tomorrow", a weekday within the week, else "15 Jan".
-Episodes you have watched are left out, and so is a row with none left. Specials (season 0) never show. A row
-opens the series' page. Signed out, the Feed asks you to sign in, without asking the API.
+Signed in, the Feed (`/feed`) lists new episodes of the series on your list, except those you dropped.
+"New episodes" has one row per season with aired episodes you haven't watched: "S2 · E4–6", or "S2 · E1–8 ·
+5 to watch" when some in between are watched, on the day of its latest episode. It stays while the season
+airs and for 14 days after its last episode, and goes once you have watched them; the most recent first.
+"Coming up" has one row per season and day in the next 60 days, the soonest first. "Season 3 premiere" or
+"Series premiere" comes first on a row with a recent E1; a season with a date but no episodes yet is only
+"Season 4 premiere". The day is "Today", "Yesterday", "Tomorrow", a weekday within the week, else "15 Jan".
+Specials (season 0) never show. A row opens the series' page. Signed out, the Feed asks you to sign in,
+without asking the API.
 
 Home shows the first four rows, the new ones first, with "See all" opening the Feed; signed out, Home has no
 Feed section. The days are UTC, as the API's are. To see a feed on a fresh database, track "Lighthouse Hours"
