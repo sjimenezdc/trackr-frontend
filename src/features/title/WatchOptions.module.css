@@ -116,15 +116,33 @@
   cursor: pointer;
 }
 
+/* The bar, and the list "+N" opens. Open, they are one box: the bar's round top, the list under a line. */
+.box {
+  display: flex;
+  flex-direction: column;
+}
+
+.open {
+  border: 1px solid var(--glass-border);
+  border-radius: calc(3.625rem / 2) calc(3.625rem / 2) var(--radius-md) var(--radius-md);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}
+
+/* The box draws it; a clear border keeps the bar the same size. */
+.open > .bar {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
 /* What "+N" opens, in place under the bar. */
 .list {
   display: flex;
   flex-direction: column;
-  padding: var(--space-1) var(--space-1) var(--space-2);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  background: var(--glass-strong);
-  box-shadow: var(--shadow);
+  margin-inline: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
+  border-top: 1px solid var(--glass-border);
 }
 
 .list[hidden] {
@@ -163,6 +181,13 @@
   margin-top: var(--space-1);
   border-top: 1px solid var(--glass-border);
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+/* Alone in the list, the line above the list is enough. */
+.list > .row:first-child {
+  margin-top: 0;
+  border-top: 0;
+  border-radius: var(--radius-sm);
 }
 
 .rowName {

@@ -167,8 +167,9 @@ function Offers({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
+  // Open, the bar and its list are one box: the list continues the bar under a line.
   return (
-    <>
+    <div className={`${styles.box} ${open && count > 0 ? styles.open : ''}`}>
       <div className={`${styles.bar} ${problem ? styles.failedBar : ''}`}>
         <div className={`${styles.offers} ${updating ? styles.updating : ''}`} inert={updating}>
           {problem ? (
@@ -239,7 +240,7 @@ function Offers({
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
