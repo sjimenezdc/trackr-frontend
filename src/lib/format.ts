@@ -118,3 +118,31 @@ export function formatDate(date: string, words: Words = en): string {
 export function utcDay(time: Date = new Date()): string {
   return time.toISOString().slice(0, 10);
 }
+
+/** The day it is where the browser is: 'YYYY-MM-DD'. */
+export function localDay(time: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}`;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A date near `today` (both 'YYYY-MM-DD'), as the feed says it (feed.md N-D11): "Today",
+ * "Yesterday", "Tomorrow"; the weekday within six days either way ("Thursday", "jueves"); else a
+ * short date ("Jan 15", "15 ene").
+ */
+export function formatDay(date: string, today: string, words: Words = en): string {
+  const days = Math.round(
+    (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS,
+  );
+  if (days === 0) return words.format.today;
+  if (days === -1) return words.format.yesterday;
+  if (days === 1) return words.format.tomorrow;
+  // In UTC, as the dates have no zone: elsewhere they could fall on the day before.
+  const options: Intl.DateTimeFormatOptions =
+    Math.abs(days) <= 6 ? { weekday: 'long' } : { day: 'numeric', month: 'short' };
+  return new Intl.DateTimeFormat(words.language, { ...options, timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+}

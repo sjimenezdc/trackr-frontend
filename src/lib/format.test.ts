@@ -1,12 +1,14 @@
 import {
   formatCount,
   formatDate,
+  formatDay,
   formatNames,
   formatPages,
   formatReading,
   formatRuntime,
   formatScore,
   formatSeries,
+  localDay,
   utcDay,
 } from './format';
 import { es } from './words/es';
@@ -135,8 +137,45 @@ describe('format', () => {
     });
   });
 
+  describe('localDay', () => {
+    describe.each([
+      [new Date(2026, 11, 5, 0, 0), '2026-12-05'],
+      [new Date(2026, 11, 5, 23, 59), '2026-12-05'],
+      [new Date(2027, 0, 9, 12, 0), '2027-01-09'],
+    ])('when it is %s where the browser is', (time, expected) => {
+      it(`should be ${expected}`, () => {
+        expect(localDay(time)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatDay', () => {
+    const TODAY = '2026-12-19';
+
+    describe.each([
+      ['2026-12-19', 'Today'],
+      ['2026-12-18', 'Yesterday'],
+      ['2026-12-20', 'Tomorrow'],
+      ['2026-12-24', 'Thursday'],
+      ['2026-12-25', 'Friday'],
+      ['2026-12-26', 'Dec 26'],
+      ['2026-12-13', 'Sunday'],
+      ['2026-12-12', 'Dec 12'],
+      ['2027-01-15', 'Jan 15'],
+    ])('when the date is %s and today is 2026-12-19', (date, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatDay(date, TODAY)).toBe(expected);
+      });
+    });
+  });
+
   describe('in Spanish', () => {
     describe.each([
+      ['formatDay', () => formatDay('2026-12-19', '2026-12-19', es), 'Hoy'],
+      ['formatDay', () => formatDay('2026-12-18', '2026-12-19', es), 'Ayer'],
+      ['formatDay', () => formatDay('2026-12-20', '2026-12-19', es), 'Mañana'],
+      ['formatDay', () => formatDay('2026-12-24', '2026-12-19', es), 'jueves'],
+      ['formatDay', () => formatDay('2027-01-15', '2026-12-19', es), '15 ene'],
       ['formatRuntime', () => formatRuntime(1, es), '1 min'],
       ['formatRuntime', () => formatRuntime(60, es), '1 h'],
       ['formatRuntime', () => formatRuntime(166, es), '2 h 46 min'],

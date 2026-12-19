@@ -33,6 +33,10 @@ export const en = {
       const series = `${/^the\s/i.test(name) ? '' : 'the '}${name}${/\bseries$/i.test(name) ? '' : ' series'}`;
       return position === null ? `Part of ${series}` : `Book ${position} of ${series}`;
     },
+    // Days near today (lib/format.ts formatDay).
+    today: 'Today',
+    yesterday: 'Yesterday',
+    tomorrow: 'Tomorrow',
   },
   /** How each media type is called on screen. Kept in the order in which they are shown. */
   mediaTypes: {
@@ -243,7 +247,6 @@ export const en = {
     notFound: 'Page not found',
     notFoundLead: 'There is nothing at this address.',
     goHome: 'Go to Home',
-    feedEmpty: 'Nothing here yet. What your friends read and watch will show up here.',
     discoverEmpty: 'Nothing here yet. Trending titles and people to follow will show up here.',
   },
   errors: {
@@ -268,6 +271,21 @@ export const en = {
   },
   feed: {
     title: 'Feed',
+    aired: 'New episodes',
+    upcoming: 'Coming up',
+    signedOut: 'Sign in to see new episodes of the series you track.',
+    nothing: 'Nothing new. New episodes of the series on your list show up here.',
+    tooMany: 'Too many requests.',
+    failed: 'The feed couldn’t be loaded.',
+    /** `episodes`: "4", or a range, "1–8". */
+    episodes: (season: string, episodes: string) => `S${season} · E${episodes}`,
+    seasonPremiere: (season: string) => `Season ${season} premiere`,
+    seriesPremiere: 'Series premiere',
+    /** When some episodes in the range are already watched. */
+    toWatch: {
+      one: (count: string) => `${count} to watch`,
+      other: (count: string) => `${count} to watch`,
+    },
     preview: 'Preview',
     note: 'An example of what your friends’ activity will look like.',
     example: 'Example activity',

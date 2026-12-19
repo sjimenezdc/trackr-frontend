@@ -58,13 +58,23 @@ describe('App', () => {
       });
     });
 
-    describe.each(['/feed', '/discover'])('when the tab %s is empty', (path) => {
+    describe('when the tab /discover is empty', () => {
       beforeEach(() => {
-        open(path);
+        open('/discover');
       });
 
       it('should say so', () => {
         expect(screen.getByText(/Nothing here yet/)).toBeVisible();
+      });
+    });
+
+    describe('when Feed is open and nobody is signed in', () => {
+      beforeEach(() => {
+        open('/feed');
+      });
+
+      it('should offer to sign in', () => {
+        expect(screen.getByText(/Sign in to see new episodes/)).toBeVisible();
       });
     });
 

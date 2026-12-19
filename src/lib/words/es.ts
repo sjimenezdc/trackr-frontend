@@ -26,6 +26,9 @@ export const es: Words = {
     pageOfAbout: (page, count) => `Página ${page} de unas ${count}`,
     series: (name, position) =>
       `${position === null ? 'Parte' : `Libro ${position}`} de la saga ${name.replace(/\s+series$/i, '')}`,
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    tomorrow: 'Mañana',
   },
   mediaTypes: {
     movie: { one: 'Película', many: 'Películas' },
@@ -222,7 +225,6 @@ export const es: Words = {
     notFound: 'Página no encontrada',
     notFoundLead: 'No hay nada en esta dirección.',
     goHome: 'Ir a Inicio',
-    feedEmpty: 'Aún no hay nada aquí. Lo que lean y vean tus amigos aparecerá aquí.',
     discoverEmpty:
       'Aún no hay nada aquí. Los títulos en tendencia y las personas a las que seguir aparecerán aquí.',
   },
@@ -247,6 +249,19 @@ export const es: Words = {
   },
   feed: {
     title: 'Novedades',
+    aired: 'Episodios nuevos',
+    upcoming: 'Próximamente',
+    signedOut: 'Inicia sesión para ver los episodios nuevos de las series que sigues.',
+    nothing: 'Nada nuevo. Los episodios nuevos de las series de tu lista aparecerán aquí.',
+    tooMany: 'Demasiadas solicitudes.',
+    failed: 'No se pudieron cargar las novedades.',
+    episodes: (season, episodes) => `T${season} · E${episodes}`,
+    seasonPremiere: (season) => `Estreno de la temporada ${season}`,
+    seriesPremiere: 'Estreno de la serie',
+    toWatch: {
+      one: (count) => `${count} por ver`,
+      other: (count) => `${count} por ver`,
+    },
     preview: 'Vista previa',
     note: 'Un ejemplo de cómo se verá la actividad de tus amigos.',
     example: 'Actividad de ejemplo',

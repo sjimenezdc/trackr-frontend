@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { test as base, type BrowserContext, type Page, type Request } from '@playwright/test';
 import type {
   ContinueItem,
+  FeedItem,
+  FeedList,
   LibraryItem,
   RatingInput,
   SearchItem,
@@ -269,6 +271,61 @@ export const CONTINUE: ContinueItem[] = [
   },
 ];
 
+/** The day `offset` days from today where the tests run, as the website counts days. */
+export function dayFrom(offset: number): string {
+  const day = new Date();
+  day.setDate(day.getDate() + offset);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
+const feedItem = (
+  title: Title,
+  airDate: string,
+  changes: Partial<Omit<FeedItem, 'title' | 'airDate'>> = {},
+): FeedItem => ({
+  title,
+  airDate,
+  season: 2,
+  firstEpisode: 6,
+  lastEpisode: 6,
+  episodeCount: 1,
+  seasonPremiere: false,
+  seriesPremiere: false,
+  ...changes,
+});
+
+/** The feed, from the day the tests run, with names that are hard to fit. Breaking Bad is DETAIL. */
+export const FEED: FeedList = {
+  aired: [
+    feedItem({ ...aTitleOf(0, 'tv'), name: 'Breaking Bad' }, dayFrom(-1)),
+    feedItem(
+      { ...aTitleOf(3, 'tv'), name: 'A name that goes on and on, '.repeat(4) },
+      dayFrom(-3),
+      {
+        season: 12,
+        firstEpisode: 1,
+        lastEpisode: 121,
+        episodeCount: 120,
+        seasonPremiere: true,
+      },
+    ),
+  ],
+  upcoming: [
+    feedItem({ ...aTitleOf(0, 'tv'), name: 'Breaking Bad' }, dayFrom(1), {
+      firstEpisode: 7,
+      lastEpisode: 7,
+    }),
+    feedItem({ ...aTitleOf(8, 'tv'), name: 'Severance' }, dayFrom(27), {
+      season: 3,
+      firstEpisode: null,
+      lastEpisode: null,
+      episodeCount: 0,
+      seasonPremiere: true,
+    }),
+  ],
+};
+
 const STATUSES = ['in_progress', 'planned', 'completed', 'paused', 'dropped', 'repeating'] as const;
 
 /** The user's list: every title of the search, each with a status. */
@@ -326,6 +383,8 @@ export interface Api {
   searches(): string[];
   /** What GET /v1/me/continue answers. */
   continue: ContinueItem[];
+  /** What GET /v1/me/feed answers. */
+  feed: FeedList;
   /** The list that GET /v1/me/entries answers from, in pages. */
   entries: LibraryItem[];
   /** Watched episodes of DETAIL, as '1x2'. */
@@ -374,6 +433,7 @@ async function fakeApi(page: Page): Promise<Api> {
     titleDelay: 0,
     requests: [],
     continue: CONTINUE,
+    feed: FEED,
     entries: ENTRIES,
     watched: new Set(),
     book: BOOK,
@@ -603,6 +663,8 @@ async function fakeApi(page: Page): Promise<Api> {
       await route.fulfill({ json: { country, services: api.providers[country] ?? [] } });
     } else if (pathname === '/v1/me/continue') {
       await route.fulfill({ headers: inLanguage, json: { items: api.continue } });
+    } else if (pathname === '/v1/me/feed') {
+      await route.fulfill({ headers: inLanguage, json: api.feed });
     } else if (pathname === '/v1/search') {
       // As the API: each with who made it, known here for books only.
       // Asked in Spanish, its own titles are named in Spanish: Title 0 is Título 0.
@@ -891,6 +953,13 @@ export const SCREENS: {
   { name: 'Title not found', path: `/title/${DETAIL.id}`, api: { failWith: 404 } },
   { name: 'Title with an error', path: `/title/${DETAIL.id}`, api: { failWith: 500 } },
   { name: 'Feed', path: '/feed' },
+  { name: 'Feed, signed in', path: '/feed', signedIn: true },
+  {
+    name: 'Feed, signed in, nothing new',
+    path: '/feed',
+    signedIn: true,
+    api: { feed: { aired: [], upcoming: [] } },
+  },
   { name: 'Library, signed in', path: '/library', signedIn: true },
   { name: 'Library, signed in, empty', path: '/library', signedIn: true, api: { entries: [] } },
   {
