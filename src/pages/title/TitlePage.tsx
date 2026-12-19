@@ -4,6 +4,7 @@ import { getTitle } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { Adaptations } from '../../features/title/Adaptations';
+import { BOOK_SERIES_ID, BookSeries, hasSeriesToShow } from '../../features/title/BookSeries';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
@@ -17,6 +18,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { asTitle, previewFrom } from './preview';
 import { useAdaptations } from './useAdaptations';
+import { useBookSeries } from './useBookSeries';
 import styles from './TitlePage.module.css';
 import { useInLanguage } from './useInLanguage';
 import { useYourReading } from './useYourReading';
@@ -54,6 +56,10 @@ export function TitlePage() {
     titleId,
     title.status === 'success' && keptId === null ? title.data.mediaType : null,
   );
+  const bookSeries = useBookSeries(
+    titleId,
+    title.status === 'success' && keptId === null ? title.data.mediaType : null,
+  );
   useEffect(() => {
     if (keptId === null || title.status !== 'success') return;
     // A title merged into another answers as the kept one: its address is the kept one's, in
@@ -83,7 +89,13 @@ export function TitlePage() {
         {title.status === 'loading' && !shown && <Loading />}
         {/* One layout while loading and after, so that the heading stays the same element. */}
         {shown && (
-          <TitleLayout title={shown} language={language}>
+          <TitleLayout
+            title={shown}
+            language={language}
+            seriesHref={
+              bookSeries && hasSeriesToShow(bookSeries.series) ? `#${BOOK_SERIES_ID}` : null
+            }
+          >
             {title.status === 'success' ? (
               <>
                 {/* Marking episodes or saving a page can change the status: it loads again. */}
@@ -102,6 +114,13 @@ export function TitlePage() {
                   language={title.data.synopsisLanguage ?? language}
                   source={title.data.synopsisSource}
                 />
+                {bookSeries && (
+                  <BookSeries
+                    series={bookSeries.series}
+                    titleId={title.data.id}
+                    language={bookSeries.language}
+                  />
+                )}
                 {adaptations && (
                   <Adaptations
                     adaptations={adaptations.adaptations}

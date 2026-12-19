@@ -8,6 +8,7 @@ import type {
   LibraryItem,
   RatingInput,
   SearchItem,
+  SeriesBooks,
   Title,
   TitleDetail,
   WatchOptions,
@@ -260,6 +261,58 @@ export const ADAPTATIONS: Record<string, Adaptations> = {
   [ADAPTATION.id]: { basedOn: [listed(BOOK)], adaptations: [] },
 };
 
+/** BOOK as the first of a series, and the second, whose page opens from it (book-series.md BS5). */
+export const SERIES_FIRST: Extract<TitleDetail, { mediaType: 'book' }> = {
+  ...BOOK,
+  name: 'Dune',
+  originalName: 'Dune',
+  year: 1965,
+  pageCount: 605,
+  series: { name: 'Dune', position: '1' },
+  credits: { creators: [{ name: 'Frank Herbert' }], cast: [] },
+};
+export const SERIES_SECOND: Extract<TitleDetail, { mediaType: 'book' }> = {
+  ...SERIES_FIRST,
+  id: '00000000-0000-4000-8000-000000000096',
+  name: 'Dune Messiah',
+  originalName: 'Dune Messiah',
+  year: 1969,
+  pageCount: 256,
+  series: { name: 'Dune', position: '2' },
+};
+const inSeries = (title: Title, position: string) => ({ position, title });
+const seriesBook = (index: number, name: string): Title => ({
+  ...aTitleOf(index, 'book'),
+  id: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`,
+  name,
+});
+/** The Dune series as GET /v1/titles/{id}/series answers it: one long name, one at 2.5. */
+const DUNE_BOOKS = [
+  inSeries(listed(SERIES_FIRST), '1'),
+  inSeries(listed(SERIES_SECOND), '2'),
+  inSeries(seriesBook(1, 'A tale told between the second and the third, at some length'), '2.5'),
+  inSeries(seriesBook(2, 'Children of Dune'), '3'),
+  inSeries(seriesBook(3, 'God Emperor of Dune'), '4'),
+  inSeries(seriesBook(4, 'Heretics of Dune'), '5'),
+  inSeries(seriesBook(5, 'Chapterhouse: Dune'), '6'),
+];
+export const SERIES: Record<string, SeriesBooks> = {
+  [SERIES_FIRST.id]: { name: 'Dune', total: DUNE_BOOKS.length, books: DUNE_BOOKS },
+  [SERIES_SECOND.id]: { name: 'Dune', total: DUNE_BOOKS.length, books: DUNE_BOOKS },
+};
+/** BOOK as book 35 of 84: the 30 around it, 21 to 50. */
+export const LONG_SERIES: Record<string, SeriesBooks> = {
+  [BOOK.id]: {
+    name: 'Geronimo Stilton',
+    total: 84,
+    books: Array.from({ length: 30 }, (_, index) =>
+      index + 21 === 35
+        ? inSeries(listed(BOOK), '35')
+        : inSeries(seriesBook(index + 21, `Geronimo Stilton ${index + 21}`), String(index + 21)),
+    ),
+  },
+};
+
 /** The book as Continue lists it, with a page of the reader's edition. */
 export const READING: ContinueItem = {
   kind: 'pages',
@@ -451,6 +504,8 @@ export interface Api {
   book: TitleDetail;
   /** What GET /v1/titles/{id}/adaptations answers from, by title. */
   adaptations: Record<string, Adaptations>;
+  /** What GET /v1/titles/{id}/series answers from, by title: no series by default. */
+  series: Record<string, SeriesBooks>;
   /** What GET /v1/titles/{id}/watch answers from, by title and country. */
   watch: Record<string, Record<string, CountryOffers>>;
   /** What GET /v1/watch-providers answers from, by country. */
@@ -499,6 +554,7 @@ async function fakeApi(page: Page): Promise<Api> {
     book: BOOK,
     watch: WATCH,
     adaptations: ADAPTATIONS,
+    series: {},
     providers: PROVIDERS,
     myServices: [],
     reading: { currentPage: null, pageTotal: null },
@@ -753,6 +809,13 @@ async function fakeApi(page: Page): Promise<Api> {
         headers: inLanguage,
         json: { basedOn: basedOn.map(named), adaptations } satisfies Adaptations,
       });
+    } else if (pathname.endsWith('/series')) {
+      // As the API: no series where nothing is known.
+      const titleId = pathname.split('/')[3] ?? '';
+      await route.fulfill({
+        headers: inLanguage,
+        json: api.series[titleId] ?? ({ name: null, total: 0, books: [] } satisfies SeriesBooks),
+      });
     } else if (pathname.endsWith('/watch')) {
       // As the API: empty lists and no link where nothing is known.
       const titleId = pathname.split('/')[3] ?? '';
@@ -782,6 +845,7 @@ async function fakeApi(page: Page): Promise<Api> {
         [`/v1/titles/${MERGED_ID}`]: api.book,
         [`/v1/titles/${FILM.id}`]: FILM,
         [`/v1/titles/${ADAPTATION.id}`]: ADAPTATION,
+        [`/v1/titles/${SERIES_SECOND.id}`]: SERIES_SECOND,
       };
       await route.fulfill({ headers: inLanguage, json: detail[pathname] ?? DETAIL });
     }
@@ -1013,16 +1077,14 @@ export const SCREENS: {
   {
     name: 'Book in a series',
     path: `/title/${BOOK.id}`,
+    api: { book: SERIES_FIRST, series: SERIES },
+  },
+  {
+    name: 'Book in a long series',
+    path: `/title/${BOOK.id}`,
     api: {
-      book: {
-        ...BOOK,
-        name: 'Dune',
-        originalName: 'Dune',
-        year: 1965,
-        pageCount: 605,
-        series: { name: 'Dune', position: '1' },
-        credits: { creators: [{ name: 'Frank Herbert' }], cast: [] },
-      },
+      book: { ...BOOK, series: { name: 'Geronimo Stilton', position: '35' } },
+      series: LONG_SERIES,
     },
   },
   {

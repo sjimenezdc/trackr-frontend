@@ -211,6 +211,26 @@ describe('TitleHeader', () => {
       });
     });
 
+    describe('when its series is shown on the page', () => {
+      beforeEach(() => {
+        render(
+          <TitleHeader
+            title={
+              { ...shogun, mediaType: 'book', series: { name: 'Dune', position: '2' } } as Shown
+            }
+            seriesHref="#book-series"
+          />,
+        );
+      });
+
+      it('should link the series line to it', () => {
+        expect(screen.getByRole('link', { name: 'Book 2 of the Dune series' })).toHaveAttribute(
+          'href',
+          '#book-series',
+        );
+      });
+    });
+
     describe.each([
       ['a book without a series', 'book', null],
       ['a movie, whatever it is given', 'movie', { name: 'Dune', position: '1' }],

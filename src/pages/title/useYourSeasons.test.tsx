@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { getTitle, listAdaptations } from '../../api/catalog';
+import { getBookSeries, getTitle, listAdaptations } from '../../api/catalog';
 import { getWatchOptions } from '../../api/watch';
 import type { SeriesProgress, TitleDetail } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
@@ -104,6 +104,7 @@ describe('useYourSeasons', () => {
     session = createSessionStore();
     vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
     vi.mocked(listAdaptations).mockReturnValue(new Promise(() => {}));
+    vi.mocked(getBookSeries).mockReturnValue(new Promise(() => {}));
     answers = {
       'GET /v1/me/progress/bb': [json(progress([1, 1]))],
       'GET /v1/me/entries/bb': [json({ entry: entry('planned') })],

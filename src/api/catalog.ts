@@ -1,6 +1,6 @@
 import { getJsonInLanguage, type InLanguage } from './client';
 import type { operations } from './generated/openapi';
-import type { Adaptations, MediaType, TitleDetail } from './types';
+import type { Adaptations, MediaType, SeriesBooks, TitleDetail } from './types';
 
 type SearchResults = operations['searchCatalog']['responses']['200']['content']['application/json'];
 
@@ -38,6 +38,18 @@ export function listAdaptations(
 ): Promise<InLanguage<Adaptations>> {
   return getJsonInLanguage<Adaptations>(
     `/v1/titles/${encodeURIComponent(id)}/adaptations`,
+    {},
+    { signal },
+  );
+}
+
+/**
+ * A book's series, its books in order (at most 30, around this one), and the language their names
+ * are in. No name and no books for a book in no series, or anything else.
+ */
+export function getBookSeries(id: string, signal?: AbortSignal): Promise<InLanguage<SeriesBooks>> {
+  return getJsonInLanguage<SeriesBooks>(
+    `/v1/titles/${encodeURIComponent(id)}/series`,
     {},
     { signal },
   );

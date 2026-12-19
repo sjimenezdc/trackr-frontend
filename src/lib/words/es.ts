@@ -72,6 +72,10 @@ export const es: Words = {
     seasons: 'Temporadas',
     basedOn: 'Basado en',
     adaptations: 'Adaptaciones',
+    seriesHeading: (name) => `La saga ${name.replace(/\s+series$/i, '')}`,
+    bookInSeries: (position) => `Libro ${position}`,
+    thisBook: 'Este libro',
+    seriesRange: (first, last, total) => `${first}–${last} de ${total}`,
     season: (season) => `Temporada ${season}`,
     specials: 'Especiales',
     episodes: {

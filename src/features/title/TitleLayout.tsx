@@ -14,16 +14,18 @@ interface Props {
   children: ReactNode;
   /** What the name is in (`Content-Language`), for screen readers; null if unknown. */
   language?: string | null;
+  /** Where the header's series line links to, once the series is shown below; else none. */
+  seriesHref?: string | null;
 }
 
-export function TitleLayout({ title, children, language = null }: Props) {
+export function TitleLayout({ title, children, language = null, seriesHref = null }: Props) {
   return (
     <article className={styles.layout} data-wide={isWide(title.mediaType) || undefined}>
       <div className={styles.poster}>
         <Poster id={title.id} name={title.name} coverUrl={title.coverUrl} />
       </div>
       <div className={styles.header}>
-        <TitleHeader title={title} language={language} />
+        <TitleHeader title={title} language={language} seriesHref={seriesHref} />
       </div>
       <div className={styles.body}>{children}</div>
     </article>

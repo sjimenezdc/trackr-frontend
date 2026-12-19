@@ -1,0 +1,18 @@
+/* Beside the heading, as a "See all" link would be: which part of a long series is shown. */
+.range {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The book you are on: its cover ringed, its line in the accent colour. Not a link. */
+.here > :first-child {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.here > :last-child {
+  color: var(--accent);
+  font-weight: 700;
+}

@@ -23,13 +23,18 @@ type Shown = DistributiveOmit<
   | 'seasons'
 >;
 
-/** `language`: what the name is in (`Content-Language`), for screen readers; null if unknown. */
+/**
+ * `language`: what the name is in (`Content-Language`), for screen readers; null if unknown.
+ * `seriesHref`: where the series line links to, once the series is shown on the page.
+ */
 export function TitleHeader({
   title,
   language = null,
+  seriesHref = null,
 }: {
   title: Shown;
   language?: string | null;
+  seriesHref?: string | null;
 }) {
   const words = useWords();
   const { mediaType, name, originalName, score, genres, credits } = title;
@@ -57,7 +62,15 @@ export function TitleHeader({
           {originalName}
         </p>
       )}
-      {series && <p className={styles.series}>{formatSeries(series, words)}</p>}
+      {series && (
+        <p className={styles.series}>
+          {seriesHref ? (
+            <a href={seriesHref}>{formatSeries(series, words)}</a>
+          ) : (
+            formatSeries(series, words)
+          )}
+        </p>
+      )}
       {(facts.length > 0 || score) && (
         <p className={styles.facts}>
           {facts.join(' · ')}

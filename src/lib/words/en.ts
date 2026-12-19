@@ -87,6 +87,14 @@ export const en = {
     basedOn: 'Based on',
     /** The films and series based on a book. */
     adaptations: 'Adaptations',
+    /** A book's series (book-series.md BS-D9): as `format.series`, not "The The Expanse series". */
+    seriesHeading: (name: string) =>
+      `${/^the\s/i.test(name) ? '' : 'The '}${name}${/\bseries$/i.test(name) ? '' : ' series'}`,
+    bookInSeries: (position: string) => `Book ${position}`,
+    /** Read after the book you are on, which isn't a link. */
+    thisBook: 'This book',
+    /** Which of a long series' books are shown: numbers come already formatted. */
+    seriesRange: (first: string, last: string, total: string) => `${first}–${last} of ${total}`,
     season: (season: string) => `Season ${season}`,
     specials: 'Specials',
     episodes: {

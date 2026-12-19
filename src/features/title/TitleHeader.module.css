@@ -31,6 +31,17 @@
   overflow-wrap: anywhere;
 }
 
+/* To the series' books below. Tall enough to tap, without moving the lines around it. */
+.series a {
+  display: inline-block;
+  min-height: var(--target);
+  margin-block: calc((1lh - var(--target)) / 2);
+  padding-block: calc((var(--target) - 1lh) / 2);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .facts {
   margin-top: var(--space-1);
   color: var(--text-2);

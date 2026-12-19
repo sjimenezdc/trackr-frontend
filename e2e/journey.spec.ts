@@ -8,6 +8,9 @@ import {
   FILM,
   MERGED_ID,
   NETFLIX_PAGE,
+  SERIES,
+  SERIES_FIRST,
+  SERIES_SECOND,
   test,
 } from './fixtures';
 
@@ -208,6 +211,54 @@ test.describe('Journey', () => {
 
       await expect(page).toHaveURL(`/title/${BOOK.id}`);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(BOOK.name);
+    });
+  });
+
+  test.describe('when the next book is opened from its series', () => {
+    test.beforeEach(async ({ page, api }) => {
+      api.book = SERIES_FIRST;
+      api.series = SERIES;
+      await page.goto(`/title/${SERIES_FIRST.id}`);
+      await page
+        .getByRole('region', { name: 'The Dune series' })
+        .getByRole('link', { name: 'Dune Messiah Book 2' })
+        .click();
+    });
+
+    test('should show it, marked in the same series', async ({ page }) => {
+      await expect(page).toHaveURL(`/title/${SERIES_SECOND.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(SERIES_SECOND.name);
+      const series = page.getByRole('region', { name: 'The Dune series' });
+      await expect(series.locator('[aria-current="page"]')).toContainText('Dune Messiah');
+      await expect(series.getByRole('link', { name: 'Dune Book 1' })).toBeVisible();
+    });
+
+    test('should go back to the first with Back', async ({ page }) => {
+      await expect(page).toHaveURL(`/title/${SERIES_SECOND.id}`);
+      await page.getByRole('button', { name: 'Back' }).click();
+
+      await expect(page).toHaveURL(`/title/${SERIES_FIRST.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(SERIES_FIRST.name);
+    });
+  });
+
+  test.describe("when a book's series line is followed", () => {
+    test.beforeEach(async ({ page, api }) => {
+      api.book = SERIES_FIRST;
+      api.series = SERIES;
+      await page.goto(`/title/${SERIES_FIRST.id}`);
+      await page.getByRole('link', { name: 'Book 1 of the Dune series' }).click();
+    });
+
+    test('should bring its books into view', async ({ page }) => {
+      await expect(page).toHaveURL(`/title/${SERIES_FIRST.id}#book-series`);
+      await expect(page.getByRole('heading', { name: 'The Dune series' })).toBeInViewport();
+    });
+
+    test('should leave the page with one Back, as it does without it', async ({ page }) => {
+      await page.getByRole('button', { name: 'Back' }).click();
+
+      await expect(page).toHaveURL('/');
     });
   });
 

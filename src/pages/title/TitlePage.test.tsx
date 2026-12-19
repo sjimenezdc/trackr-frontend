@@ -1,11 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { getTitle, listAdaptations } from '../../api/catalog';
+import { getBookSeries, getTitle, listAdaptations } from '../../api/catalog';
 import { getMyServices } from '../../api/services';
 import { getWatchOptions } from '../../api/watch';
 import { ApiError, type InLanguage } from '../../api/client';
-import type { Title, TitleDetail } from '../../api/types';
+import type { SeriesBooks, Title, TitleDetail } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { WordsContext } from '../../lib/words/context';
@@ -83,6 +83,9 @@ describe('TitlePage', () => {
     vi.mocked(getTitle).mockReset();
     vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
     vi.mocked(listAdaptations)
+      .mockReset()
+      .mockReturnValue(new Promise(() => {}));
+    vi.mocked(getBookSeries)
       .mockReset()
       .mockReturnValue(new Promise(() => {}));
     vi.mocked(getTitle).mockResolvedValue(inEnglish(breakingBad));
@@ -839,6 +842,141 @@ describe('TitlePage', () => {
 
       it('should not ask', () => {
         expect(listAdaptations).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('book series', () => {
+    const book = (id: string, name: string, position: string) =>
+      ({
+        id,
+        mediaType: 'book',
+        name,
+        originalName: null,
+        year: null,
+        status: null,
+        coverUrl: null,
+        genres: [],
+        score: null,
+        completeness: 'stub',
+        synopsis: null,
+        externalIds: {},
+        pageCount: null,
+        series: { name: 'Dune', position },
+      }) as Title;
+    const messiah = {
+      ...book('messiah', 'Dune Messiah', '2'),
+      synopsis: 'Twelve years on.',
+      synopsisLanguage: null,
+      synopsisSource: null,
+      externalIds: {},
+      completeness: 'full',
+    } as TitleDetail;
+    const DUNE: SeriesBooks = {
+      name: 'Dune',
+      total: 3,
+      books: [
+        { position: '1', title: book('dune', 'Dune', '1') },
+        { position: '2', title: book('messiah', 'Dune Messiah', '2') },
+        { position: '3', title: book('children', 'Children of Dune', '3') },
+      ],
+    };
+    const asked = () => vi.mocked(getBookSeries).mock.calls.map(([id]) => id);
+    const seriesLine = () => screen.getByText('Book 2 of the Dune series');
+
+    beforeEach(() => {
+      vi.mocked(getTitle).mockResolvedValue(inEnglish(messiah));
+    });
+
+    describe('when a book is in a series', () => {
+      beforeEach(async () => {
+        vi.mocked(getBookSeries).mockResolvedValue({ data: DUNE, language: 'en-US' });
+        vi.mocked(listAdaptations).mockResolvedValue({
+          data: {
+            basedOn: [],
+            adaptations: [{ ...book('d2', 'Dune: Part Two', '1'), mediaType: 'movie' } as Title],
+          },
+          language: 'en-US',
+        });
+        await open('/title/messiah');
+      });
+
+      it('should show it after the synopsis, before the adaptations', () => {
+        const synopsis = screen.getByRole('region', { name: 'Synopsis' });
+        const series = screen.getByRole('region', { name: 'The Dune series' });
+        const adaptations = screen.getByRole('region', { name: 'Adaptations' });
+
+        expect([
+          synopsis.compareDocumentPosition(series) & Node.DOCUMENT_POSITION_FOLLOWING,
+          series.compareDocumentPosition(adaptations) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ]).toEqual([Node.DOCUMENT_POSITION_FOLLOWING, Node.DOCUMENT_POSITION_FOLLOWING]);
+        expect(asked()).toEqual(['messiah']);
+      });
+
+      it("should make the header's series line a link to it", () => {
+        expect(seriesLine().closest('a')).toHaveAttribute('href', '#book-series');
+      });
+    });
+
+    describe('when the next book is opened from it', () => {
+      beforeEach(async () => {
+        vi.mocked(getBookSeries).mockResolvedValue({ data: DUNE, language: 'en-US' });
+        await open('/title/messiah');
+        vi.mocked(getTitle).mockReturnValue(new Promise(() => {}));
+        await user.click(screen.getByRole('link', { name: 'Children of Dune Book 3' }));
+      });
+
+      it('should go to its page, showing its name while it loads', () => {
+        expect([router.state.location.pathname, heading().textContent]).toEqual([
+          '/title/children',
+          'Children of Dune',
+        ]);
+      });
+    });
+
+    describe.each([
+      ['loading', () => new Promise<never>(() => {})],
+      ['failed', () => Promise.reject(new ApiError(500, null))],
+      [
+        'only this book',
+        () =>
+          Promise.resolve({
+            data: { ...DUNE, total: 1, books: [DUNE.books[1]!] },
+            language: 'en-US',
+          }),
+      ],
+    ])('when the series has %s', (_, answer) => {
+      beforeEach(async () => {
+        vi.mocked(getBookSeries).mockImplementation(answer);
+        await open('/title/messiah');
+      });
+
+      it('should show nothing for it, no error, and the series line as text', () => {
+        expect(screen.queryByRole('region', { name: 'The Dune series' })).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(seriesLine().closest('a')).toBeNull();
+      });
+    });
+
+    describe('when it was merged into another', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(inEnglish({ ...messiah, id: 'kept' }));
+        await open('/title/messiah');
+      });
+
+      it('should ask for the kept one', () => {
+        expect(asked()).toEqual(['kept']);
+      });
+    });
+
+    describe('when it is not a book', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(inEnglish(breakingBad));
+        await open('/title/bb');
+      });
+
+      it('should not ask', () => {
+        expect(getBookSeries).not.toHaveBeenCalled();
       });
     });
   });
