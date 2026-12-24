@@ -465,6 +465,40 @@
   .ep.done .ep-check { background: var(--accent-grad); border-color: transparent; color:#fff; }
   .ep.next .ep-thumb { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+  /* Seasons as tabs: one season at a time, Up next, short list */
+  .seasons h3 { margin-bottom: 10px; }
+  .season-tabs {
+    display:flex; gap:6px; padding:5px; margin: 0 -4px 12px; border-radius:999px; overflow-x:auto;
+    background: var(--chip); border:1px solid var(--glass-border); scrollbar-width:none;
+  }
+  .season-tab {
+    display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 13px; flex:none;
+    border:none; border-radius:999px; background:none; color: var(--text); cursor:pointer;
+    font: inherit; font-size:12.5px; font-weight:800;
+  }
+  .season-tab small { font-size:11px; color: var(--text-3); font-weight:800; }
+  .season-tab[aria-selected="true"] { background: var(--accent-grad); color:#fff; box-shadow: 0 6px 18px rgba(99,102,241,.35); }
+  .season-tab[aria-selected="true"] small { color: rgba(255,255,255,.85); }
+  .season-head { display:flex; flex-direction:column; gap:6px; margin-bottom: 10px; }
+  .season-name { font-size:15px; font-weight:800; }
+  .season-line { display:flex; align-items:center; gap:8px; font-size:12px; color: var(--text-3); }
+  .season-link { margin-left:auto; border:none; background:none; color: var(--accent); font: inherit; font-size:12px; font-weight:800; cursor:pointer; padding: 6px 0; }
+  .season-bar { height:5px; border-radius:999px; background: var(--track); overflow:hidden; }
+  .season-bar i { display:block; height:100%; border-radius:999px; background: var(--accent-grad); }
+  .season-count { font-size:12px; font-weight:800; }
+  .up-next {
+    display:flex; align-items:center; gap:10px; margin: 4px 0 6px; padding: 11px 10px 11px 12px; border-radius:16px;
+    background: var(--chip); border:1px solid var(--glass-border);
+  }
+  .up-next .k { display:block; font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color: var(--accent); margin-bottom: 3px; }
+  .up-next .btn { margin-top:0; flex:none; padding: 9px 14px; font-size:12px; }
+  .seasons .ep { padding: 8px 0; }
+  .seasons .ep-check { border-color: var(--text-3); }
+  .ep-num { width:22px; flex:none; text-align:center; font-size:12px; font-weight:800; color: var(--text-3); }
+  .ep-title.wrap { white-space:normal; overflow-wrap:anywhere; }
+  .show-all { display:block; width:100%; margin-top:4px; padding: 12px 0 2px; border:none; border-top:1px solid var(--track); background:none; color: var(--accent); font: inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
+  .season-empty { font-size:13px; color: var(--text-2); line-height:1.5; }
+
   .clickable { cursor:pointer; }
 
   /* Where to watch / get */
@@ -827,7 +861,8 @@
       <li>Where to watch: one bar under the tracking bar — “Watch on …” (yours first), +N opens the rest in place (“Also yours” · “Also on” · rent or buy), country as a code chip</li>
       <li>Profile sheet → “My services” decides which service gets the main button</li>
       <li>Tracking: one action bar under the title — status pill ▾ (with “Remove from library”), progress, and the next action (✓ E9, + page, Start, Resume)</li>
-      <li>Interactive: action bars + episode checkboxes</li>
+      <li>Seasons: one season at a time, picked from a pill row (counts, ✓ when done); the season card has its progress, “Mark all”, Up next with ✓ Watched, the next episodes and “Show all”</li>
+      <li>Interactive: action bars + season tabs and episode checks</li>
       <li>Same light/dark system throughout</li>
     </ul>
   </aside>
@@ -1207,34 +1242,7 @@
 
       <div class="watch" id="sevWatch" role="region" aria-label="Where to watch"><div class="watch-bar"><a class="btn" href="https://tv.apple.com" target="_blank" rel="noopener"><span class="logo sm lg-apple">tv</span><span class="name">Watch on Apple TV+</span> ↗</a><button class="watch-more" type="button" aria-expanded="false" aria-controls="sevWatchList" onclick="watchToggle(this)">+1<span class="vh"> more ways to watch</span></button><label class="watch-cc"><span aria-hidden="true">US</span><select aria-label="Country"><option value="US" selected>United States</option><option value="ES">Spain</option><option value="GB">United Kingdom</option></select></label></div><div class="watch-list" id="sevWatchList" hidden><div class="watch-group yours">Also yours</div><a class="watch-row" href="https://www.primevideo.com" target="_blank" rel="noopener"><span class="logo lg-prime">p</span><span class="name">Prime Video</span>↗</a></div><p class="watch-credit">Availability from <b>JustWatch</b></p></div>
 
-      <div class="panel-card">
-        <h3>Episodes</h3>
-        <div class="ep done" onclick="toggleEp(this)">
-          <div class="ep-thumb p-sev"><span>E6</span></div>
-          <div class="ep-body"><div class="ep-title">Hide and Seek</div><div class="ep-meta">47m</div></div>
-          <button class="ep-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
-        </div>
-        <div class="ep done" onclick="toggleEp(this)">
-          <div class="ep-thumb p-sev"><span>E7</span></div>
-          <div class="ep-body"><div class="ep-title">Defiant Jazz</div><div class="ep-meta">51m</div></div>
-          <button class="ep-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
-        </div>
-        <div class="ep done" onclick="toggleEp(this)">
-          <div class="ep-thumb p-sev"><span>E8</span></div>
-          <div class="ep-body"><div class="ep-title">What’s for Dinner?</div><div class="ep-meta">49m</div></div>
-          <button class="ep-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
-        </div>
-        <div class="ep next" onclick="toggleEp(this)">
-          <div class="ep-thumb p-sev"><span>E9</span></div>
-          <div class="ep-body"><div class="ep-title">The We We Are</div><div class="ep-meta">55m · Next up</div></div>
-          <button class="ep-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
-        </div>
-        <div class="ep" onclick="toggleEp(this)">
-          <div class="ep-thumb p-sev"><span>E10</span></div>
-          <div class="ep-body"><div class="ep-title">The We We Are (Part 2)</div><div class="ep-meta">60m</div></div>
-          <button class="ep-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
-        </div>
-      </div>
+      <div class="panel-card seasons" id="sevSeasons" role="region" aria-label="Seasons"></div>
     </section>
 
     <!-- ================= SERIES DETAIL 2 — fallback state (Shogun) ================= -->
@@ -1681,24 +1689,75 @@
   // Series detail: episode check toggles
   // Season 2 has 10 episodes; E1–E5 (already watched) are off the visible list.
   let epsWatched = 8;
-  function toggleEp(row) {
-    const nowDone = !row.classList.contains('done');
-    row.classList.toggle('done', nowDone);
-    row.classList.remove('next');
-    epsWatched = Math.max(0, Math.min(10, epsWatched + (nowDone ? 1 : -1)));
+  // Seasons as tabs (season-tabs.md): Severance's season 2 follows the tracking bar's count.
+  const SEV_S2 = ['Good News About Hell', 'Half Loop', 'In Perpetuity', 'The You You Are', 'The Grim Barbarity of Optics and Design',
+    'Hide and Seek', 'Defiant Jazz', 'What’s for Dinner?', 'The We We Are', 'The We We Are (Part 2)'];
+  const SEV_RT = [57, 53, 48, 50, 46, 47, 51, 49, 55, 60];
+  let sevSeason = 2;
+  const sevAll = {};
+  function sevWatched(season) { return season === 1 ? 9 : season === 2 ? epsWatched : 0; }
+  function sevRow(season, n, name, rt, done) {
+    const label = `Watched: Season ${season}, episode ${n}`;
+    return `<div class="ep${done ? ' done' : ''}"><span class="ep-num">${n}</span>`
+      + `<div class="ep-body"><div class="ep-title wrap">${name}</div><div class="ep-meta">${rt}m</div></div>`
+      + `<button class="ep-check" aria-label="${label}" aria-pressed="${done}" onclick="sevToggle(${season},${n})">`
+      + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>`;
+  }
+  function renderSeasons() {
+    const el = document.getElementById('sevSeasons');
+    if (!el) return;
+    const tabs = [[1, 9], [2, 10], [3, 0]].map(([n, a]) => {
+      const w = sevWatched(n);
+      const extra = a === 0 ? '' : w === a ? '<small>✓</small>' : `<small>${w}/${a}</small>`;
+      const sel = n === sevSeason;
+      return `<button class="season-tab" role="tab" aria-selected="${sel}" tabindex="${sel ? 0 : -1}" aria-label="Season ${n}${a ? `, ${w} of ${a} watched` : ''}" onclick="sevPick(${n})">S${n}${extra}</button>`;
+    }).join('');
+    let body;
+    if (sevSeason === 3) {
+      body = '<div class="season-head"><div class="season-name">Season 3</div><div class="season-line">Announced</div></div>'
+        + '<p class="season-empty">Episodes appear here once they’re announced.</p>';
+    } else {
+      const s1 = sevSeason === 1;
+      const a = s1 ? 9 : 10, w = sevWatched(sevSeason);
+      const names = s1 ? Array.from({ length: 9 }, (_, i) => `Episode ${i + 1}`) : SEV_S2;
+      const rts = s1 ? Array(9).fill(52) : SEV_RT;
+      const link = w === a ? `<button class="season-link" onclick="sevMarkAll(false)">Unmark all</button>`
+        : `<button class="season-link" onclick="sevMarkAll(true)">Mark all ${a}</button>`;
+      const head = `<div class="season-head"><div class="season-name">Season ${sevSeason}</div>`
+        + `<div class="season-line">${a} episodes · ${s1 ? 2022 : 2025}${link}</div>`
+        + `<div class="season-bar"><i style="width:${Math.round(100 * w / a)}%"></i></div><div class="season-count">${w} of ${a} watched</div></div>`;
+      const next = w < a ? w + 1 : null;
+      const up = next ? `<div class="up-next"><div class="ep-body"><span class="k">Up next</span><div class="ep-title wrap">E${next} · ${names[next - 1]}</div><div class="ep-meta">${rts[next - 1]}m</div></div>`
+        + `<button class="btn" onclick="sevToggle(${sevSeason},${next})">✓ Watched</button></div>` : '';
+      const all = sevAll[sevSeason] || a <= 4;
+      const from = all ? 1 : next ? next + 1 : 1;
+      const to = all ? a : Math.min(a, from + 2);
+      let rows = '';
+      for (let n = from; n <= to; n++) rows += sevRow(sevSeason, n, names[n - 1], rts[n - 1], n <= w);
+      const more = all ? '' : `<button class="show-all" aria-expanded="false" onclick="sevShowAll()">Show all ${a} episodes</button>`;
+      body = head + up + rows + more;
+    }
+    el.innerHTML = `<h3>Seasons</h3><div class="season-tabs" role="tablist" aria-label="Seasons">${tabs}</div><div role="tabpanel" aria-label="Season ${sevSeason}">${body}</div>`;
+  }
+  function sevPick(n) { sevSeason = n; renderSeasons(); }
+  function sevShowAll() { sevAll[sevSeason] = true; renderSeasons(); }
+  function sevSetWatched(w) {
+    epsWatched = Math.max(0, Math.min(10, w));
     const bar = document.getElementById('sevTrack');
     bar.dataset.w = epsWatched;
     renderTrack(bar);
   }
-  // E6–E10 are the visible rows: ticked up to what the bar says, the next one outlined.
-  function syncSevEpisodes() {
-    document.querySelectorAll('#view-series .ep').forEach((row, i) => {
-      const n = i + 6;
-      row.classList.toggle('done', n <= epsWatched);
-      row.classList.toggle('next', n === epsWatched + 1);
-    });
+  // Watched in order, as the bar counts: ticking E5 means E1–E5, unticking it E1–E4.
+  function sevToggle(season, n) {
+    if (season !== 2) return;
+    sevSetWatched(n <= epsWatched ? n - 1 : n);
   }
+  function sevMarkAll(on) {
+    if (sevSeason === 2) sevSetWatched(on ? 10 : 0);
+  }
+  function syncSevEpisodes() { renderSeasons(); }
   document.querySelectorAll('.track').forEach(renderTrack);
+  renderSeasons();
 
   // Profile sheet: opens from the avatar, closes via X, scrim or Escape
   const sheet = document.getElementById('profileSheet');
