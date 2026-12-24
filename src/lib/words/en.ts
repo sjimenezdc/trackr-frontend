@@ -143,6 +143,8 @@ export const en = {
     noPageYet: 'No page yet',
     pageShort: (page: string) => `p. ${page}`,
     markEpisode: (season: string, episode: string) => `Mark S${season} E${episode} watched`,
+    /** On the ✓ button, as Continue says it: "S4 · E1". */
+    nextEpisode: (season: string, episode: string) => `S${season} · E${episode}`,
     start: 'Start',
     resume: 'Resume',
     removed: 'Removed from your library',

@@ -341,7 +341,8 @@ function Next({ status, mediaType, saving, progress, onChange }: NextProps) {
           if (!busy) progress.onWatched(season, episode);
         }}
       >
-        {progress.saving ? <span className={styles.spinner} aria-hidden="true" /> : '✓'} E{episode}
+        {progress.saving ? <span className={styles.spinner} aria-hidden="true" /> : '✓'}{' '}
+        {entry.nextEpisode(String(season), String(episode))}
       </button>
     );
   }

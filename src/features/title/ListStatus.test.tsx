@@ -439,6 +439,22 @@ describe('ListStatus', () => {
         });
       });
 
+      describe('when the next episode is the first of a later season', () => {
+        beforeEach(() => {
+          ready({
+            mediaType: 'tv',
+            status: 'in_progress',
+            progress: episodes({ next: { season: 4, episode: 1 } }),
+          });
+        });
+
+        it('should show its season on the button, not only the episode', () => {
+          expect(screen.getByRole('button', { name: 'Mark S4 E1 watched' })).toHaveTextContent(
+            '✓ S4 · E1',
+          );
+        });
+      });
+
       describe('when the next episode is marked', () => {
         beforeEach(async () => {
           ready({ mediaType: 'tv', status: 'in_progress', progress: episodes() });
@@ -708,7 +724,9 @@ describe('ListStatus', () => {
           'Quitar de la biblioteca',
         ]);
         expect(screen.getByText('3 de 10 episodios vistos')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Marcar T1 E4 como visto' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Marcar T1 E4 como visto' })).toHaveTextContent(
+          '✓ T1 · E4',
+        );
       });
     });
 

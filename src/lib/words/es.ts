@@ -119,6 +119,7 @@ export const es: Words = {
     noPageYet: 'Aún sin página',
     pageShort: (page) => `pág. ${page}`,
     markEpisode: (season, episode) => `Marcar T${season} E${episode} como visto`,
+    nextEpisode: (season, episode) => `T${season} · E${episode}`,
     start: 'Empezar',
     resume: 'Reanudar',
     removed: 'Quitado de tu biblioteca',
