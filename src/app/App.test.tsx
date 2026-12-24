@@ -58,16 +58,6 @@ describe('App', () => {
       });
     });
 
-    describe('when the tab /discover is empty', () => {
-      beforeEach(() => {
-        open('/discover');
-      });
-
-      it('should say so', () => {
-        expect(screen.getByText(/Nothing here yet/)).toBeVisible();
-      });
-    });
-
     describe('when Feed is open and nobody is signed in', () => {
       beforeEach(() => {
         open('/feed');

@@ -440,6 +440,22 @@ export const FEED: FeedList = {
 const STATUSES = ['in_progress', 'planned', 'completed', 'paused', 'dropped', 'repeating'] as const;
 
 /** The user's list: every title of the search, each with a status. */
+/**
+ * What Discover answers (discover.md D6): covers to pick from, with names that are hard to fit
+ * (Title 18 and 19). The API leaves out coverless titles; a cover that fails still shows a placeholder.
+ */
+export const DISCOVER = {
+  trending: [
+    ...TITLES.filter(({ mediaType }) => mediaType === 'movie' || mediaType === 'tv'),
+    ...TITLES.slice(18),
+  ],
+  books: TITLES.filter(({ mediaType }) => mediaType === 'book'),
+  services: TITLES.filter(({ mediaType }) => mediaType === 'movie' || mediaType === 'tv').slice(
+    0,
+    5,
+  ),
+};
+
 export const ENTRIES: LibraryItem[] = TITLES.map((title, index) => ({
   entry: {
     titleId: title.id,
@@ -496,6 +512,8 @@ export interface Api {
   continue: ContinueItem[];
   /** What GET /v1/me/feed answers. */
   feed: FeedList;
+  /** What GET /v1/discover and GET /v1/me/discover answer from. */
+  discover: typeof DISCOVER;
   /** The list that GET /v1/me/entries answers from, in pages. */
   entries: LibraryItem[];
   /** Watched episodes of DETAIL, as '1x2'. */
@@ -549,6 +567,7 @@ async function fakeApi(page: Page): Promise<Api> {
     requests: [],
     continue: CONTINUE,
     feed: FEED,
+    discover: DISCOVER,
     entries: ENTRIES,
     watched: new Set(),
     book: BOOK,
@@ -790,6 +809,23 @@ async function fakeApi(page: Page): Promise<Api> {
             upcoming: api.feed.upcoming.map((item) => ({ ...item, watchOn: null })),
           };
       await route.fulfill({ headers: inLanguage, json: feed });
+    } else if (pathname === '/v1/discover') {
+      const { trending, books } = api.discover;
+      await route.fulfill({ headers: inLanguage, json: { trending, books, unavailable: [] } });
+    } else if (pathname === '/v1/me/discover') {
+      // As the API: what's on the services only when some are chosen.
+      const { trending, books, services } = api.discover;
+      const country = new URL(request.url()).searchParams.get('country') ?? '';
+      const hasServices = api.myServices.length > 0;
+      await route.fulfill({
+        headers: inLanguage,
+        json: {
+          trending,
+          books,
+          services: { titles: hasServices ? services : [], hasServices, country },
+          unavailable: [],
+        },
+      });
     } else if (pathname === '/v1/search') {
       // As the API: each with who made it, known here for books only.
       // Asked in Spanish, its own titles are named in Spanish: Title 0 is Título 0.
@@ -1120,6 +1156,13 @@ export const SCREENS: {
   },
   { name: 'Library', path: '/library' },
   { name: 'Discover', path: '/discover' },
+  { name: 'Discover, signed in', path: '/discover', signedIn: true },
+  {
+    name: 'Discover, signed in, with services',
+    path: '/discover',
+    signedIn: true,
+    api: { myServices: [8] },
+  },
   { name: 'My services', path: '/services' },
   { name: 'My services, signed in', path: '/services', signedIn: true },
   {

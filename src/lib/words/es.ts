@@ -232,8 +232,6 @@ export const es: Words = {
     notFound: 'Página no encontrada',
     notFoundLead: 'No hay nada en esta dirección.',
     goHome: 'Ir a Inicio',
-    discoverEmpty:
-      'Aún no hay nada aquí. Los títulos en tendencia y las personas a las que seguir aparecerán aquí.',
   },
   errors: {
     wait: 'Espera un momento y vuelve a intentarlo.',
@@ -281,6 +279,19 @@ export const es: Words = {
     undoFailed: 'No se pudo deshacer. Inténtalo de nuevo.',
     undo: 'Deshacer',
     watchOn: (service) => `En ${service}`,
+    credit: 'Disponibilidad de',
+    newTab: '(se abre en una pestaña nueva)',
+  },
+  discover: {
+    onServices: (country) => `Reciente en tus servicios en ${country}`,
+    trending: 'Películas y series en tendencia',
+    books: 'Libros en tendencia',
+    noServices: 'Elige tus servicios de streaming para ver lo reciente en ellos.',
+    chooseServices: 'Elegir tus servicios',
+    nothingOnServices: 'No hay nada reciente en tus servicios que no esté ya en tu lista.',
+    unavailable: 'Esta fila no se ha podido cargar ahora.',
+    tooMany: 'Demasiadas solicitudes.',
+    failed: 'No se ha podido cargar Descubrir.',
     credit: 'Disponibilidad de',
     newTab: '(se abre en una pestaña nueva)',
   },

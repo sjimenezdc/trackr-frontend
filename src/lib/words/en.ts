@@ -261,7 +261,6 @@ export const en = {
     notFound: 'Page not found',
     notFoundLead: 'There is nothing at this address.',
     goHome: 'Go to Home',
-    discoverEmpty: 'Nothing here yet. Trending titles and people to follow will show up here.',
   },
   errors: {
     wait: 'Wait a moment and try again.',
@@ -314,6 +313,20 @@ export const en = {
     undo: 'Undo',
     /** The service's logo is the image; this is said for it. */
     watchOn: (service: string) => `On ${service}`,
+    credit: 'Availability from',
+    newTab: '(opens in a new tab)',
+  },
+  discover: {
+    /** `country` is its name, "Spain". */
+    onServices: (country: string) => `Recent on your services in ${country}`,
+    trending: 'Trending films and series',
+    books: 'Trending books',
+    noServices: 'Choose your streaming services to see what’s recent on them.',
+    chooseServices: 'Choose your services',
+    nothingOnServices: 'Nothing recent on your services that isn’t on your list already.',
+    unavailable: 'This row couldn’t be loaded right now.',
+    tooMany: 'Too many requests.',
+    failed: 'Discover couldn’t be loaded.',
     credit: 'Availability from',
     newTab: '(opens in a new tab)',
   },
