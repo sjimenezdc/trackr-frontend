@@ -109,11 +109,15 @@ export function useYourSeasons(
     progress: {
       watched: new Set(data.watched.map(({ season, episode }) => `${season}x${episode}`)),
       today: utcDay(),
+      next: data.next && { season: data.next.season, episode: data.next.episode },
       // Every control waits while anything saves; the error shows where it was asked.
       saving: current.saving,
       error: current.from === 'bar' ? null : current.error,
       onEpisode: (season, episode, watched) =>
         void change({ episodes: [{ season, episode }] }, watched, 'seasons'),
+      // Up next's ✓, as the bar's, but its saving and error show in the seasons.
+      onWatched: (season, episode) =>
+        void change({ episodes: [{ season, episode }] }, true, 'seasons'),
       // A range of one season: never `{}`, which would be the whole series.
       onSeason: (season, watched) =>
         void change({ range: { first: { season }, last: { season } } }, watched, 'seasons'),

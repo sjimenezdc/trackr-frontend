@@ -139,7 +139,6 @@ export function TitlePage() {
                 <Seasons
                   seasons={'seasons' in title.data ? title.data.seasons : []}
                   progress={yours.progress}
-                  next={yours.tracking?.next}
                   signedOut={signedOut}
                   today={utcDay()}
                   language={language}

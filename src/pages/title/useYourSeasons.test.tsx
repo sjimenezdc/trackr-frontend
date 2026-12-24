@@ -193,9 +193,7 @@ describe('useYourSeasons', () => {
         await screen.findAllByRole('checkbox', { hidden: true });
         answers['PUT /v1/me/progress/bb'] = [204];
         answers['GET /v1/me/progress/bb'] = [json(progress([1, 1], [1, 2]))];
-        await user.click(
-          screen.getByRole('button', { name: 'Mark Season 1 as watched', hidden: true }),
-        );
+        await user.click(screen.getByRole('button', { name: 'Mark all 2', hidden: true }));
         await until(() => (check(2) as HTMLInputElement).checked);
       });
 
@@ -300,6 +298,35 @@ describe('useYourSeasons', () => {
       });
     });
 
+    describe("when Up next's Watched is pressed and it fails", () => {
+      beforeEach(async () => {
+        answers['GET /v1/me/progress/bb'] = [
+          json({
+            ...progress([1, 1]),
+            next: { season: 1, episode: 2, name: 'Cat', airDate: null },
+          }),
+        ];
+        answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
+        answers['PUT /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
+        await open();
+        await user.click(await screen.findByRole('button', { name: 'Watched' }));
+        await screen.findByText('Your progress couldn’t be saved. Try again.');
+      });
+
+      it('should have marked that one episode', () => {
+        expect(sent('PUT', '/v1/me/progress/bb')).toEqual([
+          { episodes: [{ season: 1, episode: 2 }] },
+        ]);
+      });
+
+      it('should say why in the seasons, not in the bar', () => {
+        expect(screen.getByRole('region', { name: 'In your library' })).not.toHaveTextContent(
+          'Your progress couldn’t be saved.',
+        );
+        expect(screen.getAllByText('Your progress couldn’t be saved. Try again.')).toHaveLength(1);
+      });
+    });
+
     describe('when a mark is saved but loading the progress again fails', () => {
       beforeEach(async () => {
         await open();
@@ -359,7 +386,7 @@ describe('useYourSeasons', () => {
       });
 
       it('should count only what aired: all of it is watched', () => {
-        expect(screen.getByRole('button', { name: 'Unmark Season 1', hidden: true })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Unmark all', hidden: true })).toBeVisible();
       });
     });
 

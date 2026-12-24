@@ -27,6 +27,43 @@
   cursor: pointer;
 }
 
+/* Watched of aired, or a ✓ when all are (D3). */
+.tally {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.375rem;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* No text for screen readers: the tab's name says it in words. */
+.tally::after {
+  content: attr(data-tally) / '';
+}
+
+.tab[aria-selected='true'] .tally {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.tab .tick {
+  display: inline-block;
+  margin-inline-start: 0.375rem;
+  vertical-align: middle;
+}
+
+.tick {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .tab[aria-selected='true'] {
   background: var(--accent-grad);
   color: #fff;
@@ -52,6 +89,114 @@
 .facts {
   color: var(--text-2);
   font-size: var(--text-sm);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+}
+
+/* A quiet link that does what the big button did (D4). */
+.link {
+  min-height: var(--target);
+  margin-block: -0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.link:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.bar {
+  height: 0.375rem;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--track);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-grad);
+}
+
+.count {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* The next episode, above the list (D5). */
+.upNext {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-strong);
+}
+
+.upNextLabel {
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.upNextRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.watched {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent-grad);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+  cursor: pointer;
+}
+
+.watched:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.more {
+  display: block;
+  width: calc(100% - 2 * var(--space-4));
+  min-height: var(--target);
+  margin: 0 var(--space-4) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .episodes,
@@ -149,27 +294,6 @@
 .check:disabled {
   cursor: progress;
   opacity: 0.6;
-}
-
-.seasonActions {
-  padding: 0 var(--space-4) var(--space-2);
-}
-
-.seasonButton {
-  min-height: var(--target);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  background: var(--glass-strong);
-  color: var(--text);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.seasonButton:disabled {
-  cursor: progress;
-  opacity: 0.7;
 }
 
 .message {

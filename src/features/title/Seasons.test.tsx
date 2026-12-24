@@ -257,13 +257,18 @@ describe('Seasons', () => {
     const specials: Season = { ...first, number: 0, name: null };
     const second: Season = { ...first, number: 2, name: 'Season 2' };
     const third: Season = { ...first, number: 3, name: 'Season 3' };
-    const progressOf = (watched: string[]): SeasonsProgress => ({
+    const progressOf = (
+      watched: string[],
+      next: SeasonsProgress['next'] = null,
+    ): SeasonsProgress => ({
       watched: new Set(watched),
       today: '2026-12-05',
       saving: false,
       error: null,
       onEpisode: vi.fn(),
       onSeason: vi.fn(),
+      next,
+      onWatched: vi.fn(),
     });
     const chosen = () => screen.getByRole('tab', { selected: true });
 
@@ -273,14 +278,13 @@ describe('Seasons', () => {
           <Seasons
             today="2026-12-05"
             seasons={[first, second, third]}
-            progress={progressOf(['1x1', '3x1'])}
-            next={{ season: 2, episode: 1 }}
+            progress={progressOf(['1x1', '3x1'], { season: 2, episode: 1 })}
           />,
         );
       });
 
       it('should be the season of the next episode', () => {
-        expect(chosen()).toHaveAccessibleName('S2, Season 2');
+        expect(chosen()).toHaveAccessibleName(/^S2, Season 2(,|$)/);
       });
     });
 
@@ -296,7 +300,7 @@ describe('Seasons', () => {
       });
 
       it('should be the last of them', () => {
-        expect(chosen()).toHaveAccessibleName('S2, Season 2');
+        expect(chosen()).toHaveAccessibleName(/^S2, Season 2(,|$)/);
       });
     });
 
@@ -312,7 +316,7 @@ describe('Seasons', () => {
       });
 
       it('should be season 1', () => {
-        expect(chosen()).toHaveAccessibleName('S1, Season 1');
+        expect(chosen()).toHaveAccessibleName(/^S1, Season 1(,|$)/);
       });
     });
 
@@ -335,14 +339,13 @@ describe('Seasons', () => {
           <Seasons
             today="2026-12-05"
             seasons={[first, second, third]}
-            progress={progressOf([])}
-            next={{ season: 3, episode: 1 }}
+            progress={progressOf([], { season: 3, episode: 1 })}
           />,
         );
       });
 
       it('should move to the season of the next episode', () => {
-        expect(chosen()).toHaveAccessibleName('S3, Season 3');
+        expect(chosen()).toHaveAccessibleName(/^S3, Season 3(,|$)/);
       });
     });
 
@@ -352,23 +355,21 @@ describe('Seasons', () => {
           <Seasons
             today="2026-12-05"
             seasons={[first, second, third]}
-            progress={progressOf([])}
-            next={{ season: 2, episode: 1 }}
+            progress={progressOf([], { season: 2, episode: 1 })}
           />,
         );
-        await userEvent.click(screen.getByRole('tab', { name: 'S1, Season 1' }));
+        await userEvent.click(screen.getByRole('tab', { name: /^S1,/ }));
         rerender(
           <Seasons
             today="2026-12-05"
             seasons={[first, second, third]}
-            progress={progressOf([])}
-            next={{ season: 3, episode: 1 }}
+            progress={progressOf([], { season: 3, episode: 1 })}
           />,
         );
       });
 
       it('should stay on the picked one', () => {
-        expect(chosen()).toHaveAccessibleName('S1, Season 1');
+        expect(chosen()).toHaveAccessibleName(/^S1, Season 1(,|$)/);
       });
     });
   });
@@ -402,6 +403,8 @@ describe('Seasons', () => {
         error: null,
         onEpisode: vi.fn(),
         onSeason: vi.fn(),
+        next: null,
+        onWatched: vi.fn(),
         ...changes,
       };
       ({ container } = render(
@@ -435,14 +438,15 @@ describe('Seasons', () => {
         ]);
       });
 
-      it('should say under the name how many', () => {
-        expect(head()).toEqual('Season 14 episodes · 2008 · 2 watched');
+      it('should count the aired ones watched, on its tab and under its name', () => {
+        expect(tabs()[0]).toHaveAccessibleName('S1, Season 1, 1 of 2 watched');
+        // Drawn by CSS, as the name says it in words.
+        expect(tabs()[0]!.querySelector('[data-tally]')).toHaveAttribute('data-tally', '1/2');
+        expect(screen.getByText('1 of 2 watched')).toBeVisible();
       });
 
       it('should offer to mark the season', () => {
-        expect(
-          screen.getByRole('button', { name: 'Mark Season 1 as watched', hidden: true }),
-        ).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Mark all 2' })).toBeEnabled();
       });
     });
 
@@ -471,7 +475,12 @@ describe('Seasons', () => {
     describe('when every aired episode is watched, but not the others', () => {
       beforeEach(async () => {
         withProgress({ watched: new Set(['1x1', '1x2']) });
-        await user.click(screen.getByRole('button', { name: 'Unmark Season 1' }));
+        await user.click(screen.getByRole('button', { name: 'Unmark all' }));
+      });
+
+      it('should show a ✓ on its tab', () => {
+        expect(tabs()[0]).toHaveAccessibleName('S1, Season 1, 2 of 2 watched');
+        expect(tabs()[0]!.querySelector('[data-tally]')).toBeNull();
       });
 
       it('should offer to unmark the season, and ask for it', () => {
@@ -482,7 +491,7 @@ describe('Seasons', () => {
     describe('when the season is marked', () => {
       beforeEach(async () => {
         withProgress({ watched: new Set(['1x1']) });
-        await user.click(screen.getByRole('button', { name: 'Mark Season 1 as watched' }));
+        await user.click(screen.getByRole('button', { name: 'Mark all 2' }));
       });
 
       it('should ask for it', () => {
@@ -495,9 +504,10 @@ describe('Seasons', () => {
         withProgress({ today: '2026-11-30' });
       });
 
-      it('should offer nothing to check or mark', () => {
+      it('should offer nothing to check or mark, and count nothing', () => {
         expect(screen.queryByRole('button', { hidden: true })).toBeNull();
         expect(screen.queryByRole('checkbox', { hidden: true })).toBeNull();
+        expect(tabs()[0]).toHaveAccessibleName('S1, Season 1');
       });
     });
 
@@ -531,6 +541,123 @@ describe('Seasons', () => {
 
       it('should say why', () => {
         expect(screen.getByRole('status')).toHaveTextContent('It couldn’t be saved.');
+      });
+    });
+  });
+
+  describe('render Up next and the short list', () => {
+    const long: Season = {
+      ...first,
+      episodeCount: 8,
+      episodes: [1, 2, 3, 4, 5, 6, 7, 8].map((number) => ({
+        number,
+        name: `Episode name ${number}`,
+        runtimeMinutes: 50,
+        airDate: '2026-11-01',
+      })),
+    };
+    const later: Season = { ...long, number: 2, name: 'Season 2' };
+    let progress: SeasonsProgress;
+    let user: ReturnType<typeof userEvent.setup>;
+    const numbers = () => episodes().map((text) => Number(/^\d+/.exec(text!)![0]));
+    const showAll = () => screen.queryByRole('button', { name: 'Show all 8 episodes' });
+
+    const withNext = (next: SeasonsProgress['next'], seasons = [long, later]) => {
+      progress = {
+        watched: new Set(['1x1', '1x2', '1x3']),
+        today: '2026-12-05',
+        saving: false,
+        error: null,
+        onEpisode: vi.fn(),
+        onSeason: vi.fn(),
+        next,
+        onWatched: vi.fn(),
+      };
+      ({ container } = render(
+        <Seasons today="2026-12-05" seasons={seasons} progress={progress} />,
+      ));
+    };
+
+    beforeEach(() => {
+      user = userEvent.setup();
+    });
+
+    describe('when the next episode is in the season shown', () => {
+      beforeEach(() => {
+        withNext({ season: 1, episode: 4 });
+      });
+
+      it('should show it as Up next', () => {
+        expect(screen.getByText('Up next')).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Watched' })).toHaveAccessibleDescription(
+          'E4 · Episode name 4',
+        );
+      });
+
+      it('should list the three after it, then offer to show all', () => {
+        expect(numbers()).toEqual([5, 6, 7]);
+        expect(showAll()).toHaveAttribute('aria-expanded', 'false');
+      });
+    });
+
+    describe("when Up next's Watched is pressed", () => {
+      beforeEach(async () => {
+        withNext({ season: 1, episode: 4 });
+        await user.click(screen.getByRole('button', { name: 'Watched' }));
+      });
+
+      it('should ask to mark that one', () => {
+        expect(progress.onWatched).toHaveBeenCalledWith(1, 4);
+      });
+    });
+
+    describe('when the next episode is in another season', () => {
+      beforeEach(async () => {
+        withNext({ season: 2, episode: 1 });
+        await user.click(screen.getByRole('tab', { name: /^S1,/ }));
+      });
+
+      it('should show no Up next, but the first three', () => {
+        expect(screen.queryByText('Up next')).toBeNull();
+        expect(numbers()).toEqual([1, 2, 3]);
+      });
+    });
+
+    describe('when all is shown, and another tab is chosen and then this one again', () => {
+      beforeEach(async () => {
+        withNext(null);
+        await user.click(showAll()!);
+        await user.click(screen.getByRole('tab', { name: /^S2,/ }));
+        await user.click(screen.getByRole('tab', { name: /^S1,/ }));
+      });
+
+      it('should still show all', () => {
+        expect(numbers()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+        expect(showAll()).toBeNull();
+      });
+    });
+
+    describe('when the other season is chosen after showing all of one', () => {
+      beforeEach(async () => {
+        withNext(null);
+        await user.click(showAll()!);
+        await user.click(screen.getByRole('tab', { name: /^S2,/ }));
+      });
+
+      it('should show the short list there', () => {
+        expect(numbers()).toEqual([1, 2, 3]);
+        expect(showAll()).toBeVisible();
+      });
+    });
+
+    describe('when a season has four episodes', () => {
+      beforeEach(() => {
+        withNext(null, [{ ...long, episodeCount: 4, episodes: long.episodes!.slice(0, 4) }]);
+      });
+
+      it('should show them all', () => {
+        expect(numbers()).toEqual([1, 2, 3, 4]);
+        expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
       });
     });
   });
@@ -620,6 +747,8 @@ describe('Seasons', () => {
                 error: null,
                 onEpisode: vi.fn(),
                 onSeason: vi.fn(),
+                next: null,
+                onWatched: vi.fn(),
               }}
             />
           </WordsContext>,
@@ -627,11 +756,11 @@ describe('Seasons', () => {
       });
 
       it('should say so, and name its buttons, in Spanish', () => {
-        expect(head()).toEqual('Temporada 17 episodios · 2008 · 1 visto');
+        expect(screen.getByText('1 de 1 vistos')).toBeVisible();
         expect(
           screen.getByRole('checkbox', { name: 'Visto: Temporada 1, episodio 1' }),
         ).toBeChecked();
-        expect(screen.getByRole('button', { name: 'Desmarcar Temporada 1' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Desmarcar todos' })).toBeVisible();
       });
     });
 
@@ -649,6 +778,8 @@ describe('Seasons', () => {
                 error: null,
                 onEpisode: vi.fn(),
                 onSeason: vi.fn(),
+                next: null,
+                onWatched: vi.fn(),
               }}
             />
           </WordsContext>,
@@ -656,7 +787,7 @@ describe('Seasons', () => {
       });
 
       it('should offer to mark it, in Spanish', () => {
-        expect(screen.getByRole('button', { name: 'Marcar Temporada 1 como vista' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Marcar como visto' })).toBeVisible();
       });
     });
 
@@ -674,6 +805,8 @@ describe('Seasons', () => {
                 error: null,
                 onEpisode: vi.fn(),
                 onSeason: vi.fn(),
+                next: null,
+                onWatched: vi.fn(),
               }}
             />
           </WordsContext>,

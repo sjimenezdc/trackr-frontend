@@ -111,8 +111,18 @@ export const en = {
       one: (episodes: string) => `${episodes} watched`,
       other: (episodes: string) => `${episodes} watched`,
     },
-    markSeason: (season: string) => `Mark ${season} as watched`,
-    unmarkSeason: (season: string) => `Unmark ${season}`,
+    /** Of the season's aired episodes. */
+    seasonWatched: (watched: string, aired: string) => `${watched} of ${aired} watched`,
+    markAll: {
+      one: () => 'Mark as watched',
+      other: (aired: string) => `Mark all ${aired}`,
+    },
+    unmarkAll: 'Unmark all',
+    upNext: 'Up next',
+    episodeCode: (episode: string, name: string) => `E${episode} · ${name}`,
+    /** Up next's button; the episode is its description. */
+    watchedButton: 'Watched',
+    showAllEpisodes: (episodes: string) => `Show all ${episodes} episodes`,
     episodesNotYet: 'The episodes of this season are not available yet.',
     noEpisodes: 'This season has no episodes yet.',
     episodeWatched: (season: string, episode: string) => `Watched: ${season}, episode ${episode}`,

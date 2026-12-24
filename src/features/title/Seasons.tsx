@@ -13,20 +13,22 @@ export interface SeasonsProgress {
   watched: ReadonlySet<string>;
   /** 'YYYY-MM-DD' in UTC: episodes that air later can't be part of "Mark season". */
   today: string;
+  /** The first aired episode not watched: Up next, and the season shown first. */
+  next: { season: number; episode: number } | null;
   /** A change is being saved: nothing can be changed until it is. */
   saving: boolean;
   /** Why the last change failed. */
   error: string | null;
   onEpisode: (season: number, episode: number, watched: boolean) => void;
   onSeason: (season: number, watched: boolean) => void;
+  /** Marks Up next, as the tracking bar's ✓ does. */
+  onWatched: (season: number, episode: number) => void;
 }
 
 interface Props {
   seasons: readonly Season[];
   /** Without it, there is nothing to check or change. */
   progress?: SeasonsProgress;
-  /** Where the user is: its season is the one shown first. */
-  next?: { season: number; episode: number } | null;
   /** A line then says what signing in adds (D11). Not while the session is still being found out. */
   signedOut?: boolean;
   /** 'YYYY-MM-DD' in UTC: what airs later has no check, but its date (D8). */
@@ -35,23 +37,20 @@ interface Props {
   language?: string | null;
 }
 
+/** A season shows this many after Up next (or from its start), then "Show all" (D6). */
+const SHORT = 3;
+
 /** One season at a time, picked from a row of tabs (season-tabs.md, D1). */
-export function Seasons({
-  seasons,
-  progress,
-  next = null,
-  signedOut = false,
-  today,
-  language = null,
-}: Props) {
+export function Seasons({ seasons, progress, signedOut = false, today, language = null }: Props) {
   const words = useWords();
   const id = useId();
   // Until someone picks one, the first to show follows what is known (D2): it may load later.
   const [picked, setPicked] = useState<number | null>(null);
+  // The seasons shown in full, while the page is open.
+  const [full, setFull] = useState<ReadonlySet<number>>(new Set());
   const tabs = useRef(new Map<number, HTMLButtonElement>());
   const list = useRef<HTMLDivElement>(null);
-  const shown =
-    seasons.find(({ number }) => number === picked) ?? firstShown(seasons, progress, next);
+  const shown = seasons.find(({ number }) => number === picked) ?? firstShown(seasons, progress);
 
   // The chosen tab in sight, when the row scrolls. Only the row moves, never the page.
   useEffect(() => {
@@ -85,7 +84,19 @@ export function Seasons({
   };
   const tabId = (season: Season) => `${id}-tab-${season.number}`;
   const panelId = `${id}-panel`;
-  const name = nameOf(shown, words);
+  const listId = `${id}-episodes`;
+  const counts = progress && countsOf(shown, progress.watched, today);
+
+  // Up next, when the next episode is in this season and known (D5).
+  const upNext =
+    progress?.next?.season === shown.number
+      ? shown.episodes?.find(({ number }) => number === progress.next!.episode)
+      : undefined;
+  // The short list (D6): the few after Up next, or the first few, until shown in full.
+  const episodes = shown.episodes ?? [];
+  const inFull = full.has(shown.number) || episodes.length <= SHORT + 1;
+  const from = upNext ? episodes.indexOf(upNext) + 1 : 0;
+  const listed = inFull ? episodes : episodes.slice(from, from + SHORT);
 
   return (
     <Section title={words.title.seasons}>
@@ -101,9 +112,18 @@ export function Seasons({
             season.number === 0
               ? words.title.specials
               : words.title.seasonTab(String(season.number));
-          const full = nameOf(season, words);
-          // What is shown comes first, so that it can be said aloud to pick it (WCAG 2.5.3).
-          const label = full === short ? full : `${short}, ${full}`;
+          const name = nameOf(season, words);
+          const tally = progress ? countsOf(season, progress.watched, today) : null;
+          const counted = tally !== null && tally.aired > 0;
+          // What is shown comes first, so it can be said aloud to pick it (WCAG 2.5.3); then the
+          // whole name and the count.
+          const label = [
+            short,
+            ...(name === short ? [] : [name]),
+            ...(counted
+              ? [words.title.seasonWatched(String(tally.watched), String(tally.aired))]
+              : []),
+          ].join(', ');
           return (
             <button
               key={season.number}
@@ -123,6 +143,15 @@ export function Seasons({
               onKeyDown={onKeyDown}
             >
               {short}
+              {/* Drawn, not text: the name already says it, and must start with what is seen. */}
+              {counted &&
+                (tally.watched === tally.aired ? (
+                  <svg viewBox="0 0 24 24" className={styles.tick} aria-hidden="true">
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                ) : (
+                  <span className={styles.tally} data-tally={`${tally.watched}/${tally.aired}`} />
+                ))}
             </button>
           );
         })}
@@ -140,16 +169,104 @@ export function Seasons({
             className={styles.name}
             lang={shown.name !== null ? (language ?? undefined) : undefined}
           >
-            {name}
+            {nameOf(shown, words)}
           </h3>
-          <span className={styles.facts}>{factsOf(shown, words, progress)}</span>
+          <div className={styles.line}>
+            <span className={styles.facts}>{factsOf(shown, words)}</span>
+            {progress && counts && counts.aired > 0 && (
+              <button
+                type="button"
+                className={styles.link}
+                disabled={progress.saving}
+                onClick={() => progress.onSeason(shown.number, counts.watched < counts.aired)}
+              >
+                {counts.watched < counts.aired
+                  ? formatPlural(counts.aired, words.title.markAll, words)
+                  : words.title.unmarkAll}
+              </button>
+            )}
+          </div>
+          {counts && counts.aired > 0 && (
+            <>
+              <div className={styles.bar} aria-hidden="true">
+                <i style={{ width: `${(100 * counts.watched) / counts.aired}%` }} />
+              </div>
+              <span className={styles.count}>
+                {words.title.seasonWatched(String(counts.watched), String(counts.aired))}
+              </span>
+            </>
+          )}
         </div>
-        {progress && <SeasonButton season={shown} progress={progress} />}
-        <Episodes season={shown} progress={progress} today={today} language={language} />
+        {progress && upNext && (
+          <div className={styles.upNext}>
+            <span className={styles.upNextLabel}>{words.title.upNext}</span>
+            <div className={styles.upNextRow}>
+              <span className={styles.text}>
+                <span
+                  id={`${id}-next`}
+                  className={styles.episodeName}
+                  lang={upNext.name !== null ? (language ?? undefined) : undefined}
+                >
+                  {words.title.episodeCode(
+                    String(upNext.number),
+                    upNext.name ?? words.title.episode(String(upNext.number)),
+                  )}
+                </span>
+                <span className={styles.facts}>
+                  {episodeFactsOf(upNext, upNext.airDate, words)}
+                </span>
+              </span>
+              <button
+                type="button"
+                className={styles.watched}
+                aria-describedby={`${id}-next`}
+                disabled={progress.saving}
+                onClick={() => progress.onWatched(shown.number, upNext.number)}
+              >
+                <svg viewBox="0 0 24 24" className={styles.tick} aria-hidden="true">
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+                {words.title.watchedButton}
+              </button>
+            </div>
+          </div>
+        )}
+        <Episodes
+          season={shown}
+          listed={listed}
+          id={listId}
+          progress={progress}
+          today={today}
+          language={language}
+        />
+        {!inFull && (
+          <button
+            type="button"
+            className={styles.more}
+            aria-expanded={false}
+            aria-controls={listId}
+            onClick={() => setFull(new Set([...full, shown.number]))}
+          >
+            {words.title.showAllEpisodes(String(episodes.length))}
+          </button>
+        )}
       </div>
       {signedOut && <p className={styles.signIn}>{words.title.signInToTrack}</p>}
     </Section>
   );
+}
+
+/** How many of a season's episodes have aired, and how many of those are watched (D3). */
+function countsOf(
+  { number, episodes }: Season,
+  watched: ReadonlySet<string>,
+  today: string,
+): { watched: number; aired: number } {
+  const aired = (episodes ?? []).filter(({ airDate }) => hasAired(airDate, today));
+  return {
+    aired: aired.length,
+    watched: aired.filter((episode) => watched.has(`${number}x${episode.number}`)).length,
+  };
 }
 
 /**
@@ -159,8 +276,8 @@ export function Seasons({
 function firstShown(
   seasons: readonly Season[],
   progress: SeasonsProgress | undefined,
-  next: { season: number } | null,
 ): Season | undefined {
+  const next = progress?.next;
   const ofNext = next && seasons.find(({ number }) => number === next.season);
   if (ofNext) return ofNext;
   const watched = progress
@@ -171,35 +288,18 @@ function firstShown(
   return watched.at(-1) ?? seasons.find(({ number }) => number > 0) ?? seasons[0];
 }
 
-function SeasonButton({ season, progress }: { season: Season; progress: SeasonsProgress }) {
-  const words = useWords();
-  const aired = (season.episodes ?? []).filter(({ airDate }) => hasAired(airDate, progress.today));
-  if (aired.length === 0) return null;
-  const allWatched = aired.every(({ number }) =>
-    progress.watched.has(`${season.number}x${number}`),
-  );
-  const name = nameOf(season, words);
-  return (
-    <div className={styles.seasonActions}>
-      <button
-        type="button"
-        className={styles.seasonButton}
-        disabled={progress.saving}
-        onClick={() => progress.onSeason(season.number, !allWatched)}
-      >
-        {allWatched ? words.title.unmarkSeason(name) : words.title.markSeason(name)}
-      </button>
-    </div>
-  );
-}
-
 function Episodes({
   season,
+  listed,
+  id,
   progress,
   today,
   language,
 }: {
   season: Season;
+  /** Those to list: all, or the short list. */
+  listed: readonly Episode[];
+  id: string;
   progress?: SeasonsProgress;
   today: string;
   language: string | null;
@@ -213,8 +313,8 @@ function Episodes({
     return <p className={styles.note}>{words.title.noEpisodes}</p>;
   }
   return (
-    <ol className={styles.episodes}>
-      {episodes.map((episode) => {
+    <ol id={id} className={styles.episodes}>
+      {listed.map((episode) => {
         const key = `${season.number}x${episode.number}`;
         // Only what has aired can be watched (D8): the rest says when it comes out.
         const aired = hasAired(episode.airDate, today);
@@ -281,19 +381,9 @@ function nameOf({ name, number }: Season, { title }: Words): string {
   return name ?? (number === 0 ? title.specials : title.season(String(number)));
 }
 
-function factsOf(
-  { number, episodeCount, airDate, episodes }: Season,
-  words: Words,
-  progress?: SeasonsProgress,
-): string {
+function factsOf({ episodeCount, airDate }: Season, words: Words): string {
   const facts = [formatPlural(episodeCount, words.title.episodes, words)];
   if (airDate !== null) facts.push(airDate.slice(0, 4));
-  if (progress && episodes) {
-    const watched = episodes.filter((episode) =>
-      progress.watched.has(`${number}x${episode.number}`),
-    );
-    if (watched.length > 0) facts.push(formatPlural(watched.length, words.title.watched, words));
-  }
   return facts.join(' · ');
 }
 

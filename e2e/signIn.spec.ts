@@ -621,8 +621,27 @@ test.describe('Episodes', () => {
       ).toBeChecked();
     });
 
-    test('should say it in the summary', async ({ page }) => {
-      await expect(page.getByText('2 episodes · 2008 · 1 watched')).toBeVisible();
+    test('should count it under the season and on its tab', async ({ page }) => {
+      await expect(page.getByText('1 of 1 watched')).toBeVisible();
+      await expect(page.getByRole('tab', { name: 'S1, Season 1, 1 of 1 watched' })).toBeVisible();
+    });
+  });
+
+  test.describe("when a signed-in user marks the next episode with Up next's Watched", () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
+      await page.getByRole('button', { name: 'Watched', exact: true }).click();
+      await expect(page.getByText('1 of 1 episodes watched')).toBeAttached();
+    });
+
+    test('should check it in Seasons, and Up next goes', async ({ page }) => {
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).toBeChecked();
+      await expect(page.getByText('Up next')).toHaveCount(0);
     });
   });
 
