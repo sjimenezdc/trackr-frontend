@@ -13,6 +13,7 @@ describe('YourEntry', () => {
   /** What the API answers to each method, in turn. */
   let answers: Record<string, (Response | Promise<Response>)[]>;
   let onPageChanged: ReturnType<typeof vi.fn<() => void>>;
+  let onCompleted: ReturnType<typeof vi.fn<() => void>>;
 
   const saved: LibraryEntry = {
     titleId: 'bb',
@@ -52,7 +53,12 @@ describe('YourEntry', () => {
     if (signedIn) session.signIn(person());
     render(
       <SessionContext value={{ store: session, signInOffered: true }}>
-        <YourEntry titleId="bb" mediaType={mediaType} onPageChanged={onPageChanged} />
+        <YourEntry
+          titleId="bb"
+          mediaType={mediaType}
+          onPageChanged={onPageChanged}
+          onCompleted={onCompleted}
+        />
       </SessionContext>,
     );
   };
@@ -62,6 +68,7 @@ describe('YourEntry', () => {
     user = userEvent.setup();
     session = createSessionStore();
     onPageChanged = vi.fn<() => void>();
+    onCompleted = vi.fn<() => void>();
     answers = { GET: [json({ entry: saved })] };
     fetch = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
       const next = answers[init?.method ?? 'GET']?.shift();
@@ -195,6 +202,31 @@ describe('YourEntry', () => {
         expect(select()).toHaveDisplayValue('Completed');
         expect(calls('GET')).toHaveLength(1);
       });
+
+      it('should say it became completed, as its episodes were marked with it', () => {
+        expect(onCompleted).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('when completing it is refused, as it is still airing (complete-series.md C1)', () => {
+      beforeEach(async () => {
+        answers.PUT = [json({ title: 'Conflict', status: 409, detail: 'Still airing' }, 409)];
+        show();
+        await screen.findByRole('combobox');
+        await user.selectOptions(select(), 'Completed');
+        await screen.findByText(/still airing/);
+      });
+
+      it('should say why, and keep the status it had', () => {
+        expect(barStatus()).toHaveTextContent(
+          'It’s still airing: you can complete it once it has ended.',
+        );
+        expect(select()).toHaveDisplayValue('Paused');
+      });
+
+      it('should not say it became completed', () => {
+        expect(onCompleted).not.toHaveBeenCalled();
+      });
     });
 
     describe('when a title that is not on the list is added', () => {
@@ -219,6 +251,10 @@ describe('YourEntry', () => {
         expect(select()).toHaveDisplayValue('Planned');
         expect(select()).toHaveFocus();
       });
+
+      it('should not say it became completed', () => {
+        expect(onCompleted).not.toHaveBeenCalled();
+      });
     });
 
     describe('when adding a title fails', () => {
@@ -236,6 +272,25 @@ describe('YourEntry', () => {
 
       it('should keep the focus on the button', () => {
         expect(screen.getByRole('button', { name: 'Start watching' })).toHaveFocus();
+      });
+    });
+
+    describe('when a completed series is removed, then put back', () => {
+      beforeEach(async () => {
+        answers.GET = [json({ entry: finished })];
+        answers.DELETE = [new Response(null, { status: 204 })];
+        answers.PUT = [json(finished)];
+        show();
+        await user.selectOptions(
+          await screen.findByRole('combobox', { name: 'Status' }),
+          'Remove from library',
+        );
+        await user.click(await screen.findByRole('button', { name: 'Undo' }));
+        await screen.findByRole('region', { name: 'In your library' });
+      });
+
+      it('should say it became completed, as the API marked its episodes again', () => {
+        expect(onCompleted).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -288,6 +343,10 @@ describe('YourEntry', () => {
         it('should show it, with the focus on its status', () => {
           expect(select()).toHaveDisplayValue('Paused');
           expect(select()).toHaveFocus();
+        });
+
+        it('should not say it became completed', () => {
+          expect(onCompleted).not.toHaveBeenCalled();
         });
       });
 

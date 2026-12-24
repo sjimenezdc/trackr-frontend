@@ -152,6 +152,12 @@ export const en = {
     undo: 'Undo',
     notInLibrary: 'Not in your library yet',
     alreadyFinished: 'Already finished? Mark as finished',
+    /** A series still airing, in place of "Already finished?" (complete-series.md CS8). */
+    completeOnceEnded: 'You can complete it once it has ended.',
+    /** The status menu's Completed, disabled while a series is still airing. */
+    completedOnceEnded: 'Completed (once it has ended)',
+    /** The API refused to complete it: it is still airing (an old page). */
+    stillAiring: 'It’s still airing: you can complete it once it has ended.',
     tooMany: 'Too many requests.',
     loadFailed: 'Where it is on your list couldn’t be loaded.',
     changeFailed: 'Your list couldn’t be changed. Try again.',

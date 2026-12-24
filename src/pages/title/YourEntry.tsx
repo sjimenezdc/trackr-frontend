@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { deleteEntry, getEntry, setEntry } from '../../api/entries';
+import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { saveReading } from '../../api/progress';
 import { clearRating, setRating } from '../../api/ratings';
@@ -15,6 +16,10 @@ interface Props {
   titleId: string;
   /** Decides the words of the buttons that add it. */
   mediaType: MediaType;
+  /** False for a series still airing: it can't be completed yet (complete-series.md CS8). */
+  canComplete?: boolean;
+  /** After it became completed here: the API marked every episode of a series with it. */
+  onCompleted?: () => void;
   /** Loads it again when it goes up: marking episodes can change the status. */
   version?: number;
   /** After it is removed or put back: that removes or restores a book's page too. */
@@ -27,6 +32,8 @@ interface Props {
 export function YourEntry({
   titleId,
   mediaType,
+  canComplete = true,
+  onCompleted = () => {},
   version = 0,
   onPageChanged = () => {},
   progress,
@@ -39,6 +46,8 @@ export function YourEntry({
       key={`${titleId} ${session.user.id}`}
       titleId={titleId}
       mediaType={mediaType}
+      canComplete={canComplete}
+      onCompleted={onCompleted}
       version={version}
       onPageChanged={onPageChanged}
       progress={progress}
@@ -66,6 +75,8 @@ interface Rated {
 function Entry({
   titleId,
   mediaType,
+  canComplete,
+  onCompleted,
   version,
   onPageChanged,
   progress,
@@ -155,20 +166,26 @@ function Entry({
           notes: entry?.notes ?? null,
         });
         setSaved({ entry: next, saving: false, error: null, version });
+        // The menu can't choose the status it shows: it wasn't completed before.
+        if (next.status === 'completed') onCompleted();
       }
     } catch (error) {
       setSaved({
         entry,
         version,
         saving: false,
-        error: errorMessage(
-          error,
-          {
-            tooMany: entry_.tooMany,
-            other: entry_.changeFailed,
-          },
-          words,
-        ),
+        // Only a series still airing is refused this way (complete-series.md C1).
+        error:
+          error instanceof ApiError && error.status === 409
+            ? entry_.stillAiring
+            : errorMessage(
+                error,
+                {
+                  tooMany: entry_.tooMany,
+                  other: entry_.changeFailed,
+                },
+                words,
+              ),
         removed: saved.removed,
       });
     }
@@ -223,6 +240,8 @@ function Entry({
         }
       }
       setSaved({ entry: next, saving: false, error: null, version });
+      // Put back completed, the API marked what was unmarked since.
+      if (next.status === 'completed') onCompleted();
     } catch (error) {
       // The page put the book back on the list, as it does: what it is now is loaded again.
       const now = await getEntry(titleId).catch(() => null);
@@ -255,6 +274,7 @@ function Entry({
         state="ready"
         status={entry?.status ?? null}
         mediaType={mediaType}
+        canComplete={canComplete}
         saving={saved.saving}
         error={saved.error}
         onChange={(status) => void change(status)}

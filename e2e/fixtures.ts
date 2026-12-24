@@ -65,6 +65,7 @@ export const DETAIL: Extract<TitleDetail, { mediaType: 'tv' }> = {
   ...aTitleOf(0, 'tv'),
   mediaType: 'tv',
   name: 'Breaking Bad',
+  status: 'finished',
   originalName: 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerk',
   synopsis: 'A chemistry teacher turns to crime. '.repeat(20),
   synopsisLanguage: 'en-US',
@@ -501,6 +502,8 @@ const PAGE = 8;
 export interface Api {
   /** Answers every request with this status, until it is null. */
   failWith: number | null;
+  /** DETAIL's status: one still airing can't be completed (complete-series.md). */
+  seriesStatus: TitleDetail['status'];
   titles: Title[];
   /** How long a title takes to arrive, in ms. */
   titleDelay: number;
@@ -562,6 +565,7 @@ function progressOf(api: Api) {
 async function fakeApi(page: Page): Promise<Api> {
   const api: Api = {
     failWith: null,
+    seriesStatus: 'finished',
     titles: TITLES,
     titleDelay: 0,
     requests: [],
@@ -734,8 +738,23 @@ async function fakeApi(page: Page): Promise<Api> {
       const titleId = pathname.split('/').pop();
       const method = route.request().method();
       const found = api.entries.find(({ title }) => title.id === titleId);
+      // As below: a title not on the list is Breaking Bad, unless it is the film.
+      const { mediaType } = found?.title ?? (titleId === FILM.id ? FILM : DETAIL);
+      const isSeries = mediaType === 'tv' || mediaType === 'anime';
+      const completing = isSeries && found?.entry.status !== 'completed';
       if (method === 'PUT') {
         const input = route.request().postDataJSON() as Pick<LibraryItem['entry'], 'status'>;
+        // As the API: a series still airing can't be completed; one that ends gets every
+        // episode but specials marked.
+        if (input.status === 'completed' && completing) {
+          if (api.seriesStatus !== 'finished' && api.seriesStatus !== 'cancelled') {
+            return problem(409);
+          }
+          for (const { number: season, episodes } of DETAIL.seasons) {
+            if (season === 0) continue;
+            (episodes ?? []).forEach(({ number }) => api.watched.add(`${season}x${number}`));
+          }
+        }
         const entry = {
           ...(found?.entry ?? ENTRIES[0]!.entry),
           ...input,
@@ -883,7 +902,10 @@ async function fakeApi(page: Page): Promise<Api> {
         [`/v1/titles/${ADAPTATION.id}`]: ADAPTATION,
         [`/v1/titles/${SERIES_SECOND.id}`]: SERIES_SECOND,
       };
-      await route.fulfill({ headers: inLanguage, json: detail[pathname] ?? DETAIL });
+      await route.fulfill({
+        headers: inLanguage,
+        json: detail[pathname] ?? { ...DETAIL, status: api.seriesStatus },
+      });
     }
   });
   return api;

@@ -83,6 +83,23 @@ describe('ListStatus', () => {
       });
     });
 
+    describe.each<MediaType>(['tv', 'anime'])(
+      'when a %s still airing is not on the list (complete-series.md CS8)',
+      (mediaType) => {
+        beforeEach(() => {
+          ready({ mediaType, canComplete: false });
+        });
+
+        it('should not offer to mark it as finished', () => {
+          expect(buttons()).toEqual(['Start watching', 'Want to watch']);
+        });
+
+        it('should say when it can be', () => {
+          expect(notOnList()).toHaveTextContent('You can complete it once it has ended.');
+        });
+      },
+    );
+
     describe('when a button is pressed and it is saving', () => {
       let view: ReturnType<typeof ready>;
 
@@ -197,6 +214,68 @@ describe('ListStatus', () => {
 
       it('should ask for it', () => {
         expect(onChange).toHaveBeenCalledWith('completed');
+      });
+    });
+
+    describe('when a series still airing is on the list', () => {
+      beforeEach(() => {
+        ready({ status: 'in_progress', mediaType: 'tv', canComplete: false });
+      });
+
+      it('should show Completed, saying when it can be chosen, and not let it be', () => {
+        expect(
+          screen.getByRole('option', { name: 'Completed (once it has ended)' }),
+        ).toBeDisabled();
+      });
+
+      it('should let the other statuses be chosen', () => {
+        expect(
+          screen
+            .getAllByRole('option')
+            .filter((option) => !(option as HTMLOptionElement).disabled)
+            .map((option) => option.textContent),
+        ).toEqual([
+          'In progress',
+          'Planned',
+          'Paused',
+          'Dropped',
+          'Repeating',
+          'Remove from library',
+        ]);
+      });
+    });
+
+    describe('when a series still airing is completed already', () => {
+      beforeEach(() => {
+        ready({ status: 'completed', mediaType: 'tv', canComplete: false });
+      });
+
+      it('should show it as Completed', () => {
+        expect(select()).toHaveDisplayValue('Completed');
+      });
+    });
+
+    describe('when a series still airing is on the list, in Spanish', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <ListStatus
+              state="ready"
+              status="in_progress"
+              mediaType="tv"
+              canComplete={false}
+              saving={false}
+              error={null}
+              onChange={onChange}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should say when it can be completed, in Spanish', () => {
+        expect(
+          screen.getByRole('option', { name: 'Completado (cuando haya terminado)' }),
+        ).toBeDisabled();
       });
     });
 

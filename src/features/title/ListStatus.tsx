@@ -35,6 +35,8 @@ export type ListStatusState =
       status: EntryStatus | null;
       /** Decides the words of the buttons that add it. */
       mediaType: MediaType;
+      /** False for a series still airing: it can't be completed yet (complete-series.md CS8). */
+      canComplete?: boolean;
       saving: boolean;
       /** Why the last change failed; what is shown is what is saved. */
       error: string | null;
@@ -107,7 +109,17 @@ export function ListStatus(props: ListStatusState) {
 
 type ReadyProps = Extract<ListStatusState, { state: 'ready' }>;
 
-function Ready({ status, mediaType, saving, error, onChange, onUndo, progress }: ReadyProps) {
+function Ready(props: ReadyProps) {
+  const {
+    status,
+    mediaType,
+    canComplete = true,
+    saving,
+    error,
+    onChange,
+    onUndo,
+    progress,
+  } = props;
   // What was asked last: once it is saved, the control that asked may be gone, so the focus moves.
   const asked = useRef<'add' | 'remove' | null>(null);
   const select = useRef<HTMLSelectElement>(null);
@@ -136,6 +148,7 @@ function Ready({ status, mediaType, saving, error, onChange, onUndo, progress }:
     return (
       <NotOnList
         mediaType={mediaType}
+        canComplete={canComplete}
         removed={shown.removed}
         headingRef={removedHeading}
         undoRef={undoButton}
@@ -156,6 +169,7 @@ function Ready({ status, mediaType, saving, error, onChange, onUndo, progress }:
     <OnList
       status={status}
       mediaType={mediaType}
+      canComplete={canComplete}
       selectRef={select}
       saving={saving}
       error={error}
@@ -168,6 +182,7 @@ function Ready({ status, mediaType, saving, error, onChange, onUndo, progress }:
 interface OnListProps {
   status: EntryStatus;
   mediaType: MediaType;
+  canComplete: boolean;
   selectRef: RefObject<HTMLSelectElement | null>;
   saving: boolean;
   error: string | null;
@@ -176,7 +191,8 @@ interface OnListProps {
 }
 
 /** The status, which can be changed or removed, how far the user is, and the next thing to do. */
-function OnList({ status, mediaType, selectRef, saving, error, onChange, progress }: OnListProps) {
+function OnList(props: OnListProps) {
+  const { status, mediaType, canComplete, selectRef, saving, error, onChange, progress } = props;
   const words = useWords();
   const { entry } = words;
   const id = useId();
@@ -212,11 +228,18 @@ function OnList({ status, mediaType, selectRef, saving, error, onChange, progres
               onChange(isEntryStatus(next) ? next : null);
             }}
           >
-            {(Object.keys(ENTRY_STATUSES) as EntryStatusName[]).map((option) => (
-              <option key={option} value={option}>
-                {entry.statuses[option]}
-              </option>
-            ))}
+            {(Object.keys(ENTRY_STATUSES) as EntryStatusName[]).map((option) =>
+              // Still airing: there, but not to be chosen, saying why. One completed stays so.
+              option === 'completed' && !canComplete && status !== 'completed' ? (
+                <option key={option} value={option} disabled>
+                  {entry.completedOnceEnded}
+                </option>
+              ) : (
+                <option key={option} value={option}>
+                  {entry.statuses[option]}
+                </option>
+              ),
+            )}
             <option value="">{entry.remove}</option>
           </select>
         </span>
@@ -365,6 +388,7 @@ function Next({ status, mediaType, saving, progress, onChange }: NextProps) {
 
 interface NotOnListProps {
   mediaType: MediaType;
+  canComplete: boolean;
   /** It was on the list a moment ago, and was taken off it here. */
   removed: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -380,7 +404,8 @@ interface NotOnListProps {
  * would lose the focus.
  */
 function NotOnList(props: NotOnListProps) {
-  const { mediaType, removed, headingRef, undoRef, saving, error, onAdd, onUndo } = props;
+  const { mediaType, canComplete, removed, headingRef, undoRef, saving, error, onAdd, onUndo } =
+    props;
   const words = useWords();
   const { entry } = words;
   const id = useId();
@@ -444,7 +469,8 @@ function NotOnList(props: NotOnListProps) {
           </button>
         ))}
       </div>
-      {finished && (
+      {finished && !canComplete && <p className={styles.hint}>{entry.completeOnceEnded}</p>}
+      {finished && canComplete && (
         <button
           type="button"
           className={styles.quiet}

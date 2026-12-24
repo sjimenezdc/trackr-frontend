@@ -455,6 +455,53 @@ describe('TitlePage', () => {
   });
 
   describe('your entry', () => {
+    const nothingWatched = {
+      kind: 'episodes',
+      watched: [],
+      watchedCount: 0,
+      airedCount: 7,
+      next: { season: 1, episode: 1, name: null, airDate: '2008-01-20' },
+    };
+    const allWatched = {
+      ...nothingWatched,
+      watched: Array.from({ length: 7 }, (_, index) => ({
+        season: 1,
+        episode: index + 1,
+        watchedAt: '2026-12-24T10:00:00.000Z',
+      })),
+      watchedCount: 7,
+      next: null,
+    };
+    const entry = {
+      titleId: 'bb',
+      status: 'planned',
+      startedOn: null,
+      finishedOn: null,
+      notes: null,
+      createdAt: '2026-12-24T10:00:00.000Z',
+      updatedAt: '2026-12-24T10:00:00.000Z',
+      currentPage: null,
+      pageTotal: null,
+      rating: null,
+    };
+    const answer = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+
+    /** Opens Breaking Bad's page signed in, the API answered by `fetch`. */
+    function signIn(fetch: (url: string, init?: RequestInit) => Promise<Response>): void {
+      const session = createSessionStore();
+      session.signIn({ id: '1', name: 'Ana', picture: null, language: 'en-US' });
+      vi.stubGlobal('fetch', fetch);
+      router = createMemoryRouter([{ path: '/title/:titleId', element: <TitlePage /> }], {
+        initialEntries: ['/title/bb'],
+      });
+      render(
+        <SessionContext value={{ store: session, signInOffered: true }}>
+          <RouterProvider router={router} />
+        </SessionContext>,
+      );
+    }
+
     describe('when someone is signed in', () => {
       beforeEach(async () => {
         const session = createSessionStore();
@@ -484,6 +531,114 @@ describe('TitlePage', () => {
 
       it('should say it is not on their list, with the buttons of its media type', () => {
         expect(screen.getByRole('button', { name: 'Start watching' })).toBeVisible();
+      });
+
+      it('should offer to mark a finished series as finished', () => {
+        expect(
+          screen.getByRole('button', { name: 'Already finished? Mark as finished' }),
+        ).toBeVisible();
+      });
+    });
+
+    describe('when the series is still airing (complete-series.md CS8)', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(inEnglish({ ...breakingBad, status: 'ongoing' }));
+        signIn(
+          vi.fn(async (url: string) =>
+            answer(url.startsWith('/v1/me/progress/') ? nothingWatched : {}),
+          ),
+        );
+        await screen.findByRole('region', { name: 'Not in your library yet' });
+      });
+
+      it('should say it can be completed once it has ended, and not offer to', () => {
+        expect(screen.getByText('You can complete it once it has ended.')).toBeVisible();
+        expect(
+          screen.queryByRole('button', { name: 'Already finished? Mark as finished' }),
+        ).toBeNull();
+      });
+    });
+
+    describe('when the series was cancelled', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(inEnglish({ ...breakingBad, status: 'cancelled' }));
+        signIn(async (url: string) =>
+          answer(url.startsWith('/v1/me/progress/') ? nothingWatched : {}),
+        );
+        await screen.findByRole('region', { name: 'Not in your library yet' });
+      });
+
+      it('should offer to mark it as finished', () => {
+        expect(
+          screen.getByRole('button', { name: 'Already finished? Mark as finished' }),
+        ).toBeVisible();
+      });
+    });
+
+    describe('when a book with no status is opened', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(
+          inEnglish({
+            ...stub,
+            id: 'ak',
+            mediaType: 'book',
+            name: 'Anna Karenina',
+            completeness: 'basic',
+            pageCount: 660,
+            series: null,
+            otherNames: [],
+            originalLanguage: 'ru',
+            editionCount: null,
+            readers: null,
+            characters: [],
+            places: [],
+            wikipedia: null,
+            authors: [],
+          } as TitleDetail),
+        );
+        signIn(async (url: string) =>
+          answer(
+            url.startsWith('/v1/me/progress/')
+              ? { kind: 'pages', currentPage: null, pageTotal: null, pageCount: 660 }
+              : {},
+          ),
+        );
+        await screen.findByRole('region', { name: 'Not in your library yet' });
+      });
+
+      it('should offer to mark it as finished: only a series waits until it has ended', async () => {
+        expect(
+          await screen.findByRole('button', { name: 'Already finished? Mark as finished' }),
+        ).toBeVisible();
+      });
+    });
+
+    describe('when a finished series is marked as finished (complete-series.md C2)', () => {
+      let fetch: ReturnType<typeof vi.fn<(url: string, init?: RequestInit) => Promise<Response>>>;
+
+      beforeEach(async () => {
+        let completed = false;
+        fetch = vi.fn(async (url: string, init?: RequestInit) => {
+          if (init?.method === 'PUT') {
+            completed = true;
+            return answer({ ...entry, status: 'completed' });
+          }
+          if (!url.startsWith('/v1/me/progress/')) return answer({});
+          // The API marked every episode with it.
+          return answer(completed ? allWatched : nothingWatched);
+        });
+        signIn(fetch);
+        await user.click(
+          await screen.findByRole('button', { name: 'Already finished? Mark as finished' }),
+        );
+        await screen.findByText('7 of 7 episodes watched');
+      });
+
+      it('should load its episodes again, and show them all watched', () => {
+        expect(fetch.mock.calls.filter(([url]) => url.startsWith('/v1/me/progress/'))).toHaveLength(
+          2,
+        );
+        expect(screen.getByText('7 of 7 episodes watched')).toBeInTheDocument();
       });
     });
   });

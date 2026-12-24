@@ -34,6 +34,8 @@ export function useYourSeasons(
   /** The counts and the next episode, for the tracking bar. */
   tracking?: Extract<TrackProgress, { kind: 'episodes' }>;
   version: number;
+  /** Loads it again, after something else changed it: completing the series marks every episode. */
+  refresh: () => void;
 } {
   const words = useWords();
   const { session } = useCurrentSession();
@@ -45,9 +47,21 @@ export function useYourSeasons(
   const current: Changes =
     changes.key === key ? changes : { key, saving: false, error: null, version: changes.version };
 
+  // What is shown stays until the new answer; if it fails, it stays (it's still mostly right).
+  const refresh = () => {
+    if (key === null) return;
+    // As change does: what comes back belongs to this series, unless another changes meanwhile.
+    setChanges(current);
+    getProgress(titleId).then(
+      (next) =>
+        setChanges((latest) => (latest.key === key ? { ...latest, key, data: next } : latest)),
+      () => {},
+    );
+  };
+
   const data = current.data ?? (loaded.status === 'success' ? loaded.data : undefined);
   if (key === null || data === undefined) {
-    return { version: current.version };
+    return { version: current.version, refresh };
   }
 
   const change = async (selection: EpisodeSelection, watched: boolean, from: 'bar' | 'seasons') => {
@@ -82,6 +96,7 @@ export function useYourSeasons(
 
   return {
     version: current.version,
+    refresh,
     tracking: {
       kind: 'episodes',
       watchedCount: data.watchedCount,

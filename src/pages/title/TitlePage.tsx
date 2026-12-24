@@ -102,6 +102,12 @@ export function TitlePage() {
                 <YourEntry
                   titleId={title.data.id}
                   mediaType={title.data.mediaType}
+                  canComplete={
+                    !isSeries ||
+                    title.data.status === 'finished' ||
+                    title.data.status === 'cancelled'
+                  }
+                  onCompleted={yours.refresh}
                   version={yours.version + reading.version}
                   onPageChanged={() => setPageChanges((count) => count + 1)}
                   progress={
