@@ -138,5 +138,17 @@ test.describe('Language sweep', () => {
         expect(englishIn(await textOf(page))).toEqual([]);
       });
     }
+
+    test("should leave no English when an episode can't be saved", async ({ page, api }) => {
+      await visit(page, `/title/${DETAIL.id}`);
+      api.failWith = 500;
+      await page.getByRole('checkbox', { name: /^Visto: .*, episodio 1$/ }).click();
+      await page
+        .getByRole('region', { name: 'Temporadas' })
+        .getByRole('button', { name: 'Reintentar' })
+        .waitFor();
+
+      expect(englishIn(await textOf(page))).toEqual([]);
+    });
   });
 });

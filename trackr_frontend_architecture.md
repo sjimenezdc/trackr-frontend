@@ -44,7 +44,7 @@ empty tabs.
 | Rows and grids | `<ul>` / `<li>`, CSS scroll snap and grid |
 | Card | `<article>` with one link; no clickable `<div>` as in the mock |
 | Synopsis "more" | `<details>` |
-| Seasons | `<details>` per season |
+| Seasons | Tabs (`tablist`, `tab`, `tabpanel`), one season at a time |
 | Details list | `<dl>` |
 | Progress | `<progress>` with a label |
 | Cover | `<img loading="lazy" width height alt>` |
@@ -156,7 +156,8 @@ SearchResults (props only)
   Opened directly, it shows a skeleton in the banner's shape.
 - **Text from the API** is rendered as text. `dangerouslySetInnerHTML` is not used.
 - **Writes** (status on the list, episodes) disable their control until the API answers, then show what it
-  answered, loading again what the change can affect elsewhere. Nothing changes before the API agrees.
+  answered, loading again what the change can affect elsewhere. Only a tapped episode check shows its new
+  state while it saves; if the API refuses, it goes back, with the reason and Try again under its row.
 
 If much more shared or cached data arrives, reconsider a data library.
 
@@ -211,7 +212,7 @@ Signed out, the website works for everything public. Signing in adds what is you
 | Avatar | Sign in button, opening a panel with Google's button | Your picture or initial, opening a menu with your name and Sign out |
 | Notifications, profile sheet | Not rendered | Not rendered |
 | Track, wishlist | Not rendered | A title's tracking bar: one-tap add buttons, or the status pill (with "Remove from library", which can be undone), progress and the next action |
-| Episode checks | Not rendered | A check per aired episode, and per season |
+| Episode checks | Not rendered; a line says what signing in adds | A check per aired episode, the counts on each season's tab, Mark all, and Up next |
 | My rating | Not rendered | Once finished (Completed or Repeating): five stars with halves under the tracking bar and the rating ("4,5"), "How was it?" when just completed here, ⋯ for stars for each part of the kind; "★ 4,5" on Library covers |
 | Progress slider, notes, Resume | Not rendered | Not rendered |
 | "Search titles, authors, directors…" | "Search titles…": the backend searches names only | Same |

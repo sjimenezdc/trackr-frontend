@@ -58,6 +58,14 @@ A title's page shows what the API knows, and leaves out what it doesn't. Every t
 type, original name when it differs, year, creators, score and genres) and its synopsis; a series also shows
 its seasons and episodes. The cast isn't shown, though the API has it.
 
+A series' seasons are tabs ("S1", "S2"…, "Specials"), one season shown at a time: signed in, the one with your
+next episode, else the last you watched in, else Season 1. Each episode is one row, with its date and length;
+one not out yet shows its date ("Tomorrow", "Jan 12, 2027", "Date TBA") instead of a check. Signed in, each
+tab counts the aired episodes watched ("3/8", or ✓), the season shows a bar and "Mark all 8", and the season
+with your next episode shows it as Up next with ✓ Watched. A long season lists three episodes (those after Up
+next, or the first), then "Show all 8 episodes". A change shows on what you tapped; if it fails, the reason
+and Try again show there.
+
 Signed in, a title is tracked in one bar under its header. Not on your list, the bar adds it with one tap:
 "Start reading" or "Want to read" for a book or manga, "Start watching" or "Want to watch" for a series or
 anime, each with "Already finished? Mark as finished" under the bar, and "Mark as watched" or "Want to watch"

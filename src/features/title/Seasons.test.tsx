@@ -951,6 +951,32 @@ describe('Seasons', () => {
       });
     });
 
+    describe('when a long season is shown, and its progress failed to load', () => {
+      beforeEach(() => {
+        render(
+          <WordsContext value={es}>
+            <Seasons
+              today="2026-12-05"
+              seasons={[
+                {
+                  ...first,
+                  episodeCount: 8,
+                  episodes: [1, 2, 3, 4, 5, 6, 7, 8].map((number) => ({ ...pilot, number })),
+                },
+              ]}
+              load={{ status: 'failed', retry: vi.fn() }}
+            />
+          </WordsContext>,
+        );
+      });
+
+      it('should say so, and offer to show all, in Spanish', () => {
+        expect(screen.getByText('No se pudo cargar tu progreso.')).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Ver los 8 episodios' })).toBeVisible();
+      });
+    });
+
     describe('when a change is being saved', () => {
       beforeEach(() => {
         render(
