@@ -151,10 +151,13 @@ test.describe('Journey', () => {
         expect(api.searches()).toHaveLength(1);
       });
 
-      test('should open a season', async ({ page }) => {
-        await page.getByText('Season 1').click();
+      test('should show a season, and another when its tab is chosen', async ({ page }) => {
+        await expect(page.getByText('Pilot', { exact: true })).toBeVisible();
 
-        await expect(page.getByText('1. Pilot')).toBeVisible();
+        await page.getByRole('tab', { name: 'S2, Season 2' }).click();
+
+        await expect(page.getByRole('heading', { level: 3, name: 'Season 2' })).toBeVisible();
+        await expect(page.getByText('Pilot', { exact: true })).toBeHidden();
       });
 
       test('should survive a reload', async ({ page }) => {

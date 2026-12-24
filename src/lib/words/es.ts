@@ -78,6 +78,10 @@ export const es: Words = {
     seriesRange: (first, last, total) => `${first}–${last} de ${total}`,
     season: (season) => `Temporada ${season}`,
     specials: 'Especiales',
+    seasonTab: (season) => `T${season}`,
+    signInToTrack: 'Inicia sesión para marcar los episodios que veas.',
+    notOutYet: 'Aún no ha salido:',
+    dateTba: 'Fecha por confirmar',
     episodes: {
       one: (episodes) => `${episodes} episodio`,
       other: (episodes) => `${episodes} episodios`,

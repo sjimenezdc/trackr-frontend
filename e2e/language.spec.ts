@@ -145,6 +145,7 @@ test.describe('Language of titles', () => {
 
     test("should show a series' seasons and facts in Spanish", async ({ page }) => {
       await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('tab', { name: 'T2, Temporada 2' }).click();
 
       await expect(page.getByRole('heading', { level: 2, name: 'Temporadas' })).toBeVisible();
       await expect(page.getByRole('heading', { level: 3, name: 'Temporada 2' })).toBeVisible();

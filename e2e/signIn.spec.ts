@@ -601,7 +601,7 @@ test.describe('Episodes', () => {
       await haveSession(page, api);
       await page.goto(`/title/${DETAIL.id}`);
       await page.getByRole('button', { name: 'Account of Ana' }).waitFor();
-      await page.getByText('Season 1', { exact: true }).click();
+      await page.getByRole('tab', { name: 'S1, Season 1' }).click();
       // It changes when the server has saved it, not before: click, then wait.
       await page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }).click();
       await expect(
@@ -614,7 +614,7 @@ test.describe('Episodes', () => {
 
     test('should keep it after a reload', async ({ page }) => {
       await page.reload();
-      await page.getByText('Season 1', { exact: true }).click();
+      await page.getByRole('tab', { name: 'S1, Season 1' }).click();
 
       await expect(
         page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
@@ -637,7 +637,7 @@ test.describe('Episodes', () => {
     });
 
     test('should check it in Seasons', async ({ page }) => {
-      await page.getByText('Season 1', { exact: true }).click();
+      await page.getByRole('tab', { name: 'S1, Season 1' }).click();
 
       await expect(
         page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
