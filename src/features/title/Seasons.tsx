@@ -1,11 +1,24 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Episode, Season } from '../../api/types';
 import { formatDate, formatDay, formatPlural, formatRuntime } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
 import type { Words } from '../../lib/words/index';
 import panel from '../../ui/panel.module.css';
+import { Skeleton } from '../../ui/Skeleton';
 import { Section } from '../../ui/Section';
 import styles from './Seasons.module.css';
+
+/** The control a change was asked from: its saving and its error show there (D9). */
+export type Asked =
+  | { kind: 'episode'; season: number; episode: number; watched: boolean }
+  | { kind: 'season'; season: number; watched: boolean }
+  | { kind: 'next'; season: number; episode: number };
+
+/** The progress before it is known: loading, or failed with a way to load it again (D10). */
+export interface ProgressLoad {
+  status: 'loading' | 'failed';
+  retry: () => void;
+}
 
 /** What the signed-in user has watched, and how to change it. */
 export interface SeasonsProgress {
@@ -19,6 +32,10 @@ export interface SeasonsProgress {
   saving: boolean;
   /** Why the last change failed. */
   error: string | null;
+  /** Where the change being saved, or the one that failed, was asked from. */
+  asked: Asked | null;
+  /** Asks for the failed change again. */
+  onRetry: () => void;
   onEpisode: (season: number, episode: number, watched: boolean) => void;
   onSeason: (season: number, watched: boolean) => void;
   /** Marks Up next, as the tracking bar's ✓ does. */
@@ -29,6 +46,8 @@ interface Props {
   seasons: readonly Season[];
   /** Without it, there is nothing to check or change. */
   progress?: SeasonsProgress;
+  /** Signed in, before the progress is known: loading, or failed (D10). */
+  load?: ProgressLoad;
   /** A line then says what signing in adds (D11). Not while the session is still being found out. */
   signedOut?: boolean;
   /** 'YYYY-MM-DD' in UTC: what airs later has no check, but its date (D8). */
@@ -41,7 +60,14 @@ interface Props {
 const SHORT = 3;
 
 /** One season at a time, picked from a row of tabs (season-tabs.md, D1). */
-export function Seasons({ seasons, progress, signedOut = false, today, language = null }: Props) {
+export function Seasons({
+  seasons,
+  progress,
+  load,
+  signedOut = false,
+  today,
+  language = null,
+}: Props) {
   const words = useWords();
   const id = useId();
   // Until someone picks one, the first to show follows what is known (D2): it may load later.
@@ -98,10 +124,34 @@ export function Seasons({ seasons, progress, signedOut = false, today, language 
   const from = upNext ? episodes.indexOf(upNext) + 1 : 0;
   const listed = inFull ? episodes : episodes.slice(from, from + SHORT);
 
+  // What is saving, or failed, shows on the control it was asked from (D9).
+  const asked = progress?.asked ?? null;
+  const busy = progress?.saving ? asked : null;
+  const failed = progress?.error && asked ? asked : null;
+  // Where the message goes: under that episode's row, in Up next, else under the season's head.
+  const failedRow =
+    failed?.kind === 'episode' &&
+    failed.season === shown.number &&
+    listed.some(({ number }) => number === failed.episode)
+      ? failed
+      : null;
+  const failedNext = failed?.kind === 'next' && upNext?.number === failed.episode;
+  const failedHead = failed !== null && failedRow === null && !failedNext;
+  const errorId = `${id}-error`;
+  const failure = progress && (
+    <p id={errorId} className={styles.failed}>
+      {progress.error}{' '}
+      <button type="button" className={styles.retry} onClick={progress.onRetry}>
+        {words.errors.retry}
+      </button>
+    </p>
+  );
+
   return (
     <Section title={words.title.seasons}>
       {progress && (
-        <p role="status" className={styles.message}>
+        // Said by screen readers; what is seen shows by the control (D9).
+        <p role="status" className="visually-hidden">
           {progress.saving ? words.title.saving : progress.error}
         </p>
       )}
@@ -180,6 +230,9 @@ export function Seasons({ seasons, progress, signedOut = false, today, language 
                 disabled={progress.saving}
                 onClick={() => progress.onSeason(shown.number, counts.watched < counts.aired)}
               >
+                {busy?.kind === 'season' && busy.season === shown.number && (
+                  <span className={styles.spinner} aria-hidden="true" />
+                )}
                 {counts.watched < counts.aired
                   ? formatPlural(counts.aired, words.title.markAll, words)
                   : words.title.unmarkAll}
@@ -196,6 +249,21 @@ export function Seasons({ seasons, progress, signedOut = false, today, language 
               </span>
             </>
           )}
+          {load?.status === 'loading' && (
+            <>
+              <Skeleton className={styles.barSkeleton} />
+              <Skeleton className={styles.countSkeleton} />
+            </>
+          )}
+          {load?.status === 'failed' && (
+            <p className={styles.failed}>
+              {words.title.progressNotLoaded}{' '}
+              <button type="button" className={styles.retry} onClick={load.retry}>
+                {words.errors.retry}
+              </button>
+            </p>
+          )}
+          {failedHead && failure}
         </div>
         {progress && upNext && (
           <div className={styles.upNext}>
@@ -223,12 +291,17 @@ export function Seasons({ seasons, progress, signedOut = false, today, language 
                 disabled={progress.saving}
                 onClick={() => progress.onWatched(shown.number, upNext.number)}
               >
-                <svg viewBox="0 0 24 24" className={styles.tick} aria-hidden="true">
-                  <path d="m5 12.5 4.5 4.5L19 7.5" />
-                </svg>
+                {busy?.kind === 'next' ? (
+                  <span className={styles.spinner} aria-hidden="true" />
+                ) : (
+                  <svg viewBox="0 0 24 24" className={styles.tick} aria-hidden="true">
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                )}
                 {words.title.watchedButton}
               </button>
             </div>
+            {failedNext && failure}
           </div>
         )}
         <Episodes
@@ -236,6 +309,9 @@ export function Seasons({ seasons, progress, signedOut = false, today, language 
           listed={listed}
           id={listId}
           progress={progress}
+          loading={load?.status === 'loading'}
+          busy={busy?.kind === 'episode' ? busy : null}
+          failed={failedRow && { ...failedRow, message: failure, errorId }}
           today={today}
           language={language}
         />
@@ -293,6 +369,9 @@ function Episodes({
   listed,
   id,
   progress,
+  loading,
+  busy,
+  failed,
   today,
   language,
 }: {
@@ -301,6 +380,12 @@ function Episodes({
   listed: readonly Episode[];
   id: string;
   progress?: SeasonsProgress;
+  /** The progress is loading: grey checks hold their place. */
+  loading: boolean;
+  /** The episode being saved: its check shows the new state at once, and turns. */
+  busy: Extract<Asked, { kind: 'episode' }> | null;
+  /** The episode whose change failed, and the message to show under it. */
+  failed: (Extract<Asked, { kind: 'episode' }> & { message: ReactNode; errorId: string }) | null;
   today: string;
   language: string | null;
 }) {
@@ -318,6 +403,8 @@ function Episodes({
         const key = `${season.number}x${episode.number}`;
         // Only what has aired can be watched (D8): the rest says when it comes out.
         const aired = hasAired(episode.airDate, today);
+        const isBusy = busy?.season === season.number && busy.episode === episode.number;
+        const isFailed = failed?.season === season.number && failed.episode === episode.number;
         return (
           <li key={episode.number} className={styles.episode}>
             <span className={styles.number}>{episode.number}</span>
@@ -339,26 +426,29 @@ function Episodes({
                   ? words.title.dateTba
                   : airsOn(episode.airDate, today, words)}
               </span>
+            ) : progress ? (
+              // A 44 px target around a round box.
+              <label className={`${styles.checkTarget} ${isBusy ? styles.saving : ''}`}>
+                <input
+                  type="checkbox"
+                  className={`${styles.check} ${isFailed ? styles.wrong : ''}`}
+                  aria-label={words.title.episodeWatched(
+                    nameOf(season, words),
+                    String(episode.number),
+                  )}
+                  aria-describedby={isFailed ? failed.errorId : undefined}
+                  // What was asked shows at once, while it saves.
+                  checked={isBusy ? busy.watched : progress.watched.has(key)}
+                  disabled={progress.saving}
+                  onChange={(event) =>
+                    progress.onEpisode(season.number, episode.number, event.target.checked)
+                  }
+                />
+              </label>
             ) : (
-              progress && (
-                // A 44 px target around a round box.
-                <label className={styles.checkTarget}>
-                  <input
-                    type="checkbox"
-                    className={styles.check}
-                    aria-label={words.title.episodeWatched(
-                      nameOf(season, words),
-                      String(episode.number),
-                    )}
-                    checked={progress.watched.has(key)}
-                    disabled={progress.saving}
-                    onChange={(event) =>
-                      progress.onEpisode(season.number, episode.number, event.target.checked)
-                    }
-                  />
-                </label>
-              )
+              loading && <Skeleton className={styles.checkSkeleton} />
             )}
+            {isFailed && failed.message}
           </li>
         );
       })}

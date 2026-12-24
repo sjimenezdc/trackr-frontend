@@ -100,6 +100,8 @@ export const en = {
     /** A season's tab: short. Its accessible name adds the full name after it. */
     seasonTab: (season: string) => `S${season}`,
     signInToTrack: 'Sign in to tick off episodes as you watch.',
+    progressNotLoaded: 'Your progress couldn’t load.',
+    notSaved: 'Your progress couldn’t be saved.',
     /** Before the date of an episode not out yet, for screen readers. */
     notOutYet: 'Not out yet:',
     dateTba: 'Date TBA',

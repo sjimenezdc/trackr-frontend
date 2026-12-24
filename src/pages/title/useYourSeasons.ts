@@ -3,11 +3,19 @@ import { errorMessage } from '../../api/errorMessage';
 import { getProgress, markWatched, unmarkWatched } from '../../api/progress';
 import type { EpisodeSelection, SeriesProgress } from '../../api/types';
 import type { TrackProgress } from '../../features/title/ListStatus';
-import type { SeasonsProgress } from '../../features/title/Seasons';
+import type { Asked, ProgressLoad, SeasonsProgress } from '../../features/title/Seasons';
 import { utcDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 import { useWords } from '../../lib/words/context';
+
+/** A change to the episodes watched, and where it was asked from. */
+interface Change {
+  selection: EpisodeSelection;
+  watched: boolean;
+  from: 'bar' | 'seasons';
+  asked?: Asked;
+}
 
 interface Changes {
   /** The series and user these belong to. */
@@ -18,6 +26,8 @@ interface Changes {
   error: string | null;
   /** Which control asked for the last change: its saving and error show there only. */
   from?: 'bar' | 'seasons';
+  /** The last change, to ask for it again: from the seasons, with the control it came from. */
+  last?: Change;
   /** Goes up after each change, so that what it changes elsewhere (the status) loads again. */
   version: number;
 }
@@ -31,6 +41,8 @@ export function useYourSeasons(
   isSeries: boolean,
 ): {
   progress?: SeasonsProgress;
+  /** Signed in to a series whose progress is loading or failed to load. */
+  load?: ProgressLoad;
   /** The counts and the next episode, for the tracking bar. */
   tracking?: Extract<TrackProgress, { kind: 'episodes' }>;
   version: number;
@@ -60,19 +72,25 @@ export function useYourSeasons(
   };
 
   const data = current.data ?? (loaded.status === 'success' ? loaded.data : undefined);
-  if (key === null || data === undefined) {
-    return { version: current.version, refresh };
+  if (key === null) return { version: current.version, refresh };
+  if (data === undefined) {
+    return {
+      version: current.version,
+      refresh,
+      load: { status: loaded.status === 'error' ? 'failed' : 'loading', retry: loaded.retry },
+    };
   }
 
-  const change = async (selection: EpisodeSelection, watched: boolean, from: 'bar' | 'seasons') => {
-    setChanges({ ...current, data, saving: true, error: null, from });
+  const change = async (last: Change) => {
+    const { selection, watched, from } = last;
+    setChanges({ ...current, data, saving: true, error: null, from, last });
     try {
       await (watched ? markWatched : unmarkWatched)(titleId, selection);
       // The API answers 204: what it did, and what it changed with it, is loaded again.
       const next = await getProgress(titleId);
       setChanges((latest) =>
         latest.key === key
-          ? { key, data: next, saving: false, error: null, from, version: latest.version + 1 }
+          ? { key, data: next, saving: false, error: null, from, last, version: latest.version + 1 }
           : latest,
       );
     } catch (error) {
@@ -83,7 +101,11 @@ export function useYourSeasons(
               saving: false,
               error: errorMessage(
                 error,
-                { tooMany: words.entry.tooMany, other: words.entry.progressFailed },
+                {
+                  tooMany: words.entry.tooMany,
+                  // The seasons show Try again beside it.
+                  other: from === 'seasons' ? words.title.notSaved : words.entry.progressFailed,
+                },
                 words,
               ),
               // It may have been saved before the reload failed.
@@ -104,7 +126,8 @@ export function useYourSeasons(
       next: data.next && { season: data.next.season, episode: data.next.episode },
       saving: current.saving && current.from === 'bar',
       error: current.from === 'bar' ? current.error : null,
-      onWatched: (season, episode) => void change({ episodes: [{ season, episode }] }, true, 'bar'),
+      onWatched: (season, episode) =>
+        void change({ selection: { episodes: [{ season, episode }] }, watched: true, from: 'bar' }),
     },
     progress: {
       watched: new Set(data.watched.map(({ season, episode }) => `${season}x${episode}`)),
@@ -113,14 +136,36 @@ export function useYourSeasons(
       // Every control waits while anything saves; the error shows where it was asked.
       saving: current.saving,
       error: current.from === 'bar' ? null : current.error,
+      asked:
+        current.from === 'seasons' && (current.saving || current.error !== null)
+          ? (current.last?.asked ?? null)
+          : null,
+      onRetry: () => {
+        if (current.last) void change(current.last);
+      },
       onEpisode: (season, episode, watched) =>
-        void change({ episodes: [{ season, episode }] }, watched, 'seasons'),
+        void change({
+          selection: { episodes: [{ season, episode }] },
+          watched,
+          from: 'seasons',
+          asked: { kind: 'episode', season, episode, watched },
+        }),
       // Up next's ✓, as the bar's, but its saving and error show in the seasons.
       onWatched: (season, episode) =>
-        void change({ episodes: [{ season, episode }] }, true, 'seasons'),
+        void change({
+          selection: { episodes: [{ season, episode }] },
+          watched: true,
+          from: 'seasons',
+          asked: { kind: 'next', season, episode },
+        }),
       // A range of one season: never `{}`, which would be the whole series.
       onSeason: (season, watched) =>
-        void change({ range: { first: { season }, last: { season } } }, watched, 'seasons'),
+        void change({
+          selection: { range: { first: { season }, last: { season } } },
+          watched,
+          from: 'seasons',
+          asked: { kind: 'season', season, watched },
+        }),
     },
   };
 }

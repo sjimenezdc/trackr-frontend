@@ -269,6 +269,8 @@ describe('Seasons', () => {
       onSeason: vi.fn(),
       next,
       onWatched: vi.fn(),
+      asked: null,
+      onRetry: vi.fn(),
     });
     const chosen = () => screen.getByRole('tab', { selected: true });
 
@@ -405,6 +407,8 @@ describe('Seasons', () => {
         onSeason: vi.fn(),
         next: null,
         onWatched: vi.fn(),
+        asked: null,
+        onRetry: vi.fn(),
         ...changes,
       };
       ({ container } = render(
@@ -545,6 +549,156 @@ describe('Seasons', () => {
     });
   });
 
+  describe('render saving and errors', () => {
+    const episode = (number: number): Episode => ({
+      number,
+      name: `Episode name ${number}`,
+      runtimeMinutes: null,
+      airDate: '2026-11-01',
+    });
+    const season: Season = {
+      ...first,
+      episodeCount: 8,
+      episodes: [1, 2, 3, 4, 5, 6, 7, 8].map(episode),
+    };
+    const MESSAGE = 'Your progress couldn’t be saved.';
+    let progress: SeasonsProgress;
+    let user: ReturnType<typeof userEvent.setup>;
+
+    const withProgress = (changes: Partial<SeasonsProgress>) => {
+      progress = {
+        watched: new Set(['1x1', '1x2', '1x3']),
+        today: '2026-12-05',
+        next: { season: 1, episode: 4 },
+        saving: false,
+        error: null,
+        asked: null,
+        onEpisode: vi.fn(),
+        onSeason: vi.fn(),
+        onWatched: vi.fn(),
+        onRetry: vi.fn(),
+        ...changes,
+      };
+      ({ container } = render(
+        <Seasons today="2026-12-05" seasons={[season]} progress={progress} />,
+      ));
+    };
+    const check = (number: number) =>
+      screen.getByRole('checkbox', { name: `Watched: Season 1, episode ${number}` });
+    const upNext = () => screen.getByText('Up next').parentElement!;
+
+    beforeEach(() => {
+      user = userEvent.setup();
+    });
+
+    describe('when checking an episode is saving', () => {
+      beforeEach(() => {
+        withProgress({
+          saving: true,
+          asked: { kind: 'episode', season: 1, episode: 5, watched: true },
+        });
+      });
+
+      it('should show it checked at once, and let nothing else change', () => {
+        expect(check(5)).toBeChecked();
+        expect(check(6)).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Watched' })).toBeDisabled();
+      });
+    });
+
+    describe('when checking an episode failed', () => {
+      beforeEach(() => {
+        withProgress({
+          error: MESSAGE,
+          asked: { kind: 'episode', season: 1, episode: 5, watched: true },
+        });
+      });
+
+      it('should put it back, and say why under its row', () => {
+        expect(check(5)).not.toBeChecked();
+        expect(check(5)).toHaveAccessibleDescription(`${MESSAGE} Try again`);
+        expect(episodes()[0]).toContain(MESSAGE);
+        expect(head()).not.toContain(MESSAGE);
+        expect(upNext()).not.toHaveTextContent(MESSAGE);
+      });
+    });
+
+    describe('when Try again is pressed', () => {
+      beforeEach(async () => {
+        withProgress({
+          error: MESSAGE,
+          asked: { kind: 'episode', season: 1, episode: 5, watched: true },
+        });
+        await user.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+
+      it('should ask for it again', () => {
+        expect(progress.onRetry).toHaveBeenCalledOnce();
+      });
+    });
+
+    describe.each([
+      ['marking the season', { kind: 'season', season: 1, watched: true } as const],
+      ['an episode not listed', { kind: 'episode', season: 1, episode: 8, watched: true } as const],
+    ])('when %s failed', (_label, asked) => {
+      beforeEach(() => {
+        withProgress({ error: MESSAGE, asked });
+      });
+
+      it("should say why under the season's head", () => {
+        expect(head()).toContain(MESSAGE);
+        expect(episodes().join()).not.toContain(MESSAGE);
+      });
+    });
+
+    describe("when Up next's Watched failed", () => {
+      beforeEach(() => {
+        withProgress({ error: MESSAGE, asked: { kind: 'next', season: 1, episode: 4 } });
+      });
+
+      it('should say why in Up next', () => {
+        expect(upNext()).toHaveTextContent(`${MESSAGE} Try again`);
+        expect(head()).not.toContain(MESSAGE);
+      });
+    });
+
+    describe('when the progress is loading', () => {
+      beforeEach(() => {
+        ({ container } = render(
+          <Seasons
+            today="2026-12-05"
+            seasons={[season]}
+            load={{ status: 'loading', retry: vi.fn() }}
+          />,
+        ));
+      });
+
+      it('should offer nothing to check or count yet', () => {
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(screen.queryByText(/watched/)).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      });
+    });
+
+    describe('when the progress failed to load, and Try again is pressed', () => {
+      const retry = vi.fn();
+
+      beforeEach(async () => {
+        ({ container } = render(
+          <Seasons today="2026-12-05" seasons={[season]} load={{ status: 'failed', retry }} />,
+        ));
+        await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+
+      it('should say so, still list the episodes, and load it again', () => {
+        expect(screen.getByText('Your progress couldn’t load.')).toBeVisible();
+        expect(episodes()).toHaveLength(3);
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(retry).toHaveBeenCalledOnce();
+      });
+    });
+  });
+
   describe('render Up next and the short list', () => {
     const long: Season = {
       ...first,
@@ -572,6 +726,8 @@ describe('Seasons', () => {
         onSeason: vi.fn(),
         next,
         onWatched: vi.fn(),
+        asked: null,
+        onRetry: vi.fn(),
       };
       ({ container } = render(
         <Seasons today="2026-12-05" seasons={seasons} progress={progress} />,
@@ -749,6 +905,8 @@ describe('Seasons', () => {
                 onSeason: vi.fn(),
                 next: null,
                 onWatched: vi.fn(),
+                asked: null,
+                onRetry: vi.fn(),
               }}
             />
           </WordsContext>,
@@ -780,6 +938,8 @@ describe('Seasons', () => {
                 onSeason: vi.fn(),
                 next: null,
                 onWatched: vi.fn(),
+                asked: null,
+                onRetry: vi.fn(),
               }}
             />
           </WordsContext>,
@@ -807,6 +967,8 @@ describe('Seasons', () => {
                 onSeason: vi.fn(),
                 next: null,
                 onWatched: vi.fn(),
+                asked: null,
+                onRetry: vi.fn(),
               }}
             />
           </WordsContext>,

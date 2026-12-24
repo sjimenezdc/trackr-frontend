@@ -627,6 +627,33 @@ test.describe('Episodes', () => {
     });
   });
 
+  test.describe('when checking an episode fails, and then Try again works', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }).waitFor();
+      api.failWith = 500;
+      await page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }).click();
+    });
+
+    test('should say why under its row, and save it on Try again', async ({ page, api }) => {
+      const row = page.getByRole('listitem').filter({ hasText: 'Pilot' });
+      await expect(row).toContainText('Your progress couldn’t be saved.');
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).not.toBeChecked();
+
+      api.failWith = null;
+      await row.getByRole('button', { name: 'Try again' }).click();
+
+      await expect(
+        page.getByRole('checkbox', { name: 'Watched: Season 1, episode 1' }),
+      ).toBeChecked();
+      await expect(row).not.toContainText('Your progress couldn’t be saved.');
+    });
+  });
+
   test.describe("when a signed-in user marks the next episode with Up next's Watched", () => {
     test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);

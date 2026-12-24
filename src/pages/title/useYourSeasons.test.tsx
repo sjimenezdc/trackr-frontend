@@ -225,12 +225,49 @@ describe('useYourSeasons', () => {
         await screen.findAllByRole('checkbox', { hidden: true });
         answers['PUT /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
         await user.click(check(2));
-        await screen.findByText('Your progress couldn’t be saved. Try again.');
+        await screen.findByRole('button', { name: 'Try again' });
       });
 
       it('should show what is saved, and can be changed again', () => {
         expect(check(2)).not.toBeChecked();
         expect(check(2)).toBeEnabled();
+      });
+    });
+
+    describe('when a change fails and Try again is pressed', () => {
+      beforeEach(async () => {
+        await open();
+        await screen.findAllByRole('checkbox', { hidden: true });
+        answers['PUT /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500), 204];
+        answers['GET /v1/me/progress/bb'] = [json(progress([1, 1], [1, 2]))];
+        await user.click(check(2));
+        await user.click(await screen.findByRole('button', { name: 'Try again' }));
+        await until(() => (check(2) as HTMLInputElement).checked);
+      });
+
+      it('should ask for the same change again', () => {
+        expect(sent('PUT', '/v1/me/progress/bb')).toEqual([
+          { episodes: [{ season: 1, episode: 2 }] },
+          { episodes: [{ season: 1, episode: 2 }] },
+        ]);
+      });
+    });
+
+    describe('when the progress fails to load, and Try again is pressed', () => {
+      beforeEach(async () => {
+        answers['GET /v1/me/progress/bb'] = [
+          json({ title: 'Error', status: 500 }, 500),
+          json(progress([1, 1])),
+        ];
+        await open();
+        await screen.findByText('Your progress couldn’t load.');
+        await user.click(screen.getByRole('button', { name: 'Try again' }));
+        await screen.findAllByRole('checkbox', { hidden: true });
+      });
+
+      it('should load it again, and check what is watched', () => {
+        expect(sent('GET', '/v1/me/progress/bb')).toHaveLength(2);
+        expect(check(1)).toBeChecked();
       });
     });
 
@@ -310,7 +347,7 @@ describe('useYourSeasons', () => {
         answers['PUT /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
         await open();
         await user.click(await screen.findByRole('button', { name: 'Watched' }));
-        await screen.findByText('Your progress couldn’t be saved. Try again.');
+        await screen.findByRole('button', { name: 'Try again' });
       });
 
       it('should have marked that one episode', () => {
@@ -323,7 +360,9 @@ describe('useYourSeasons', () => {
         expect(screen.getByRole('region', { name: 'In your library' })).not.toHaveTextContent(
           'Your progress couldn’t be saved.',
         );
-        expect(screen.getAllByText('Your progress couldn’t be saved. Try again.')).toHaveLength(1);
+        expect(screen.getByText('Up next').parentElement).toHaveTextContent(
+          'Your progress couldn’t be saved. Try again',
+        );
       });
     });
 
@@ -335,7 +374,7 @@ describe('useYourSeasons', () => {
         answers['GET /v1/me/progress/bb'] = [json({ title: 'Error', status: 500 }, 500)];
         answers['GET /v1/me/entries/bb'] = [json({ entry: entry('in_progress') })];
         await user.click(check(2));
-        await screen.findByText('Your progress couldn’t be saved. Try again.');
+        await screen.findByRole('button', { name: 'Try again' });
       });
 
       it('should still load the status again, as it may have changed', async () => {

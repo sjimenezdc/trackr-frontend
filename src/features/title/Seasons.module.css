@@ -212,6 +212,7 @@
 /* One row: the number, the name with its facts under it, then the check or the date (D7, D8). */
 .episode {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   min-height: 3.5rem;
@@ -296,14 +297,101 @@
   opacity: 0.6;
 }
 
-.message {
-  margin-bottom: var(--space-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
+/* The check being saved shows its new state at once, and a ring turns round it (D9). */
+.saving {
+  position: relative;
 }
 
-.message:empty {
-  display: none;
+.saving::after {
+  content: '';
+  position: absolute;
+  inset: 0.25rem;
+  border: 2px solid var(--accent);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.saving .check:disabled {
+  opacity: 1;
+}
+
+/* The check whose change failed, back as it was. */
+.check.wrong {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+.spinner {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-inline-end: 0.375rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  vertical-align: middle;
+  animation: spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .saving::after {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Why a change or the progress failed, with Try again: under the row, in Up next or the head. */
+.failed {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Under its episode: in line with the name, close to the row. */
+.episode .failed {
+  margin-top: -0.75rem;
+  padding-inline-start: calc(1.5rem + var(--space-3));
+}
+
+.retry {
+  min-height: var(--target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The shapes the progress takes while it loads, the same sizes (D10). */
+.barSkeleton {
+  height: 0.375rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.countSkeleton {
+  width: 6rem;
+  height: 0.875rem;
+}
+
+.checkSkeleton {
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  margin-inline: 0.4375rem 0;
+  border-radius: 50%;
 }
 
 .signIn {

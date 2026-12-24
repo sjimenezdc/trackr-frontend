@@ -80,6 +80,8 @@ export const es: Words = {
     specials: 'Especiales',
     seasonTab: (season) => `T${season}`,
     signInToTrack: 'Inicia sesión para marcar los episodios que veas.',
+    progressNotLoaded: 'No se pudo cargar tu progreso.',
+    notSaved: 'No se pudo guardar tu progreso.',
     notOutYet: 'Aún no ha salido:',
     dateTba: 'Fecha por confirmar',
     episodes: {
