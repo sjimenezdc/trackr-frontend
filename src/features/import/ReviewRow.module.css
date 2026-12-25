@@ -1,0 +1,37 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.cover {
+  flex: none;
+  width: 2.5rem;
+}
+
+.cover > * {
+  border-radius: 0.4375rem;
+}
+
+/* The name stands beside it, and would not fit in here. */
+.cover [data-gradient] > * {
+  display: none;
+}
+
+.text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+}
+
+.about,
+.will {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

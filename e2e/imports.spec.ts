@@ -68,6 +68,37 @@ test.describe('The import page', () => {
     });
   });
 
+  test.describe('when the export is matched, then ready', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.exports.goodreads = [
+        { record: { name: 'Title 2' }, outcome: 'sure', title: TITLES[2] },
+        { record: { name: 'Emma' }, outcome: 'doubtful', candidates: [TITLES[4]!, TITLES[5]!] },
+        { record: { name: 'Nowhere' }, outcome: 'not_found' },
+        { record: { name: 'Title 3' }, outcome: 'sure', title: TITLES[3] },
+      ];
+      api.imports.matchingReads = 2;
+      await page.goto('/library/import?source=goodreads');
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(GOODREADS),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+    });
+
+    test('should show the progress, then the groups with their counts', async ({ page }) => {
+      await expect(page.getByRole('progressbar')).toBeVisible();
+
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+        ['To check 1', 'To add 2', 'Not found 1'],
+        { timeout: 10_000 },
+      );
+      await expect(page.getByRole('progressbar')).toHaveCount(0);
+    });
+  });
+
   test.describe('when the file is not an export of the service', () => {
     test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);

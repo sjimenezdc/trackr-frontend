@@ -1,0 +1,25 @@
+.problems {
+  max-width: 40rem;
+  margin-bottom: var(--space-5);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.list {
+  margin: 0;
+  padding-left: var(--space-5);
+}

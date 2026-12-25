@@ -388,6 +388,47 @@ export const en = {
     matching: 'Matching your titles…',
     notFound: 'There is no such import.',
     importFailed: 'This import couldn’t be loaded.',
+    progress: (matched: string, total: string) => `${matched} of ${total} matched`,
+    stillMatching:
+      'You can leave this page: matching carries on, and the import stays in your imports.',
+    loadingRows: (loaded: string, total: string) => `Loading ${loaded} of ${total} titles…`,
+    rowsFailed: 'The rest of the titles couldn’t be loaded.',
+    groups: {
+      check: 'To check',
+      onList: 'Already on your list',
+      add: 'To add',
+      notFound: 'Not found',
+      same: 'Same as your list',
+      leftOut: 'Left out',
+    },
+    groupHelp: {
+      check: 'More than one title could be this one.',
+      onList: 'Something differs from your list.',
+      add: 'Not on your list yet.',
+      notFound: 'No title found for these.',
+      same: 'Nothing to change.',
+      leftOut: 'These won’t be added.',
+    },
+    showMore: (count: string) => `Show ${count} more`,
+    /** A title from the file: its name, year and who made it. */
+    by: (names: string) => `by ${names}`,
+    finished: (date: string) => `finished ${date}`,
+    onListAs: (status: string) => `On your list: ${status}`,
+    marks: {
+      one: (count: string) => `Marks ${count} episode`,
+      other: (count: string) => `Marks ${count} episodes`,
+    },
+    allWatched: 'All watched already',
+    episodesNotFound: {
+      one: (count: string) => `${count} not found`,
+      other: (count: string) => `${count} not found`,
+    },
+    episode: (season: number, episode: number) => `S${season} E${episode}`,
+    episodes: (season: number, first: number, last: number) => `S${season} E${first} to E${last}`,
+    problems: {
+      one: (count: string) => `${count} note about the file`,
+      other: (count: string) => `${count} notes about the file`,
+    },
     back: '‹ Import your lists',
   },
   errors: {
