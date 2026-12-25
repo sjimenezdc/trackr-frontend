@@ -166,6 +166,55 @@ describe('TrailerButton', () => {
     });
   });
 
+  describe('languages', () => {
+    const rowsText = () =>
+      within(screen.getByRole('region', { name: /^(Trailers|Tráileres) · 3$/ }))
+        .getAllByRole('button')
+        .map((row) => row.textContent);
+    const inLanguages = [
+      finalTrailer,
+      video('spanishTra1', { name: 'Tráiler oficial', language: 'es' }),
+      video('silentTrai1', { name: 'Silent teaser', type: 'teaser', language: null }),
+    ];
+
+    describe('when the reader is English', () => {
+      beforeEach(async () => {
+        await openSheet(inLanguages);
+      });
+
+      it('should say the language of the videos not in English, and none of those of no language', () => {
+        expect(rowsText()).toEqual([
+          'Final Trailer Trailer · Oct 2026 Playing',
+          'Tráiler oficial Trailer · Oct 2026 · Spanish',
+          'Silent teaser Teaser · Oct 2026',
+        ]);
+      });
+
+      it("should mark each name with its video's language, for screen readers", () => {
+        expect(screen.getByText('Tráiler oficial')).toHaveAttribute('lang', 'es');
+      });
+    });
+
+    describe('when the reader is Spanish', () => {
+      beforeEach(async () => {
+        render(
+          <WordsContext.Provider value={es}>
+            <TrailerButton videos={inLanguages} name="Dune: Part Three" />
+          </WordsContext.Provider>,
+        );
+        await user.click(button()!);
+      });
+
+      it('should say the language of the videos not in Spanish, in Spanish', () => {
+        expect(rowsText()).toEqual([
+          'Final Trailer Tráiler · oct 2026 · inglés Reproduciendo',
+          'Tráiler oficial Tráiler · oct 2026',
+          'Silent teaser Avance · oct 2026',
+        ]);
+      });
+    });
+  });
+
   describe('shorts', () => {
     const groupNames = () =>
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);

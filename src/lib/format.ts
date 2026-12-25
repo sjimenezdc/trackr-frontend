@@ -123,6 +123,26 @@ export function formatMonth(moment: string, words: Words = en): string {
   }).format(new Date(moment));
 }
 
+const languageNames = new Map<string, Intl.DisplayNames>();
+
+/**
+ * A language's name in the words' language, as it is said in a sentence: "en" is "English", and
+ * "inglés" in Spanish. Null for a code the browser can't name.
+ */
+export function formatLanguage(code: string, words: Words = en): string | null {
+  let names = languageNames.get(words.language);
+  if (!names) {
+    names = new Intl.DisplayNames([words.language], { type: 'language', fallback: 'none' });
+    languageNames.set(words.language, names);
+  }
+  try {
+    return names.of(code) ?? null;
+  } catch {
+    // Not a language code at all.
+    return null;
+  }
+}
+
 /** The day it is in UTC, as the API counts what has aired: 'YYYY-MM-DD'. */
 export function utcDay(time: Date = new Date()): string {
   return time.toISOString().slice(0, 10);

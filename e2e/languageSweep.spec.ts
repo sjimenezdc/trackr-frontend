@@ -10,9 +10,21 @@ import { BOOK, DETAIL, FILM, expect, fakeGoogle, haveSession, test } from './fix
  */
 
 /** Words the same in both languages, as in the words' unit test, and names. */
-const SAME = new Set(['Anime', 'Manga', 'Series', 'Trackr', 'TMDB', 'JustWatch']);
-/** The fake API's English that isn't marked with a language: a long name, and a season's own name. */
-const API_TEXT = ['A name that goes on and on', 'Season 1'];
+const SAME = new Set([
+  'Anime',
+  'Manga',
+  'Series',
+  'Shorts',
+  'Trackr',
+  'TMDB',
+  'JustWatch',
+  'YouTube',
+]);
+/**
+ * The fake API's English that isn't marked with a language: a long name, a season's own name, and the
+ * playing video's name in the player's title ("Tráiler: Final Season Trailer").
+ */
+const API_TEXT = ['A name that goes on and on', 'Season 1', 'Final Season Trailer'];
 /** A value the functions are called with, to find their fixed parts. */
 const MARK = '\u0000';
 
@@ -138,6 +150,22 @@ test.describe('Language sweep', () => {
         expect(englishIn(await textOf(page))).toEqual([]);
       });
     }
+
+    test('should leave no English in the trailer sheet', async ({ page }) => {
+      await visit(page, `/title/${DETAIL.id}`);
+      await page.getByRole('button', { name: 'Tráiler 6 vídeos' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Breaking Bad' });
+      await sheet.getByText('Más vídeos · 2').click();
+
+      await expect(sheet.getByRole('heading', { level: 3 })).toHaveText([
+        'Tráileres · 2',
+        'Shorts · 2',
+      ]);
+      await expect(sheet.getByRole('button', { name: /^Final Season Trailer/ })).toHaveText(
+        'Final Season Trailer Tráiler · jul 2013 · inglés Reproduciendo',
+      );
+      expect(englishIn(await textOf(page))).toEqual([]);
+    });
 
     test("should leave no English when an episode can't be saved", async ({ page, api }) => {
       await visit(page, `/title/${DETAIL.id}`);

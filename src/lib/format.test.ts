@@ -2,6 +2,7 @@ import {
   formatCount,
   formatDate,
   formatDay,
+  formatLanguage,
   formatMonth,
   formatNames,
   formatPages,
@@ -123,6 +124,21 @@ describe('format', () => {
     ])('when it is %s', (date, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatDate(date)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatLanguage', () => {
+    describe.each([
+      ['en', 'English', 'English'],
+      ['en', 'Spanish', 'inglés'],
+      ['es', 'English', 'Spanish'],
+      ['ja', 'Spanish', 'japonés'],
+      ['zz', 'English', null],
+      ['not a code', 'English', null],
+    ])('when it is %s, said in %s', (code, language, expected) => {
+      it(`should be ${JSON.stringify(expected)}`, () => {
+        expect(formatLanguage(code, language === 'Spanish' ? es : en)).toBe(expected);
       });
     });
   });

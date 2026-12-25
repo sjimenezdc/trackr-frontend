@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Video } from '../../api/types';
-import { formatMonth } from '../../lib/format';
+import { formatLanguage, formatMonth } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
+import type { Words } from '../../lib/words/en';
 import { TrailerPlayer } from './TrailerPlayer';
 import styles from './TrailerSheet.module.css';
 import type { VideoGroups } from './videoGroups';
@@ -123,6 +124,19 @@ export function TrailerSheet({
   );
 }
 
+/**
+ * A video's kind and month, and its language when it isn't the reader's (D15): "Tráiler · oct 2026 ·
+ * inglés". A video of no language, or one the browser can't name, says none.
+ */
+function factsOf(video: Video, words: Words): string[] {
+  const facts = [words.trailers.kinds[video.type], formatMonth(video.publishedAt, words)];
+  const language =
+    video.language !== null && video.language !== words.language
+      ? formatLanguage(video.language, words)
+      : null;
+  return language === null ? facts : [...facts, language];
+}
+
 /** A Short: its 9:16 picture, and its name under it. */
 function ShortCard({
   video,
@@ -174,9 +188,7 @@ function VideoRow({
         <span className={styles.videoName} lang={video.language ?? undefined}>
           {video.name}
         </span>{' '}
-        <span className={styles.facts}>
-          {words.trailers.kinds[video.type]} · {formatMonth(video.publishedAt, words)}
-        </span>
+        <span className={styles.facts}>{factsOf(video, words).join(' · ')}</span>
       </span>
       {playing && ' '}
       {playing && <span className={styles.now}>{words.trailers.playing}</span>}
