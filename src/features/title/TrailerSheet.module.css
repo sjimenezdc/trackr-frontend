@@ -238,10 +238,18 @@
   }
 }
 
-/* A dialog over the dimmed page, the list beside the player. */
+/*
+ * A dialog over the dimmed page, the list beside the player. As wide as a wide video as tall as the
+ * screen allows, with the list and the spaces beside it, and no wider than the screen: no fixed
+ * width, so a big screen gets a big player.
+ */
 @media (min-width: 64rem) {
   .sheet {
-    width: min(72rem, calc(100% - 2 * var(--gutter)));
+    --player-max-height: calc(100dvh - 2 * var(--gutter) - 9rem);
+    width: min(
+      calc(100% - 2 * var(--gutter)),
+      calc(var(--player-max-height) * 16 / 9 + 20rem + var(--space-4) + 2 * var(--space-3))
+    );
     height: fit-content;
     max-height: calc(100dvh - 2 * var(--gutter));
     margin: auto;
@@ -261,6 +269,6 @@
   }
 
   .stage {
-    --player-max-height: calc(100dvh - 2 * var(--gutter) - 9rem);
+    --player-max-height: inherit;
   }
 }
