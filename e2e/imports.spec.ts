@@ -51,7 +51,7 @@ test.describe('The import page', () => {
     });
 
     test("should send it as Goodreads', and open the import", async ({ page, api }) => {
-      await expect(page.getByRole('status')).toHaveText('Matching your titles…');
+      await expect(page.getByText('Matching your titles…')).toBeVisible();
       expect([page.url().includes('/library/import/'), api.imports.uploads]).toEqual([
         true,
         [{ source: 'goodreads', contentType: 'text/csv', size: GOODREADS.length }],
@@ -59,7 +59,7 @@ test.describe('The import page', () => {
     });
 
     test('should list it under your imports, back on the page', async ({ page }) => {
-      await expect(page.getByRole('status')).toBeVisible();
+      await expect(page.getByText('Matching your titles…')).toBeVisible();
       await page.getByRole('link', { name: '‹ Import your lists' }).click();
 
       await expect(page.getByRole('region', { name: 'Your imports' }).getByRole('link')).toHaveText(
@@ -96,6 +96,50 @@ test.describe('The import page', () => {
         { timeout: 10_000 },
       );
       await expect(page.getByRole('progressbar')).toHaveCount(0);
+    });
+  });
+
+  test.describe('when rows are checked', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.exports.goodreads = [
+        { record: { name: 'Emma' }, outcome: 'doubtful', candidates: [TITLES[4]!, TITLES[5]!] },
+        { record: { name: 'Nowhere' }, outcome: 'not_found' },
+        { record: { name: 'Title 3' }, outcome: 'sure', title: TITLES[3] },
+      ];
+      api.imports.catalog = TITLES;
+      await page.goto('/library/import?source=goodreads');
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(GOODREADS),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+      await page.getByRole('region', { name: 'To check' }).waitFor({ timeout: 10_000 });
+    });
+
+    test('should pick a candidate, find another by search, and leave one out', async ({ page }) => {
+      const toAdd = page.getByRole('region', { name: 'To add' });
+
+      await page
+        .getByRole('button', { name: `This one: ${TITLES[5]!.name} (${TITLES[5]!.year})` })
+        .click();
+      await expect(toAdd.getByRole('listitem')).toHaveCount(2);
+      await expect(page.getByRole('region', { name: 'To check' })).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Find it' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Find “Nowhere”' });
+      await sheet
+        .getByRole('button', { name: `Choose: ${TITLES[7]!.name} (${TITLES[7]!.year})` })
+        .click();
+      await expect(sheet).toHaveCount(0);
+      await expect(toAdd.getByRole('listitem')).toHaveCount(3);
+      await expect(page.getByRole('region', { name: 'Not found' })).toHaveCount(0);
+
+      await page.getByRole('button', { name: `Leave out: ${TITLES[3]!.name}` }).click();
+      await expect(toAdd.getByRole('listitem')).toHaveCount(2);
+      await expect(page.getByText('Left out 1')).toBeVisible();
     });
   });
 

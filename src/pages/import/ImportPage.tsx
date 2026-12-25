@@ -1,9 +1,14 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
+import { chooseImportRow } from '../../api/imports';
+import type { ImportRow, ImportRowChoiceInput } from '../../api/types';
 import { ImportProblems } from '../../features/import/ImportProblems';
 import { ImportProgress } from '../../features/import/ImportProgress';
+import { groupOf } from '../../features/import/review';
 import { ReviewGroups } from '../../features/import/ReviewGroups';
+import { rowId } from '../../features/import/ReviewRow';
 import { importName } from '../../features/import/sources';
 import { formatNumber } from '../../lib/format';
 import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
@@ -14,6 +19,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './ImportPage.module.css';
+import { FindTitleSheet } from './FindTitleSheet';
 import { useImportReview } from './useImportReview';
 
 /** One import, from matching to applied (imports.md D1): its progress, then its review by group. */
@@ -67,6 +73,19 @@ function OneImport() {
   const { imports } = words;
   const { importId = '' } = useParams();
   const found = useImportReview(importId);
+  const [chosen, setChosen] = useState<ReadonlyMap<number, ImportRow>>(new Map());
+  const [finding, setFinding] = useState<ImportRow | null>(null);
+  // Where a row went once chosen, for screen readers: its button is gone with it.
+  const [said, setSaid] = useState('');
+  const [moved, setMoved] = useState<number | null>(null);
+
+  // Once a row has moved, focus goes to it; to its group's heading if that is folded.
+  useEffect(() => {
+    if (moved === null) return;
+    const element = document.getElementById(rowId(moved));
+    const folded = element?.closest('details:not([open])');
+    (folded?.querySelector('summary') ?? element)?.focus();
+  }, [moved, chosen]);
 
   if (found.status === 'error') {
     if (found.error instanceof ApiError && found.error.status === 404) {
@@ -98,7 +117,18 @@ function OneImport() {
       </>
     );
   }
-  const { import: shown, rows, loadingRows, rowsError, retryRows } = found;
+  const { import: shown, loadingRows, rowsError, retryRows } = found;
+  // Rows as chosen since they were loaded.
+  const rows = found.rows.map((row) => chosen.get(row.position) ?? row);
+  const choose = async (row: ImportRow, choice: ImportRowChoiceInput) => {
+    const answer = await chooseImportRow(importId, row.position, choice);
+    setChosen((before) => new Map(before).set(answer.position, answer));
+    const group = groupOf(answer);
+    if (group !== groupOf(row) && group !== null) {
+      setSaid(imports.moved(answer.title?.name ?? answer.record.name, imports.groups[group]));
+      setMoved(answer.position);
+    }
+  };
   return (
     <>
       <PageTitle>{importName(shown, words)}</PageTitle>
@@ -114,7 +144,19 @@ function OneImport() {
       </p>
       {shown.status === 'matching' && <ImportProgress found={shown} />}
       <ImportProblems found={shown} />
-      {shown.status !== 'matching' && <ReviewGroups rows={rows} />}
+      {shown.status !== 'matching' && (
+        <ReviewGroups rows={rows} onChoose={choose} onFind={setFinding} />
+      )}
+      <p className="visually-hidden" role="status">
+        {said}
+      </p>
+      {finding && (
+        <FindTitleSheet
+          row={finding}
+          onChoose={(titleId) => choose(finding, { titleId })}
+          onClose={() => setFinding(null)}
+        />
+      )}
       {rowsError !== null && (
         <ErrorState onRetry={retryRows}>
           {errorMessage(rowsError, { tooMany: imports.tooMany, other: imports.rowsFailed }, words)}

@@ -67,18 +67,28 @@ export interface FakeImports {
   uploads: { source: string; contentType: string; size: number }[];
   /** The imports made, newest first. */
   imports: StoredImport[];
+  /** Titles a row may be given that aren't its candidates, as found by searching. */
+  catalog: Title[];
 }
 
 interface StoredImport {
   import: Import;
   rows: FakeImportRow[];
   choices: Choice[];
+  catalog: Title[];
   readsLeft: number;
   applied: boolean;
 }
 
 export function fakeImports(): FakeImports {
-  return { exports: {}, matchingReads: 1, uploadFails: null, uploads: [], imports: [] };
+  return {
+    exports: {},
+    matchingReads: 1,
+    uploadFails: null,
+    uploads: [],
+    imports: [],
+    catalog: [],
+  };
 }
 
 /**
@@ -136,6 +146,7 @@ export async function answerImports(
           },
           rows,
           choices: rows.map(() => ({})),
+          catalog: state.catalog,
           readsLeft: state.matchingReads,
           applied: false,
         };
@@ -259,7 +270,9 @@ function rowOf(stored: StoredImport, index: number): ImportRow {
   const choice = stored.choices[index] ?? {};
   const title =
     (choice.titleId &&
-      [row.title, ...(row.candidates ?? [])].find((t) => t?.id === choice.titleId)) ||
+      [row.title, ...(row.candidates ?? []), ...stored.catalog].find(
+        (t) => t?.id === choice.titleId,
+      )) ||
     (row.outcome === 'sure' ? row.title : undefined);
   const record = recordOf(row);
   return {

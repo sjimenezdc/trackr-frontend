@@ -1,13 +1,16 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiError } from '../../api/client';
-import { getImport } from '../../api/imports';
-import type { Import, ImportRow, Title } from '../../api/types';
+import { searchTitles } from '../../api/catalog';
+import { chooseImportRow, getImport } from '../../api/imports';
+import type { Import, ImportRow, ImportRowChoiceInput, Title } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { ImportPage } from './ImportPage';
 
 vi.mock('../../api/imports');
+vi.mock('../../api/catalog');
 
 const matching: Import = {
   id: 'i1',
@@ -85,7 +88,7 @@ describe('ImportPage', () => {
       beforeEach(async () => {
         vi.mocked(getImport).mockResolvedValue({ import: matching, rows: [], nextCursor: null });
         open();
-        await screen.findByRole('status');
+        await screen.findByText('Matching your titles…');
       });
 
       it('should show how far it is', () => {
@@ -98,7 +101,7 @@ describe('ImportPage', () => {
       it('should name it by its source and day, say so, and link back', () => {
         expect([
           screen.getByRole('heading', { level: 1 }).textContent,
-          screen.getByRole('status').textContent,
+          screen.getAllByRole('status')[0]?.textContent,
           screen.getByRole('link', { name: '‹ Import your lists' }).getAttribute('href'),
         ]).toEqual(['Letterboxd · Dec 25, 2026', 'Matching your titles…', '/library/import']);
       });
@@ -148,14 +151,12 @@ describe('ImportPage', () => {
       });
 
       it("should show a row's title, or else what the file says, and what it will be", () => {
-        expect([
-          within(screen.getByRole('region', { name: 'To add' })).getByRole('listitem').textContent,
-          within(screen.getByRole('region', { name: 'To check' })).getByRole('listitem')
-            .textContent,
-        ]).toEqual([
-          'DuneDuneFilm · 2021Completed · finished Mar 2, 2024 · ★ 4,54,5 stars',
-          'In the file 1In the file 11999 · by Ana Pérez, Luis GilCompleted · finished Mar 2, 2024 · ★ 4,54,5 stars',
-        ]);
+        expect(screen.getByRole('region', { name: 'To add' })).toHaveTextContent(
+          'DuneFilm · 2021Completed · finished Mar 2, 2024 · ★ 4,54,5 stars',
+        );
+        expect(screen.getByRole('region', { name: 'To check' })).toHaveTextContent(
+          'In the file 11999 · by Ana Pérez, Luis GilCompleted · finished Mar 2, 2024 · ★ 4,54,5 stars',
+        );
       });
 
       it('should count the problems by reason, folded', () => {
@@ -163,6 +164,205 @@ describe('ImportPage', () => {
           screen.getByText('3 notes about the file').closest('details')?.open,
           screen.getAllByText(/\(\d\)$/).map((item) => item.textContent),
         ]).toEqual([false, ['a date that couldn’t be read (2)', 'no name (1)']]);
+      });
+    });
+
+    describe('choosing', () => {
+      let user: ReturnType<typeof userEvent.setup>;
+      const emma = { ...dune, id: 'e1', name: 'Emma', year: 2020 } as Title;
+      const emma1996 = { ...dune, id: 'e2', name: 'Emma', year: 1996 } as Title;
+      const emma2009 = { ...dune, id: 'e3', name: 'Emma', year: 2009, mediaType: 'tv' } as Title;
+      const doubtful = aRow(1, 'unresolved', {
+        outcome: 'doubtful',
+        record: { ...aRow(1, 'new').record, name: 'Emma', mediaType: 'movie' },
+        candidates: [emma, emma1996],
+      });
+      /** The row as the API answers once chosen. */
+      const answered = (choice: ImportRowChoiceInput): ImportRow =>
+        'skip' in choice
+          ? {
+              ...doubtful,
+              outcome: choice.skip ? 'skipped' : 'doubtful',
+              review: { ...doubtful.review, state: choice.skip ? 'skipped' : 'unresolved' },
+            }
+          : 'titleId' in choice
+            ? {
+                ...doubtful,
+                title: [emma, emma1996, emma2009].find(({ id }) => id === choice.titleId)!,
+                choice: { skip: false, titleId: choice.titleId, keep: {} },
+                review: { ...doubtful.review, state: 'new' },
+              }
+            : doubtful;
+      const region = (name: string) => screen.getByRole('region', { name });
+
+      beforeEach(async () => {
+        user = userEvent.setup();
+        vi.mocked(getImport).mockImplementation(async (_id, options) => ({
+          import: ready,
+          rows: options?.limit === 1 ? [] : [doubtful],
+          nextCursor: null,
+        }));
+        vi.mocked(chooseImportRow).mockImplementation(async (_id, _position, choice) =>
+          answered(choice),
+        );
+        vi.mocked(searchTitles).mockResolvedValue({ data: [emma2009] as never, language: 'en' });
+        open();
+        await screen.findByRole('region', { name: 'To check' });
+      });
+
+      afterEach(() => {
+        vi.mocked(chooseImportRow).mockReset();
+      });
+
+      describe('when a candidate is picked', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'This one: Emma (1996)' }));
+          await screen.findByRole('region', { name: 'To add' });
+        });
+
+        it('should send it, move the row to its group, and say so', () => {
+          expect([
+            vi.mocked(chooseImportRow).mock.calls,
+            screen.queryByRole('region', { name: 'To check' }),
+            within(region('To add')).getByText('1996', { exact: false }).textContent,
+            screen.getByText('Emma moved to To add'),
+          ]).toEqual([[['i1', 1, { titleId: 'e2' }]], null, 'Film · 1996', expect.anything()]);
+        });
+      });
+
+      describe('when a candidate is picked with the keyboard', () => {
+        beforeEach(async () => {
+          screen.getByRole('button', { name: 'This one: Emma (1996)' }).focus();
+          await user.keyboard('{Enter}');
+          await screen.findByRole('region', { name: 'To add' });
+        });
+
+        it('should take the focus to the row, in its new group', () => {
+          expect(document.activeElement).toBe(
+            within(region('To add')).getByRole('listitem', { name: 'Emma' }),
+          );
+        });
+      });
+
+      describe('when the row is left out', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'Leave out: Emma' }));
+          await screen.findByText('Left out');
+        });
+
+        it('should take the focus to the folded group it went to', () => {
+          expect(document.activeElement?.textContent).toBe('Left out 1');
+        });
+      });
+
+      describe('when Change is pressed on the chosen row', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'This one: Emma (1996)' }));
+          await user.click(await screen.findByRole('button', { name: 'Change: Emma' }));
+        });
+
+        it('should offer the candidates again, where it is', () => {
+          expect(
+            within(region('To add'))
+              .getAllByRole('button', { name: /^This one/ })
+              .map((button) => button.getAttribute('aria-label')),
+          ).toEqual(['This one: Emma (2020)', 'This one: Emma (1996)']);
+        });
+      });
+
+      describe('when another is picked after Change', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'This one: Emma (1996)' }));
+          await user.click(await screen.findByRole('button', { name: 'Change: Emma' }));
+          await user.click(screen.getByRole('button', { name: 'This one: Emma (2020)' }));
+          await within(region('To add')).findByText('Film · 2020');
+        });
+
+        it('should send it, and stop offering the candidates', () => {
+          expect([
+            vi.mocked(chooseImportRow).mock.calls.at(-1)?.[2],
+            screen.queryAllByRole('button', { name: /^This one/ }),
+          ]).toEqual([{ titleId: 'e1' }, []]);
+        });
+      });
+
+      describe('when the choice cannot be saved', () => {
+        beforeEach(async () => {
+          vi.mocked(chooseImportRow).mockRejectedValue(new Error('offline'));
+          await user.click(screen.getByRole('button', { name: 'This one: Emma (2020)' }));
+          await screen.findByRole('alert');
+        });
+
+        it('should keep the row where it was, and say so', () => {
+          expect([
+            within(region('To check')).getByRole('alert').textContent,
+            screen.queryByRole('region', { name: 'To add' }),
+          ]).toEqual(['That couldn’t be saved. Try again.', null]);
+        });
+      });
+
+      describe('when the row is left out, then put back', () => {
+        let calls: unknown[];
+        let leftOut: string | null | undefined;
+
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'Leave out: Emma' }));
+          const summary = await screen.findByText('Left out');
+          leftOut = summary.closest('summary')?.textContent;
+          await user.click(summary);
+          await user.click(screen.getByRole('button', { name: 'Put back: Emma' }));
+          await screen.findByRole('region', { name: 'To check' });
+          calls = vi.mocked(chooseImportRow).mock.calls.map(([, , choice]) => choice);
+        });
+
+        it('should send each, and move it there and back', () => {
+          expect([calls, leftOut]).toEqual([[{ skip: true }, { skip: false }], 'Left out 1']);
+        });
+      });
+
+      describe('when none of the candidates is it', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'None of these' }));
+          await screen.findByRole('dialog', { name: 'Find “Emma”' });
+        });
+
+        it("should search for the row's name, in its type", () => {
+          expect([
+            vi.mocked(searchTitles).mock.calls[0]?.[0],
+            screen.getByRole('searchbox', { name: 'Search titles' }),
+          ]).toEqual([{ q: 'Emma', type: 'movie', limit: 20 }, expect.anything()]);
+        });
+      });
+
+      describe('when a title is chosen in the search', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'None of these' }));
+          await user.click(await screen.findByRole('button', { name: 'Choose: Emma (2009)' }));
+          await screen.findByRole('region', { name: 'To add' });
+        });
+
+        it('should send it, close the search, and move the row', () => {
+          expect([
+            vi.mocked(chooseImportRow).mock.calls[0]?.[2],
+            screen.queryByRole('dialog'),
+            within(region('To add')).getByText('2009', { exact: false }).textContent,
+          ]).toEqual([{ titleId: 'e3' }, null, 'Series · 2009']);
+        });
+      });
+
+      describe('when the choice from the search cannot be saved', () => {
+        beforeEach(async () => {
+          vi.mocked(chooseImportRow).mockRejectedValue(new Error('offline'));
+          await user.click(screen.getByRole('button', { name: 'None of these' }));
+          await user.click(await screen.findByRole('button', { name: 'Choose: Emma (2009)' }));
+          await within(screen.getByRole('dialog')).findByRole('alert');
+        });
+
+        it('should stay open, and say so', () => {
+          expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe(
+            'That couldn’t be saved. Try again.',
+          );
+        });
       });
     });
 
