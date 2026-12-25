@@ -53,9 +53,9 @@ describe('headers', () => {
         );
       });
 
-      it('should only load pictures from itself, TMDB, Open Library (with its archive.org redirects) and Google accounts', () => {
+      it("should only load pictures from itself, TMDB, Open Library (with its archive.org redirects), Google accounts and YouTube's videos", () => {
         expect(policy()).toContain(
-          "img-src 'self' data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.us.archive.org https://lh3.googleusercontent.com;",
+          "img-src 'self' data: https://image.tmdb.org https://covers.openlibrary.org https://archive.org https://*.us.archive.org https://lh3.googleusercontent.com https://i.ytimg.com;",
         );
       });
 
@@ -69,14 +69,14 @@ describe('headers', () => {
         );
       });
 
-      it("should allow the styles, frame and requests of Google's sign-in only", () => {
+      it("should allow the styles, frame and requests of Google's sign-in, and YouTube's player without cookies", () => {
         expect([
           policy().match(/style-src [^;]*/)?.[0],
           policy().match(/frame-src [^;]*/)?.[0],
           policy().match(/connect-src [^;]*/)?.[0],
         ]).toEqual([
           "style-src 'self' https://accounts.google.com/gsi/style",
-          'frame-src https://accounts.google.com/gsi/',
+          'frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com',
           "connect-src 'self' https://accounts.google.com/gsi/",
         ]);
       });

@@ -18,11 +18,13 @@ export function securityHeaders(html: string): Record<string, string> {
     // is a page-sized logo. A hash would break whenever Google changes them, so <style> tags may
     // be inline. style="…" attributes still may not (style-src above). See .context/sign-in.md.
     'style-src-elem': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
-    'frame-src': ['https://accounts.google.com/gsi/'],
+    // Google's sign-in, and trailers: YouTube's player without its tracking cookies (trailers.md D9).
+    // The page itself loads nothing from YouTube; only the open trailer sheet does.
+    'frame-src': ['https://accounts.google.com/gsi/', 'https://www.youtube-nocookie.com'],
     // data: is for the empty icon in index.html. TMDB's and Open Library's for covers (books are
     // Open Library's), Google's for the pictures of signed-in users. Open Library's covers redirect
     // to archive.org, then to one of its servers (ia800404.us.archive.org), and every step of a
-    // redirect must be allowed.
+    // redirect must be allowed. YouTube's for the pictures of a title's videos, in the open trailer sheet.
     'img-src': [
       "'self'",
       'data:',
@@ -31,6 +33,7 @@ export function securityHeaders(html: string): Record<string, string> {
       'https://archive.org',
       'https://*.us.archive.org',
       'https://lh3.googleusercontent.com',
+      'https://i.ytimg.com',
     ],
     'connect-src': ["'self'", 'https://accounts.google.com/gsi/'],
     'base-uri': ["'none'"],

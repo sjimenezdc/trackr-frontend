@@ -200,6 +200,11 @@ export const es: Words = {
     tooMany: 'Demasiadas solicitudes.',
     failed: 'No se pudo cargar dónde verlo.',
   },
+  trailers: {
+    playerTitle: (name: string) => `Tráiler: ${name}`,
+    didNotLoad: 'El vídeo no se ha cargado.',
+    watchOnYouTube: 'Ver en YouTube',
+  },
   titlePage: {
     loading: 'Cargando…',
     synopsis: 'Sinopsis',

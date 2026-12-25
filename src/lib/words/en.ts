@@ -233,6 +233,12 @@ export const en = {
     tooMany: 'Too many requests.',
     failed: 'Where to watch it couldn’t be loaded.',
   },
+  trailers: {
+    /** The player's frame, for screen readers: "Trailer: Official Trailer". */
+    playerTitle: (name: string) => `Trailer: ${name}`,
+    didNotLoad: 'The video didn’t load.',
+    watchOnYouTube: 'Watch on YouTube',
+  },
   titlePage: {
     loading: 'Loading…',
     synopsis: 'Synopsis',
