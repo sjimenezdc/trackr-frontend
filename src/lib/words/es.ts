@@ -205,6 +205,7 @@ export const es: Words = {
     didNotLoad: 'El vídeo no se ha cargado.',
     watchOnYouTube: 'Ver en YouTube',
     trailer: 'Tráiler',
+    shorts: 'Shorts',
     videos: 'Vídeos',
     count: {
       one: (count: string) => `${count} vídeo`,

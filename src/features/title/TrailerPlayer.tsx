@@ -32,8 +32,11 @@ export function TrailerPlayer({ video }: { video: Pick<Video, 'key' | 'name' | '
   const words = useWords();
   return (
     <div className={styles.player}>
-      {/* A new video is a new frame, and a new wait. */}
-      <Frame key={video.key} video={video} language={words.language} />
+      {/* One box for every video, so that it eases from one shape to the next (D10). */}
+      <div className={styles.box} data-shape={video.shape === 'vertical' ? 'vertical' : 'wide'}>
+        {/* A new video is a new frame, and a new wait. */}
+        <Frame key={video.key} video={video} language={words.language} />
+      </div>
       <a className={styles.link} href={youTubeUrl(video.key)} target="_blank" rel="noopener">
         {words.trailers.watchOnYouTube} <span aria-hidden="true">↗</span>
         <span className="visually-hidden"> {words.watch.newTab}</span>
@@ -42,13 +45,7 @@ export function TrailerPlayer({ video }: { video: Pick<Video, 'key' | 'name' | '
   );
 }
 
-function Frame({
-  video,
-  language,
-}: {
-  video: Pick<Video, 'key' | 'name' | 'shape'>;
-  language: string;
-}) {
+function Frame({ video, language }: { video: Pick<Video, 'key' | 'name'>; language: string }) {
   const words = useWords();
   const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading');
 
@@ -58,22 +55,18 @@ function Frame({
     return () => clearTimeout(timer);
   }, [state]);
 
-  return (
-    <div className={styles.box} data-shape={video.shape === 'vertical' ? 'vertical' : 'wide'}>
-      {state === 'failed' ? (
-        <p className={styles.failed} role="status">
-          {words.trailers.didNotLoad}
-        </p>
-      ) : (
-        <iframe
-          className={styles.frame}
-          src={embedUrl(video.key, language)}
-          title={words.trailers.playerTitle(video.name)}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          onLoad={() => setState('loaded')}
-        />
-      )}
-    </div>
+  return state === 'failed' ? (
+    <p className={styles.failed} role="status">
+      {words.trailers.didNotLoad}
+    </p>
+  ) : (
+    <iframe
+      className={styles.frame}
+      src={embedUrl(video.key, language)}
+      title={words.trailers.playerTitle(video.name)}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+      onLoad={() => setState('loaded')}
+    />
   );
 }

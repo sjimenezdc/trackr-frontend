@@ -1,3 +1,10 @@
+/* The width over the height of the player: 16:9 unless a box says otherwise. */
+@property --player-ratio {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1.777778;
+}
+
 /* The player and its link to YouTube, centred. */
 .player {
   display: flex;
@@ -15,16 +22,15 @@
   overflow: hidden;
   border-radius: var(--radius-md);
   background: #000;
-}
-
-.box[data-shape='wide'] {
-  aspect-ratio: 16 / 9;
-  width: min(100%, calc(var(--player-max-height, 70dvh) * 16 / 9));
+  aspect-ratio: var(--player-ratio);
+  width: min(100%, calc(var(--player-max-height, 70dvh) * var(--player-ratio)));
+  /* From one shape to the next in 200 ms (D10): a registered number, so it can ease. At once with
+     reduced motion, as every transition (base.css). */
+  transition: --player-ratio 200ms ease;
 }
 
 .box[data-shape='vertical'] {
-  aspect-ratio: 9 / 16;
-  width: min(100%, calc(var(--player-max-height, 70dvh) * 9 / 16));
+  --player-ratio: 0.5625;
 }
 
 .frame {

@@ -43,7 +43,11 @@ export function TrailerButton({
         onClick={() => setOpen(true)}
       >
         <span aria-hidden="true">▶</span>{' '}
-        {groups.trailers.length > 0 ? words.trailers.trailer : words.trailers.videos}{' '}
+        {groups.trailers.length > 0
+          ? words.trailers.trailer
+          : groups.shorts.length > 0
+            ? words.trailers.shorts
+            : words.trailers.videos}{' '}
         <small className={styles.count}>
           {formatPlural(videos.length, words.trailers.count, words)}
         </small>

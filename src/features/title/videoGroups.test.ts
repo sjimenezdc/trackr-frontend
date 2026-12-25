@@ -43,11 +43,12 @@ describe('videoGroups', () => {
     describe.each([
       ['a trailer', [video('clip', { type: 'clip' }), video('trailer')], 'trailer'],
       [
-        'no trailer',
-        [video('short', { shape: 'vertical' }), video('clip', { type: 'clip' })],
-        'clip',
+        'no trailer, but a Short',
+        [video('clip', { type: 'clip' }), video('short', { shape: 'vertical' })],
+        'short',
       ],
-      ['only vertical videos', [video('short', { shape: 'vertical' })], null],
+      ['only other videos', [video('clip', { type: 'clip' })], 'clip'],
+      ['nothing', [], null],
     ])('when there is %s', (_, videos, expected) => {
       it(`should be ${expected}`, () => {
         expect(firstVideo(groupVideos(videos))?.key ?? null).toBe(expected);

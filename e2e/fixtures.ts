@@ -212,6 +212,8 @@ export const VIDEOS: Record<string, Video[]> = {
       type: 'bloopers',
       publishedAt: '2013-11-26T16:00:00.000Z',
     }),
+    aVideo('shortBB0001', { name: 'Say my name.', type: 'clip', shape: 'vertical' }),
+    aVideo('shortBB0002', { name: 'Tread lightly.', type: 'teaser', shape: 'vertical' }),
   ],
 };
 
@@ -1111,7 +1113,7 @@ export const SCREENS: {
   { name: 'Search with an error', path: '/search?q=title', api: { failWith: 429 } },
   { name: 'Title', path: `/title/${DETAIL.id}` },
   { name: 'Title, signed in', path: `/title/${DETAIL.id}`, signedIn: true },
-  { name: 'Title, its trailer playing', path: `/title/${DETAIL.id}`, press: 'Trailer 4 videos' },
+  { name: 'Title, its trailer playing', path: `/title/${DETAIL.id}`, press: 'Trailer 6 videos' },
   {
     name: 'Series, signed in, not on the list',
     path: `/title/${DETAIL.id}`,

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { DETAIL, expect, test } from './fixtures';
 
-const button = (page: Page) => page.getByRole('button', { name: 'Trailer 4 videos' });
+const button = (page: Page) => page.getByRole('button', { name: 'Trailer 6 videos' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Breaking Bad' });
 const player = (page: Page) => sheet(page).locator('iframe');
 
@@ -66,6 +66,80 @@ test.describe('Trailers', () => {
       });
     });
   }
+
+  test.describe('when a Short is played', () => {
+    const ratio = async (page: Page) => {
+      const box = (await player(page).boundingBox())!;
+      return Math.round((box.width / box.height) * 100);
+    };
+
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      test.describe(`when the screen is ${size.width} px wide`, () => {
+        test.beforeEach(async ({ page }) => {
+          await page.setViewportSize(size);
+          await page.goto(`/title/${DETAIL.id}`);
+          await button(page).click();
+          await sheet(page).getByRole('button', { name: 'Tread lightly.' }).click();
+        });
+
+        test('should play it tall, the Shorts first', async ({ page }) => {
+          await expect(player(page)).toHaveAttribute('title', 'Trailer: Tread lightly.');
+          await expect.poll(() => ratio(page)).toBe(56);
+          await expect(sheet(page).getByRole('heading', { level: 3 })).toHaveText([
+            'Shorts · 2',
+            'Trailers · 2',
+          ]);
+        });
+
+        test('should play a trailer wide again', async ({ page }) => {
+          await sheet(page)
+            .getByRole('button', { name: /^Final Season Trailer/ })
+            .click();
+
+          await expect.poll(() => ratio(page)).toBe(178);
+          await expect(sheet(page).getByRole('heading', { level: 3 }).first()).toHaveText(
+            'Trailers · 2',
+          );
+        });
+      });
+    }
+  });
+
+  test.describe('easing', () => {
+    const easing = (page: Page) =>
+      player(page).evaluate((frame) => {
+        const { transitionProperty, transitionDuration } = getComputedStyle(frame.parentElement!);
+        return [transitionProperty, parseFloat(transitionDuration)];
+      });
+
+    test.describe('when nothing asks for less motion', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto(`/title/${DETAIL.id}`);
+        await button(page).click();
+      });
+
+      test('should ease from one shape to the next in 200 ms', async ({ page }) => {
+        expect(await easing(page)).toEqual(['--player-ratio', 0.2]);
+      });
+    });
+
+    test.describe('when the system asks for less motion', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`/title/${DETAIL.id}`);
+        await button(page).click();
+      });
+
+      test('should change shape at once', async ({ page }) => {
+        const [, seconds] = await easing(page);
+
+        expect(seconds).toBeLessThan(0.001);
+      });
+    });
+  });
 
   test.describe('when the screen is a phone', () => {
     test.beforeEach(async ({ page }) => {

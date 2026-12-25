@@ -238,8 +238,12 @@ export const en = {
     playerTitle: (name: string) => `Trailer: ${name}`,
     didNotLoad: 'The video didn’t load.',
     watchOnYouTube: 'Watch on YouTube',
-    /** The button under the facts: "Trailer", or "Videos" for a title with no trailer. */
+    /**
+     * The button under the facts and the sheet's groups: "Trailer", else "Shorts" when there are only
+     * vertical videos, else "Videos".
+     */
     trailer: 'Trailer',
+    shorts: 'Shorts',
     videos: 'Videos',
     count: {
       one: (count: string) => `${count} video`,

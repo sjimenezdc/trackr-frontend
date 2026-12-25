@@ -21,10 +21,7 @@ export function groupVideos(videos: readonly Video[]): VideoGroups {
   return groups;
 }
 
-/**
- * The video the button opens (D8): the first trailer, else the first of the other wide videos.
- * Shorts are left to V6: until then a title with only Shorts has no button.
- */
-export function firstVideo({ trailers, more }: VideoGroups): Video | null {
-  return trailers[0] ?? more[0] ?? null;
+/** The video the button opens (D8): the first trailer, else the first Short, else the first other. */
+export function firstVideo({ trailers, shorts, more }: VideoGroups): Video | null {
+  return trailers[0] ?? shorts[0] ?? more[0] ?? null;
 }

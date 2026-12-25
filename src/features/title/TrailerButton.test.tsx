@@ -23,10 +23,11 @@ const teaser = video('teaserTrai1', {
 });
 const featurette = video('featurette1', { name: 'Making the worms', type: 'featurette' });
 const short = video('shortVideo1', { name: 'Their path', type: 'teaser', shape: 'vertical' });
+const otherShort = video('shortVideo2', { name: 'Fear nothing', type: 'clip', shape: 'vertical' });
 
 describe('TrailerButton', () => {
   let user: ReturnType<typeof userEvent.setup>;
-  const button = () => screen.queryByRole('button', { name: /^(Trailer|Videos|Tráiler)/ });
+  const button = () => screen.queryByRole('button', { name: /^(Trailer|Shorts|Videos|Tráiler)/ });
   const sheet = () => screen.queryByRole('dialog', { name: 'Dune: Part Three' });
   const frame = () => sheet()?.querySelector('iframe') ?? null;
   const show = (videos: Video[]) =>
@@ -75,12 +76,19 @@ describe('TrailerButton', () => {
       });
     });
 
-    describe.each([
-      ['no videos', []],
-      ['only vertical ones, until Shorts are shown', [short]],
-    ])('when there are %s', (_, videos) => {
+    describe('when there are only Shorts and other videos', () => {
       beforeEach(() => {
-        show(videos);
+        show([featurette, short]);
+      });
+
+      it('should offer the Shorts', () => {
+        expect(button()).toHaveAccessibleName('Shorts 2 videos');
+      });
+    });
+
+    describe('when there are no videos', () => {
+      beforeEach(() => {
+        show([]);
       });
 
       it('should show no button', () => {
@@ -124,8 +132,8 @@ describe('TrailerButton', () => {
         const trailers = within(screen.getByRole('region', { name: 'Trailers · 2' }));
 
         expect(trailers.getAllByRole('button').map((row) => row.textContent)).toEqual([
-          'Final TrailerTrailer · Oct 2026Playing',
-          'TeaserTeaser · Mar 2026',
+          'Final Trailer Trailer · Oct 2026 Playing',
+          'Teaser Teaser · Mar 2026',
         ]);
       });
 
@@ -154,6 +162,101 @@ describe('TrailerButton', () => {
           frame()?.getAttribute('title'),
           screen.getByText('More videos · 1').closest('details')?.hasAttribute('open'),
         ]).toEqual(['Trailer: Making the worms', true]);
+      });
+    });
+  });
+
+  describe('shorts', () => {
+    const groupNames = () =>
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    const box = () => frame()?.parentElement;
+
+    describe('when there are trailers and Shorts', () => {
+      beforeEach(async () => {
+        await openSheet([finalTrailer, short, otherShort]);
+      });
+
+      it('should play the trailer, wide, with the Shorts after the trailers', () => {
+        expect([box()?.getAttribute('data-shape'), groupNames()]).toEqual([
+          'wide',
+          ['Trailers · 1', 'Shorts · 2'],
+        ]);
+      });
+
+      it("should show each Short as a card, with YouTube's picture and its name", () => {
+        const shorts = within(screen.getByRole('region', { name: 'Shorts · 2' }));
+
+        expect(
+          shorts
+            .getAllByRole('button')
+            .map((card) => [card.textContent, card.querySelector('img')?.getAttribute('src')]),
+        ).toEqual([
+          ['Their path', 'https://i.ytimg.com/vi/shortVideo1/hqdefault.jpg'],
+          ['Fear nothing', 'https://i.ytimg.com/vi/shortVideo2/hqdefault.jpg'],
+        ]);
+      });
+    });
+
+    describe('when a Short is tapped', () => {
+      beforeEach(async () => {
+        await openSheet([finalTrailer, short, otherShort]);
+        await user.click(screen.getByRole('button', { name: 'Fear nothing' }));
+      });
+
+      it('should play it tall, in the same player', () => {
+        expect([
+          sheet()?.querySelectorAll('iframe').length,
+          frame()?.getAttribute('title'),
+          box()?.getAttribute('data-shape'),
+        ]).toEqual([1, 'Trailer: Fear nothing', 'vertical']);
+      });
+
+      it('should mark it, and put the Shorts first', () => {
+        expect([
+          screen.getByRole('button', { name: 'Fear nothing Playing' }),
+          groupNames(),
+        ]).toEqual([expect.any(HTMLButtonElement), ['Shorts · 2', 'Trailers · 1']]);
+      });
+    });
+
+    describe('when a trailer is played again after a Short', () => {
+      beforeEach(async () => {
+        await openSheet([finalTrailer, short]);
+        await user.click(screen.getByRole('button', { name: 'Their path' }));
+        await user.click(screen.getByRole('button', { name: /^Final Trailer/ }));
+      });
+
+      it('should play it wide, with the trailers first again', () => {
+        expect([box()?.getAttribute('data-shape'), groupNames()]).toEqual([
+          'wide',
+          ['Trailers · 1', 'Shorts · 1'],
+        ]);
+      });
+    });
+
+    describe('when there are Shorts and other videos, but no trailer', () => {
+      beforeEach(async () => {
+        await openSheet([featurette, short]);
+      });
+
+      it('should play the Short, the other videos folded', () => {
+        expect([
+          frame()?.getAttribute('title'),
+          screen.getByText('More videos · 1').closest('details')?.hasAttribute('open'),
+        ]).toEqual(['Trailer: Their path', false]);
+      });
+    });
+
+    describe('when there are only Shorts', () => {
+      beforeEach(async () => {
+        await openSheet([short, otherShort]);
+      });
+
+      it('should play the first, tall', () => {
+        expect([frame()?.getAttribute('title'), box()?.getAttribute('data-shape')]).toEqual([
+          'Trailer: Their path',
+          'vertical',
+        ]);
       });
     });
   });
