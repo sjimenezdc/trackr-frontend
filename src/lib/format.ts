@@ -114,6 +114,15 @@ export function formatDate(date: string, words: Words = en): string {
   );
 }
 
+/** A moment as month and year: "Oct 2026", "oct 2026" in Spanish. In UTC, as the API's. */
+export function formatMonth(moment: string, words: Words = en): string {
+  return new Intl.DateTimeFormat(words.language, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(moment));
+}
+
 /** The day it is in UTC, as the API counts what has aired: 'YYYY-MM-DD'. */
 export function utcDay(time: Date = new Date()): string {
   return time.toISOString().slice(0, 10);

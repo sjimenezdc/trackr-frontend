@@ -7,6 +7,7 @@ import { Adaptations } from '../../features/title/Adaptations';
 import { BOOK_SERIES_ID, BookSeries, hasSeriesToShow } from '../../features/title/BookSeries';
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
+import { TrailerButton } from '../../features/title/TrailerButton';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { WatchOptions } from '../../features/title/WatchOptions';
 import { utcDay } from '../../lib/format';
@@ -24,6 +25,7 @@ import { useBookSeries } from './useBookSeries';
 import styles from './TitlePage.module.css';
 import { useInLanguage } from './useInLanguage';
 import { useYourReading } from './useYourReading';
+import { useTitleVideos } from './useTitleVideos';
 import { useWatchOptions, type WatchOptionsLoad } from './useWatchOptions';
 import { useYourSeasons } from './useYourSeasons';
 import { YourEntry } from './YourEntry';
@@ -51,6 +53,7 @@ export function TitlePage() {
   const [pageChanges, setPageChanges] = useState(0);
   const reading = useYourReading(titleId, isBook, pageChanges);
   const watch = useWatchOptions(titleId, title.status === 'success' ? title.data.mediaType : null);
+  const videos = useTitleVideos(titleId, title.status === 'success' ? title.data.mediaType : null);
   const preview = previewFrom(useLocation().state, titleId);
   const navigate = useNavigate();
   const keptId = title.status === 'success' && title.data.id !== titleId ? title.data.id : null;
@@ -97,6 +100,10 @@ export function TitlePage() {
             language={language}
             seriesHref={
               bookSeries && hasSeriesToShow(bookSeries.series) ? `#${BOOK_SERIES_ID}` : null
+            }
+            headerEnd={
+              title.status === 'success' &&
+              videos && <TrailerButton videos={videos} name={title.data.name} language={language} />
             }
           >
             {title.status === 'success' ? (

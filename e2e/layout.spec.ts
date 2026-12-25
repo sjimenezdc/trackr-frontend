@@ -34,13 +34,26 @@ test.describe('Layout', () => {
           });
 
           test('should not cover the end of the page', async ({ page }) => {
-            const notice = page.getByRole('contentinfo').getByRole('paragraph');
+            // An open modal dialog covers the page on purpose: then it is the dialog's own end.
+            const dialog = page.locator('dialog[open]');
+            const notice = (await dialog.count())
+              ? dialog.locator('button:visible, summary:visible').last()
+              : page.getByRole('contentinfo').getByRole('paragraph');
             // Scrolled again on each try: the page can still grow after the first scroll (WebKit,
             // a phone on its side, found 2026-12-09), and then the notice is below the screen.
             await expect
               .poll(
                 async () => {
-                  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+                  await page.evaluate(() => {
+                    window.scrollTo(0, document.body.scrollHeight);
+                    // The dialog, and the list inside it that scrolls on its own from 64rem.
+                    for (const scroller of document.querySelectorAll(
+                      'dialog[open], dialog[open] *',
+                    )) {
+                      if (scroller.scrollHeight > scroller.clientHeight)
+                        scroller.scrollTop = scroller.scrollHeight;
+                    }
+                  });
                   return notice.evaluate(isOnTop);
                 },
                 { message: 'the notice is visible' },
@@ -73,10 +86,13 @@ function smallTargets(): string[] {
 /** Runs in the page: whether nothing lies over the element. */
 function isOnTop(element: Element): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
+  // Inside a rounded corner too: its curve is 0.29 of the radius in from the corner, diagonally.
+  const inset = 2 + 0.3 * (parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
   const points: [number, number][] = [
-    [left + 2, top + 2],
-    [left + 2, bottom - 2],
+    [left + inset, top + inset],
+    [left + inset, bottom - inset],
     [(left + right) / 2, (top + bottom) / 2],
   ];
-  return points.every(([x, y]) => document.elementFromPoint(x, y) === element);
+  // What is on top may be inside it, as a row's picture: then nothing covers it either.
+  return points.every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
 }

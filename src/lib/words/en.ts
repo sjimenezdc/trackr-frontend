@@ -238,6 +238,27 @@ export const en = {
     playerTitle: (name: string) => `Trailer: ${name}`,
     didNotLoad: 'The video didn’t load.',
     watchOnYouTube: 'Watch on YouTube',
+    /** The button under the facts: "Trailer", or "Videos" for a title with no trailer. */
+    trailer: 'Trailer',
+    videos: 'Videos',
+    count: {
+      one: (count: string) => `${count} video`,
+      other: (count: string) => `${count} videos`,
+    },
+    close: 'Close',
+    trailers: 'Trailers',
+    moreVideos: 'More videos',
+    /** On the row of the video that is playing. */
+    playing: 'Playing',
+    kinds: {
+      trailer: 'Trailer',
+      teaser: 'Teaser',
+      clip: 'Clip',
+      featurette: 'Featurette',
+      behindTheScenes: 'Behind the scenes',
+      bloopers: 'Bloopers',
+      openingCredits: 'Opening credits',
+    },
   },
   titlePage: {
     loading: 'Loading…',

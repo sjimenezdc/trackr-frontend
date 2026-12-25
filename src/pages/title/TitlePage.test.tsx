@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getBookSeries, getTitle, listAdaptations } from '../../api/catalog';
 import { getMyServices } from '../../api/services';
+import { getTitleVideos } from '../../api/videos';
 import { getWatchOptions } from '../../api/watch';
 import { ApiError, type InLanguage } from '../../api/client';
-import type { SeriesBooks, Title, TitleDetail } from '../../api/types';
+import type { SeriesBooks, Title, TitleDetail, Video } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { WordsContext } from '../../lib/words/context';
@@ -16,6 +17,7 @@ import { WAIT_MS } from './useInLanguage';
 vi.mock('../../api/catalog');
 // Where to watch is tested on its own; here it stays loading.
 vi.mock('../../api/watch');
+vi.mock('../../api/videos');
 vi.mock('../../api/services');
 
 /** An answer as the API gives it, in English. */
@@ -82,6 +84,9 @@ describe('TitlePage', () => {
     user = userEvent.setup();
     vi.mocked(getTitle).mockReset();
     vi.mocked(getWatchOptions).mockReturnValue(new Promise(() => {}));
+    vi.mocked(getTitleVideos)
+      .mockReset()
+      .mockReturnValue(new Promise(() => {}));
     vi.mocked(listAdaptations)
       .mockReset()
       .mockReturnValue(new Promise(() => {}));
@@ -1132,6 +1137,64 @@ describe('TitlePage', () => {
 
       it('should not ask', () => {
         expect(getBookSeries).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('trailers', () => {
+    const trailer: Video = {
+      key: 'HhesaQXLuRY',
+      name: 'Official Trailer',
+      type: 'trailer',
+      language: 'en',
+      official: true,
+      publishedAt: '2013-07-16T16:00:00.000Z',
+      shape: 'wide',
+    };
+    const button = () => screen.queryByRole('button', { name: /^Trailer/ });
+
+    describe('when the title has videos', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitleVideos).mockResolvedValue({
+          videos: [trailer, { ...trailer, key: 'XZ8daibM3AE', type: 'clip' }],
+          fetchedAt: '2026-12-25T12:00:00.000Z',
+        });
+        await open('/title/bb');
+      });
+
+      it('should offer the trailer, with how many videos there are', () => {
+        expect(button()).toHaveAccessibleName('Trailer 2 videos');
+      });
+
+      it("should ask for that title's", () => {
+        expect(vi.mocked(getTitleVideos).mock.calls.map(([id]) => id)).toEqual(['bb']);
+      });
+    });
+
+    describe.each([
+      ['has no videos', () => Promise.resolve({ videos: [], fetchedAt: null })],
+      ['cannot be loaded', () => Promise.reject(new ApiError(500, null))],
+    ])('when it %s', (_, answer) => {
+      beforeEach(async () => {
+        vi.mocked(getTitleVideos).mockImplementation(answer);
+        await open('/title/bb');
+      });
+
+      it('should show no button, and no error', () => {
+        expect([button(), screen.queryByRole('alert')]).toEqual([null, null]);
+      });
+    });
+
+    describe('when a book is opened', () => {
+      beforeEach(async () => {
+        vi.mocked(getTitle).mockResolvedValue(
+          inEnglish({ ...breakingBad, mediaType: 'book' } as unknown as TitleDetail),
+        );
+        await open('/title/bb');
+      });
+
+      it('should not ask', () => {
+        expect(getTitleVideos).not.toHaveBeenCalled();
       });
     });
   });

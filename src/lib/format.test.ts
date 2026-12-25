@@ -2,6 +2,7 @@ import {
   formatCount,
   formatDate,
   formatDay,
+  formatMonth,
   formatNames,
   formatPages,
   formatReading,
@@ -11,6 +12,7 @@ import {
   localDay,
   utcDay,
 } from './format';
+import { en } from './words/en';
 import { es } from './words/es';
 
 describe('format', () => {
@@ -121,6 +123,19 @@ describe('format', () => {
     ])('when it is %s', (date, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatDate(date)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatMonth', () => {
+    describe.each([
+      ['2023-11-27T15:00:04.000Z', 'English', 'Nov 2023'],
+      ['2023-11-27T15:00:04.000Z', 'Spanish', 'nov 2023'],
+      // Still December where the API counts, though January east of it.
+      ['2026-12-31T23:30:00.000Z', 'English', 'Dec 2026'],
+    ])('when it is %s in %s', (moment, language, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatMonth(moment, language === 'Spanish' ? es : en)).toBe(expected);
       });
     });
   });

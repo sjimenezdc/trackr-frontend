@@ -11,6 +11,8 @@ import type {
   SeriesBooks,
   Title,
   TitleDetail,
+  TitleVideos,
+  Video,
   WatchOptions,
   WatchProvider,
 } from '../src/api/types';
@@ -181,6 +183,36 @@ export const WATCH: Record<string, Record<string, CountryOffers>> = {
       ],
     }),
   },
+};
+
+/** A video as GET /v1/titles/{id}/videos answers it. Keys are made up: YouTube is faked. */
+const aVideo = (key: string, fields: Partial<Video> = {}): Video => ({
+  key,
+  name: key,
+  type: 'trailer',
+  language: 'en',
+  official: true,
+  publishedAt: '2013-07-16T16:00:00.000Z',
+  shape: 'wide',
+  ...fields,
+});
+
+/** What GET /v1/titles/{id}/videos answers, by title, in the API's order. None for the others. */
+export const VIDEOS: Record<string, Video[]> = {
+  [DETAIL.id]: [
+    aVideo('trailerBB01', { name: 'Final Season Trailer' }),
+    aVideo('teaserBB001', {
+      name: 'Remember My Name',
+      type: 'teaser',
+      publishedAt: '2013-06-28T16:00:00.000Z',
+    }),
+    aVideo('featureBB01', { name: 'Inside the Final Season', type: 'featurette' }),
+    aVideo('bloopersBB1', {
+      name: 'Gag Reel',
+      type: 'bloopers',
+      publishedAt: '2013-11-26T16:00:00.000Z',
+    }),
+  ],
 };
 
 /** What GET /v1/watch-providers answers, by country, as the API orders them. */
@@ -529,6 +561,8 @@ export interface Api {
   series: Record<string, SeriesBooks>;
   /** What GET /v1/titles/{id}/watch answers from, by title and country. */
   watch: Record<string, Record<string, CountryOffers>>;
+  /** What GET /v1/titles/{id}/videos answers from, by title. */
+  videos: Record<string, Video[]>;
   /** What GET /v1/watch-providers answers from, by country. */
   providers: Record<string, WatchProvider[]>;
   /** The user's services, as PUT /v1/me/services saved them. */
@@ -576,6 +610,7 @@ async function fakeApi(page: Page): Promise<Api> {
     watched: new Set(),
     book: BOOK,
     watch: WATCH,
+    videos: VIDEOS,
     adaptations: ADAPTATIONS,
     series: {},
     providers: PROVIDERS,
@@ -605,6 +640,20 @@ async function fakeApi(page: Page): Promise<Api> {
     .route(/^https:\/\/(image\.tmdb\.org|covers\.openlibrary\.org)\//, (route) =>
       route.fulfill(picture),
     );
+  // YouTube's player and pictures (trailers.md D9, D11): a page and a picture of their own, so
+  // that the tests never reach YouTube.
+  await page.context().route('https://www.youtube-nocookie.com/embed/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!DOCTYPE html><html lang="en"><title>Fake player</title><body style="margin:0;background:#000"></body></html>',
+    }),
+  );
+  await page.context().route('https://i.ytimg.com/vi/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#533"/></svg>',
+    }),
+  );
   await page.context().route('**/v1/**', async (route) => {
     const request = route.request();
     const { pathname, search } = new URL(request.url());
@@ -871,6 +920,15 @@ async function fakeApi(page: Page): Promise<Api> {
         headers: inLanguage,
         json: api.series[titleId] ?? ({ name: null, total: 0, books: [] } satisfies SeriesBooks),
       });
+    } else if (pathname.endsWith('/videos')) {
+      const titleId = pathname.split('/')[3] ?? '';
+      await route.fulfill({
+        headers: inLanguage,
+        json: {
+          videos: api.videos[titleId] ?? [],
+          fetchedAt: '2026-12-25T12:00:00.000Z',
+        } satisfies TitleVideos,
+      });
     } else if (pathname.endsWith('/watch')) {
       // As the API: empty lists and no link where nothing is known.
       const titleId = pathname.split('/')[3] ?? '';
@@ -1053,6 +1111,7 @@ export const SCREENS: {
   { name: 'Search with an error', path: '/search?q=title', api: { failWith: 429 } },
   { name: 'Title', path: `/title/${DETAIL.id}` },
   { name: 'Title, signed in', path: `/title/${DETAIL.id}`, signedIn: true },
+  { name: 'Title, its trailer playing', path: `/title/${DETAIL.id}`, press: 'Trailer 4 videos' },
   {
     name: 'Series, signed in, not on the list',
     path: `/title/${DETAIL.id}`,

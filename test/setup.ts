@@ -5,6 +5,16 @@ import '@testing-library/jest-dom/vitest';
 window.matchMedia ??= () =>
   ({ matches: false, addEventListener: () => {} }) as unknown as MediaQueryList;
 
+// jsdom has no modal dialogs: open and close are enough, with the close event the browser sends.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
+
 // Tests never use the real network. A test that needs a reply stubs fetch itself.
 beforeEach(() => {
   vi.stubGlobal('fetch', (input: unknown) => {

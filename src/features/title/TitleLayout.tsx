@@ -16,9 +16,17 @@ interface Props {
   language?: string | null;
   /** Where the header's series line links to, once the series is shown below; else none. */
   seriesHref?: string | null;
+  /** At the end of the header, under the facts: the Trailer button. */
+  headerEnd?: ReactNode;
 }
 
-export function TitleLayout({ title, children, language = null, seriesHref = null }: Props) {
+export function TitleLayout({
+  title,
+  children,
+  language = null,
+  seriesHref = null,
+  headerEnd = null,
+}: Props) {
   return (
     <article className={styles.layout} data-wide={isWide(title.mediaType) || undefined}>
       <div className={styles.poster}>
@@ -26,6 +34,7 @@ export function TitleLayout({ title, children, language = null, seriesHref = nul
       </div>
       <div className={styles.header}>
         <TitleHeader title={title} language={language} seriesHref={seriesHref} />
+        {headerEnd}
       </div>
       <div className={styles.body}>{children}</div>
     </article>
