@@ -17,6 +17,8 @@ import type {
   WatchProvider,
 } from '../src/api/types';
 
+import { answerImports, fakeImports, type FakeImports } from './fakeImports';
+
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 /** Books' covers come from Open Library, as the API's. */
 const BOOK_COVER = 'https://covers.openlibrary.org/b/id/1-L.jpg';
@@ -579,6 +581,8 @@ export interface Api {
   language: string;
   /** Each Accept-Language header it was sent, as path and header. */
   languages: string[];
+  /** The import endpoints: what an upload holds, and the imports made (`e2e/fakeImports.ts`). */
+  imports: FakeImports;
 }
 
 /** How far the user is in DETAIL, as the API sums it up from `api.watched`. */
@@ -622,6 +626,7 @@ async function fakeApi(page: Page): Promise<Api> {
     authorizations: [],
     language: 'en-US',
     languages: [],
+    imports: fakeImports(),
     searches: () => api.requests.filter((request) => request.startsWith('/v1/search')),
   };
 
@@ -676,6 +681,10 @@ async function fakeApi(page: Page): Promise<Api> {
 
     if (api.failWith !== null) {
       await problem(api.failWith);
+    } else if (pathname.startsWith('/v1/me/imports') || pathname === '/v1/import-sources') {
+      // Signed in only, as the API (an import is the user's).
+      if (pathname !== '/v1/import-sources' && !signedIn) return problem(401);
+      if (!(await answerImports(route, pathname, api.imports))) await problem(404);
     } else if (pathname === '/v1/sessions') {
       const { idToken } = request.postDataJSON() as { idToken: string };
       if (idToken !== fakeToken()) return problem(401);

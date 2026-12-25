@@ -4,6 +4,7 @@ import {
   getJson,
   onUnauthorized,
   patchJson,
+  postFile,
   postJson,
   putJson,
   setRequestLanguage,
@@ -206,6 +207,45 @@ describe('client', () => {
         await expect(postJson('/v1/sessions', {})).rejects.toMatchObject({
           name: 'ApiError',
           status: 401,
+        });
+      });
+    });
+  });
+
+  describe('postFile', () => {
+    describe('when a file is sent', () => {
+      const file = new Blob(['a,b\n1,2\n']);
+
+      beforeEach(() => {
+        reply(202, '{"id":"1"}');
+      });
+
+      it('should send it as the body, with its content type and the query, and return the answer', async () => {
+        expect(await postFile('/v1/me/imports', { source: 'goodreads' }, file, 'text/csv')).toEqual(
+          {
+            id: '1',
+          },
+        );
+        expect(fetch).toHaveBeenCalledWith('/v1/me/imports?source=goodreads', {
+          method: 'POST',
+          headers: { accept: 'application/json', 'content-type': 'text/csv' },
+          body: file,
+          signal: undefined,
+        });
+      });
+    });
+
+    describe('when the API answers with a problem', () => {
+      beforeEach(() => {
+        reply(413, '{"title":"Content Too Large","status":413}', 'application/problem+json');
+      });
+
+      it('should throw ApiError', async () => {
+        await expect(
+          postFile('/v1/me/imports', {}, new Blob([]), 'text/csv'),
+        ).rejects.toMatchObject({
+          name: 'ApiError',
+          status: 413,
         });
       });
     });

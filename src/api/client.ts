@@ -119,6 +119,24 @@ export function deleteJson<T = undefined>(
   return write<T>('DELETE', path, body, options);
 }
 
+/**
+ * POSTs a file as the body itself, not a form, with its content type (an import's upload). Returns
+ * as putJson, and throws as getJson.
+ */
+export function postFile<T = undefined>(
+  path: string,
+  query: Query,
+  file: Blob,
+  contentType: string,
+  { signal }: RequestOptions = {},
+): Promise<T> {
+  return send<T>(
+    withQuery(path, query),
+    { method: 'POST', headers: { ...requestHeaders(), 'content-type': contentType }, body: file },
+    signal,
+  );
+}
+
 function write<T>(
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
