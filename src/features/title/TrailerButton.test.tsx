@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Video } from '../../api/types';
@@ -112,6 +113,21 @@ describe('TrailerButton', () => {
   });
 
   describe('open', () => {
+    describe('when the button is pressed in development, where React mounts twice', () => {
+      beforeEach(async () => {
+        render(
+          <StrictMode>
+            <TrailerButton videos={[finalTrailer]} name="Dune: Part Three" />
+          </StrictMode>,
+        );
+        await user.click(button()!);
+      });
+
+      it('should keep the sheet open', () => {
+        expect(sheet()).toHaveAttribute('open');
+      });
+    });
+
     describe('when the button is pressed', () => {
       beforeEach(async () => {
         await openSheet([finalTrailer, teaser, featurette]);

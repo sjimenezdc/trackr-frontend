@@ -38,10 +38,12 @@ export function TrailerSheet({
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    element.showModal();
+    // No close() on the way out: its close event would reach onClose, which in development, where
+    // React mounts twice, shut the sheet as it opened. Removed from the page, a dialog leaves the
+    // top layer by itself.
+    if (!element.open) element.showModal();
     // Inside, focus starts on the player (D14).
     element.querySelector('iframe')?.focus();
-    return () => element.close();
   }, []);
 
   const rows = (videos: readonly Video[]) => (
