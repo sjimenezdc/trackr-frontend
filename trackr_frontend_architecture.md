@@ -45,6 +45,7 @@ empty tabs.
 | Card | `<article>` with one link; no clickable `<div>` as in the mock |
 | Synopsis "more" | `<details>` |
 | Seasons | Tabs (`tablist`, `tab`, `tabpanel`), one season at a time |
+| Trailer sheet | A modal `<dialog>` (`showModal`): Tab stays inside, Escape closes it; the player an `<iframe>` |
 | Details list | `<dl>` |
 | Progress | `<progress>` with a label |
 | Cover | `<img loading="lazy" width height alt>` |
@@ -158,6 +159,11 @@ SearchResults (props only)
 - **Writes** (status on the list, episodes) disable their control until the API answers, then show what it
   answered, loading again what the change can affect elsewhere. Only a tapped episode check shows its new
   state while it saves; if the API refuses, it goes back, with the reason and Try again under its row.
+
+- **Trailers.** The title page loads `GET /v1/titles/{titleId}/videos` (`useTitleVideos`, again when the
+  website's language changes, as the order depends on it) and passes the list to `TrailerButton`, which
+  groups it (trailers, Shorts, the rest) and opens `TrailerSheet`. YouTube's player and pictures load
+  only once the sheet is open, and closing the sheet removes the frame, which stops the video.
 
 If much more shared or cached data arrives, reconsider a data library.
 
@@ -289,7 +295,9 @@ Tests follow `../trackr_testing_conventions.md`, with `vi` in place of `jest`.
 - No secrets in the frontend; every `VITE_*` value is public, the Google client id too.
 - Production sends a Content Security Policy ([deploy/headers.ts](deploy/headers.ts)). Images: self,
   `https://image.tmdb.org` and Google's profile pictures. Google's sign-in script, styles and frame, and
-  nothing else of Google's. The inline theme script needs a hash.
+  nothing else of Google's. Trailers: frames from `https://www.youtube-nocookie.com` (YouTube's player
+  without its tracking cookies) and pictures from `https://i.ytimg.com`, only inside the open trailer
+  sheet. The inline theme script needs a hash.
 - The session is a cookie that scripts can't read, so script on the page can't take it. The API refuses
   changes sent with it from other sites (`Sec-Fetch-Site`, `Origin`), on top of `SameSite=Lax`.
 - The shell shows the TMDB notice and logo, as `../trackr_data_architecture.md` §11 requires. The logo

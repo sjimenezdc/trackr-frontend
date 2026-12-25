@@ -101,6 +101,17 @@ at first the one in the browser's language (`es-ES` is Spain), else the United S
 remembered in this browser (`trackr-country`). "Availability from JustWatch",
 linking to justwatch.com, is always under it, as TMDB's terms ask.
 
+A film, series or anime with videos on YouTube has "▶ Trailer" under its genres, with how many videos there
+are ("4 videos"); "▶ Shorts" when it has only vertical videos, "▶ Videos" when it has neither. It opens a
+sheet, the whole screen on a phone and a dialog from 64rem, that plays the first trailer at once in
+YouTube's player without cookies (`youtube-nocookie.com`), in the website's language. Under the player: the
+trailers and teasers as rows (YouTube's picture, name, kind and month, and the language when it isn't
+yours: "Trailer · Oct 2026 · Spanish"), the Shorts as a row of tall cards, and "More videos" folded. Tapping
+one plays it in the same player, which turns tall for a Short; while a Short plays, the Shorts come first.
+Full screen is YouTube's own. ✕ or Escape closes it and stops the video. Nothing of YouTube's loads until the
+sheet opens; nothing shows while the videos load, if there are none, or if they can't be loaded. A frame
+that hasn't loaded after 10 s says "The video didn't load.", and "Watch on YouTube ↗" is always under it.
+
 Signed in, "My services" in the account menu (`/services`) lists the services of the chosen country, the most
 watched first, each a button that adds it to yours or takes it away; the first 24 show, then "Show all". Where
 to watch then starts with the first of yours that has the title, then "Also yours", then "Elsewhere".

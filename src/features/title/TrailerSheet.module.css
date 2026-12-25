@@ -231,6 +231,13 @@
   margin-bottom: var(--space-1);
 }
 
+/* A phone on its side: the player as tall as the screen under the bar, the list under it. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .stage {
+    --player-max-height: calc(100dvh - 4.5rem);
+  }
+}
+
 /* A dialog over the dimmed page, the list beside the player. */
 @media (min-width: 64rem) {
   .sheet {
