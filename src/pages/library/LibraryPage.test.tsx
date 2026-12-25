@@ -445,7 +445,9 @@ describe('LibraryPage', () => {
 
       it('should say so, with a way to find titles', async () => {
         expect(
-          await screen.findByText('Your list is empty. Find a title to add it.'),
+          await screen.findByText(
+            'Your list is empty. Find a title to add it, or import your lists.',
+          ),
         ).toBeVisible();
         expect(screen.getByRole('link', { name: 'Search titles' })).toHaveAttribute(
           'href',

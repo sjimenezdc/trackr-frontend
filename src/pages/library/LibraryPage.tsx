@@ -62,6 +62,9 @@ export function LibraryPage() {
     return (
       <>
         <PageTitle>{title}</PageTitle>
+        <Link className={styles.importLink} to="/library/import">
+          {library.importLink}
+        </Link>
         <Overview userId={session.user.id} />
       </>
     );

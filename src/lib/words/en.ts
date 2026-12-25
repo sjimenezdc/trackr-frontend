@@ -291,12 +291,13 @@ export const en = {
     nothingYet: 'Nothing here yet. The titles you track will show up here.',
     tooMany: 'Too many requests.',
     loadFailed: 'Your list couldn’t be loaded.',
-    empty: 'Your list is empty. Find a title to add it.',
+    empty: 'Your list is empty. Find a title to add it, or import your lists.',
     showAll: 'Show all',
     /** `status` in lower case. */
     nothingNow: (status: string) => `Nothing ${status} right now.`,
     moreFailed: 'The rest of your list couldn’t be loaded.',
     loading: 'Loading…',
+    importLink: 'Import your lists',
     loadMore: 'Load more',
   },
   services: {
@@ -316,6 +317,78 @@ export const en = {
     notFound: 'Page not found',
     notFoundLead: 'There is nothing at this address.',
     goHome: 'Go to Home',
+  },
+  imports: {
+    title: 'Import your lists',
+    lead: 'Bring what you track on another service into Trackr. Nothing is added to your list until you have checked it and said so.',
+    signedOut: 'Sign in to import your lists from Goodreads, Letterboxd, IMDb or TV Time.',
+    loadFailed: 'The services you can import from couldn’t be loaded.',
+    tooMany: 'Too many requests.',
+    from: 'Import from',
+    /** How to get each source's export, a paragraph each. */
+    sources: {
+      goodreads: {
+        help: [
+          'On Goodreads, open My Books, then Import and export, and choose Export Library.',
+          'When the export is ready, download it: one CSV file, goodreads_library_export.csv. Upload it here.',
+        ],
+      },
+      letterboxd: {
+        help: [
+          'On Letterboxd, open Settings, then Data, and choose Export your data.',
+          'Upload the zip as it downloaded, without unzipping it.',
+        ],
+      },
+      imdb: {
+        help: [
+          'On IMDb, open your ratings or your watchlist, then the ⋯ menu, and choose Export. IMDb lists it under Your exports when it is ready.',
+          'Upload one CSV at a time: your ratings and your watchlist are two uploads.',
+        ],
+      },
+      tvtime: {
+        help: [
+          'TV Time closed in July 2026 and no longer makes exports.',
+          'If you saved your data before then, upload that zip as it is.',
+        ],
+      },
+    } as Record<string, { help: string[] } | undefined>,
+    /** A source the website has no words for. */
+    otherHelp: (source: string) => `Upload the export from ${source}.`,
+    file: 'Export file',
+    upload: 'Upload',
+    uploading: 'Uploading…',
+    chooseFile: 'Choose the file first.',
+    tooLarge: (max: string) => `This file is too large: at most ${max}.`,
+    busy: 'You have an import still being matched. Wait for it to finish, or delete it, before another.',
+    seeBusy: 'See it',
+    rejected: 'Nothing in this file could be imported.',
+    /** Where a problem is: "Line 12", "diary.csv, line 12", "diary.csv". */
+    at: (row: number | null, file: string | null) =>
+      [file, row === null ? null : file ? `line ${row}` : `Line ${row}`].filter(Boolean).join(', '),
+    reasons: {
+      no_name: 'no name',
+      bad_date: 'a date that couldn’t be read',
+      dates_reversed: 'finished before it started',
+      notes_cut: 'notes too long, cut',
+      bad_rating: 'a rating that couldn’t be read',
+      bad_year: 'a year that couldn’t be read',
+      bad_episode: 'an episode that couldn’t be read',
+      not_this_source: 'this isn’t an export from this service',
+      missing_column: 'a column is missing',
+      unreadable_row: 'a row that couldn’t be read',
+      not_film_or_series: 'not a film or series',
+      over_limit: 'past the most one import takes',
+      custom_shelf: 'a shelf of your own, imported as planned',
+    } as Record<string, string | undefined>,
+    uploadFailed: 'The file couldn’t be uploaded. Try again.',
+    past: 'Your imports',
+    statuses: { matching: 'Matching…', ready: 'Ready to check', applied: 'Added' },
+    rows: { one: (count: string) => `${count} title`, other: (count: string) => `${count} titles` },
+    pastFailed: 'Your imports couldn’t be loaded.',
+    matching: 'Matching your titles…',
+    notFound: 'There is no such import.',
+    importFailed: 'This import couldn’t be loaded.',
+    back: '‹ Import your lists',
   },
   errors: {
     wait: 'Wait a moment and try again.',

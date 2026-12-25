@@ -1,0 +1,53 @@
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+.help {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.label {
+  margin-top: var(--space-2);
+  font-weight: 800;
+}
+
+/* The browser's own control, with room to tap. */
+.file {
+  min-height: var(--target);
+  max-width: 100%;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.file::file-selector-button {
+  min-height: var(--target);
+  margin-inline-end: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.error {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.error p,
+.error ul {
+  margin: 0;
+}
+
+.error ul {
+  padding-inline-start: var(--space-5);
+  font-weight: 400;
+}

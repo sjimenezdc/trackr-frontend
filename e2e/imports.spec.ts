@@ -22,6 +22,80 @@ const call = (
     { path, init },
   );
 
+/** A made-up Goodreads export: only the columns read, and two books. */
+const GOODREADS = [
+  'Book Id,Title,Author,ISBN13,My Rating,Date Read,Exclusive Shelf',
+  '1,Title 2,Someone,,4,2024/03/02,read',
+  '2,Emma,Someone,,0,,to-read',
+].join('\n');
+
+test.describe('The import page', () => {
+  test.describe('when a Goodreads export is uploaded from Library', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.exports.goodreads = [
+        { record: { name: 'Title 2' }, outcome: 'sure', title: TITLES[2] },
+        { record: { name: 'Emma' }, outcome: 'not_found' },
+      ];
+      api.imports.matchingReads = 100;
+      await page.goto('/library');
+      await page.getByRole('link', { name: 'Import your lists' }).click();
+      await page.getByRole('radio', { name: /^Goodreads/ }).check();
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(GOODREADS),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+    });
+
+    test("should send it as Goodreads', and open the import", async ({ page, api }) => {
+      await expect(page.getByRole('status')).toHaveText('Matching your titles…');
+      expect([page.url().includes('/library/import/'), api.imports.uploads]).toEqual([
+        true,
+        [{ source: 'goodreads', contentType: 'text/csv', size: GOODREADS.length }],
+      ]);
+    });
+
+    test('should list it under your imports, back on the page', async ({ page }) => {
+      await expect(page.getByRole('status')).toBeVisible();
+      await page.getByRole('link', { name: '‹ Import your lists' }).click();
+
+      await expect(page.getByRole('region', { name: 'Your imports' }).getByRole('link')).toHaveText(
+        [/^Goodreads · /],
+      );
+    });
+  });
+
+  test.describe('when the file is not an export of the service', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.uploadFails = {
+        status: 422,
+        body: {
+          type: 'about:blank',
+          title: 'Nothing to import',
+          status: 422,
+          problems: [{ row: null, file: null, reason: 'not_this_source', detail: null }],
+        },
+      };
+      await page.goto('/library/import?source=letterboxd');
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'letterboxd.zip',
+        mimeType: 'application/zip',
+        buffer: Buffer.from('PK'),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+    });
+
+    test('should say why, and stay', async ({ page }) => {
+      await expect(page.getByRole('alert')).toContainText('this isn’t an export from this service');
+    });
+  });
+});
+
 test.describe('Imports', () => {
   test.describe('when a made-up Goodreads export is uploaded', () => {
     test.beforeEach(async ({ page, api }) => {

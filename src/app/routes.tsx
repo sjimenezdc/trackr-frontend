@@ -2,6 +2,8 @@ import type { RouteObject } from 'react-router';
 import { DiscoverPage } from '../pages/discover/DiscoverPage';
 import { FeedPage } from '../pages/feed/FeedPage';
 import { HomePage } from '../pages/home/HomePage';
+import { ImportPage } from '../pages/import/ImportPage';
+import { ImportsPage } from '../pages/import/ImportsPage';
 import { LibraryPage } from '../pages/library/LibraryPage';
 import { NotFoundPage } from '../pages/notFound/NotFoundPage';
 import { SearchPage } from '../pages/search/SearchPage';
@@ -19,6 +21,8 @@ const pages: RouteObject[] = [
   { path: 'title/:titleId', element: <TitlePage />, handle: withBack },
   { path: 'feed', element: <FeedPage /> },
   { path: 'library', element: <LibraryPage /> },
+  { path: 'library/import', element: <ImportsPage /> },
+  { path: 'library/import/:importId', element: <ImportPage /> },
   { path: 'discover', element: <DiscoverPage /> },
   { path: 'services', element: <MyServicesPage />, handle: withBack },
   { path: '*', element: <NotFoundPage /> },

@@ -249,11 +249,12 @@ export const es: Words = {
     nothingYet: 'Aún no hay nada. Aquí aparecerán los títulos que sigas.',
     tooMany: 'Demasiadas solicitudes.',
     loadFailed: 'No se pudo cargar tu lista.',
-    empty: 'Tu lista está vacía. Busca un título para añadirlo.',
+    empty: 'Tu lista está vacía. Busca un título para añadirlo, o importa tus listas.',
     showAll: 'Mostrar todo',
     nothingNow: (status) => `Nada ${status} ahora mismo.`,
     moreFailed: 'No se pudo cargar el resto de tu lista.',
     loading: 'Cargando…',
+    importLink: 'Importar tus listas',
     loadMore: 'Cargar más',
   },
   services: {
@@ -274,6 +275,80 @@ export const es: Words = {
     notFound: 'Página no encontrada',
     notFoundLead: 'No hay nada en esta dirección.',
     goHome: 'Ir a Inicio',
+  },
+  imports: {
+    title: 'Importar tus listas',
+    lead: 'Trae a Trackr lo que sigues en otro servicio. No se añade nada a tu lista hasta que lo hayas revisado y lo confirmes.',
+    signedOut: 'Inicia sesión para importar tus listas de Goodreads, Letterboxd, IMDb o TV Time.',
+    loadFailed: 'No se han podido cargar los servicios desde los que importar.',
+    tooMany: 'Demasiadas peticiones.',
+    from: 'Importar desde',
+    sources: {
+      goodreads: {
+        help: [
+          'En Goodreads, abre My Books, luego Import and export, y elige Export Library.',
+          'Cuando la exportación esté lista, descárgala: un archivo CSV, goodreads_library_export.csv. Súbelo aquí.',
+        ],
+      },
+      letterboxd: {
+        help: [
+          'En Letterboxd, abre Settings, luego Data, y elige Export your data.',
+          'Sube el zip tal como se descargó, sin descomprimirlo.',
+        ],
+      },
+      imdb: {
+        help: [
+          'En IMDb, abre tus valoraciones o tu lista de seguimiento, luego el menú ⋯, y elige Exportar. IMDb lo deja en Tus exportaciones cuando está listo.',
+          'Sube un CSV cada vez: tus valoraciones y tu lista de seguimiento son dos subidas.',
+        ],
+      },
+      tvtime: {
+        help: [
+          'TV Time cerró en julio de 2026 y ya no hace exportaciones.',
+          'Si guardaste tus datos antes, sube ese zip tal cual.',
+        ],
+      },
+    } as Record<string, { help: string[] } | undefined>,
+    otherHelp: (source: string) => `Sube la exportación de ${source}.`,
+    file: 'Archivo exportado',
+    upload: 'Subir',
+    uploading: 'Subiendo…',
+    chooseFile: 'Elige antes el archivo.',
+    tooLarge: (max: string) => `Este archivo es demasiado grande: como mucho ${max}.`,
+    busy: 'Tienes una importación que aún se está buscando. Espera a que termine, o bórrala, antes de otra.',
+    seeBusy: 'Verla',
+    rejected: 'No se ha podido importar nada de este archivo.',
+    at: (row: number | null, file: string | null) =>
+      [file, row === null ? null : file ? `línea ${row}` : `Línea ${row}`]
+        .filter(Boolean)
+        .join(', '),
+    reasons: {
+      no_name: 'sin nombre',
+      bad_date: 'una fecha que no se ha podido leer',
+      dates_reversed: 'terminado antes de empezar',
+      notes_cut: 'notas demasiado largas, recortadas',
+      bad_rating: 'una valoración que no se ha podido leer',
+      bad_year: 'un año que no se ha podido leer',
+      bad_episode: 'un episodio que no se ha podido leer',
+      not_this_source: 'no es una exportación de este servicio',
+      missing_column: 'falta una columna',
+      unreadable_row: 'una fila que no se ha podido leer',
+      not_film_or_series: 'no es una película ni una serie',
+      over_limit: 'más de lo que admite una importación',
+      custom_shelf: 'una estantería tuya, importada como pendiente',
+    } as Record<string, string | undefined>,
+    uploadFailed: 'No se ha podido subir el archivo. Inténtalo de nuevo.',
+    past: 'Tus importaciones',
+    statuses: { matching: 'Buscando…', ready: 'Lista para revisar', applied: 'Añadida' },
+    rows: {
+      one: (count: string) => `${count} título`,
+      other: (count: string) => `${count} títulos`,
+    },
+    pastFailed: 'No se han podido cargar tus importaciones.',
+    matching: 'Buscando tus títulos…',
+    notFound: 'No existe esa importación.',
+    importFailed: 'No se ha podido cargar esta importación.',
+    back: '‹ Importar tus listas',
   },
   errors: {
     wait: 'Espera un momento y vuelve a intentarlo.',
