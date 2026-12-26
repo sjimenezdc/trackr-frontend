@@ -724,7 +724,15 @@ async function fakeApi(page: Page): Promise<Api> {
     } else if (pathname.startsWith('/v1/me') && !signedIn) {
       await problem(401);
     } else if (pathname.startsWith('/v1/me/lists')) {
-      if (!(await answerLists(route, pathname, api.lists))) await problem(404);
+      const world = {
+        title: (titleId: string) =>
+          [...api.titles, ...api.entries.map(({ title }) => title)].find(
+            ({ id }) => id === titleId,
+          ),
+        entry: (titleId: string) =>
+          api.entries.find(({ entry }) => entry.titleId === titleId)?.entry,
+      };
+      if (!(await answerLists(route, pathname, api.lists, world))) await problem(404);
     } else if (pathname === '/v1/me') {
       if (request.method() === 'PATCH') {
         const { language } = request.postDataJSON() as { language: string };

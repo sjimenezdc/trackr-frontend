@@ -1,5 +1,13 @@
 import { ApiError } from './client';
-import { createList, deleteList, getMyList, listMyLists, updateList } from './lists';
+import {
+  createList,
+  deleteList,
+  getMyList,
+  listMyLists,
+  removeListItem,
+  setListItem,
+  updateList,
+} from './lists';
 
 describe('lists', () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
@@ -38,6 +46,17 @@ describe('lists', () => {
           { data: { items: [{ id: '1' }], nextCursor: null }, language: 'es-ES' },
           '/v1/me/lists?cursor=abc&limit=10',
         ]);
+      });
+    });
+
+    describe('when asked about a title', () => {
+      beforeEach(async () => {
+        reply(200, { items: [], nextCursor: null });
+        await listMyLists({ titleId: 't1' });
+      });
+
+      it('should send its id', () => {
+        expect(asked().url).toBe('/v1/me/lists?titleId=t1');
       });
     });
   });
@@ -122,6 +141,48 @@ describe('lists', () => {
 
       it('should delete it', () => {
         expect([asked().url, asked().method]).toEqual(['/v1/me/lists/1', 'DELETE']);
+      });
+    });
+  });
+
+  describe('setListItem', () => {
+    describe('when a title is put first with a note', () => {
+      beforeEach(async () => {
+        reply(200, { position: 1 });
+        await setListItem('l1', 't/1', { position: 1, note: 'The sandworm scene.' });
+      });
+
+      it('should put it to the title in the list, escaped', () => {
+        expect(asked()).toEqual({
+          url: '/v1/me/lists/l1/items/t%2F1',
+          method: 'PUT',
+          body: { position: 1, note: 'The sandworm scene.' },
+        });
+      });
+    });
+
+    describe('when the list is full', () => {
+      beforeEach(() => {
+        reply(422, { type: 'about:blank', title: 'Full', status: 422 });
+      });
+
+      it('should throw ApiError with the status', async () => {
+        await expect(setListItem('l1', 't1', {})).rejects.toEqual(
+          expect.objectContaining({ status: 422 }),
+        );
+      });
+    });
+  });
+
+  describe('removeListItem', () => {
+    describe('when a title is removed', () => {
+      beforeEach(async () => {
+        reply(204, null);
+        await removeListItem('l1', 't1');
+      });
+
+      it('should delete it from the list', () => {
+        expect([asked().url, asked().method]).toEqual(['/v1/me/lists/l1/items/t1', 'DELETE']);
       });
     });
   });
