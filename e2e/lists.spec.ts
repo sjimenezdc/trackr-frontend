@@ -84,7 +84,9 @@ test.describe('Lists', () => {
       });
 
       test('should take it out, here and in the list, offering Undo', async ({ page, api }) => {
-        await expect(page.getByRole('status')).toContainText(`Removed ${TITLES[1]!.name}.`);
+        await expect(page.getByRole('status').filter({ hasText: 'Removed' })).toContainText(
+          `Removed ${TITLES[1]!.name}.`,
+        );
         await expect(titleLinks(page)).toHaveCount(2);
         await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
         expect(api.lists.lists[1]?.items.map((item) => item.title.id)).toEqual([
@@ -208,6 +210,47 @@ test.describe('Lists', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Best of 2025');
       await expect(titleLinks(page).first()).toHaveAttribute('href', `/title/${DETAIL.id}`);
       await expect(titleLinks(page).first()).toContainText('Start here.');
+    });
+  });
+
+  test.describe('when a list is built from search and reordered', () => {
+    let empty: StoredList;
+
+    test.beforeEach(async ({ page, api }) => {
+      empty = storedList('Desert planets', [], '2026-10-01T10:00:00.000Z');
+      api.lists.lists.push(empty);
+      await page.goto(`/lists/${empty.id}`);
+      await page
+        .getByRole('main')
+        .getByRole('button', { name: 'Add', exact: true })
+        .first()
+        .click();
+      const sheet = page.getByRole('dialog', { name: 'Add to Desert planets' });
+      await sheet.getByRole('searchbox').fill('title');
+      await sheet.getByRole('searchbox').press('Enter');
+      for (const [index, title] of TITLES.slice(4, 7).entries()) {
+        await sheet.getByRole('button', { name: `Add ${title.name}` }).click();
+        await expect(sheet.getByText(`In the list · #${index + 1}`)).toBeVisible();
+      }
+      await sheet.getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('button', { name: 'Reorder' }).click();
+      await page.getByRole('combobox', { name: `Move ${TITLES[6]!.name} to` }).selectOption('#1');
+      await expect(page.getByRole('status').filter({ hasText: 'Moved' })).toHaveText(
+        'Moved to 1 of 3.',
+      );
+      await page.getByRole('button', { name: `Move ${TITLES[4]!.name} down` }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Moved' })).toHaveText(
+        'Moved to 3 of 3.',
+      );
+    });
+
+    test('should keep the titles in the new order', async ({ page, api }) => {
+      const order = [TITLES[6]!, TITLES[5]!, TITLES[4]!];
+      expect(
+        api.lists.lists.find(({ id }) => id === empty.id)?.items.map(({ title }) => title.id),
+      ).toEqual(order.map(({ id }) => id));
+      await page.getByRole('button', { name: 'Reorder' }).click();
+      await expect(titleLinks(page)).toHaveText(order.map(({ name }) => new RegExp(`^${name}`)));
     });
   });
 });

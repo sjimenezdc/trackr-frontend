@@ -31,6 +31,9 @@ const anItem = (index: number, more: Partial<ListItem> = {}): ListItem => ({
 describe('ListItems', () => {
   let user: ReturnType<typeof userEvent.setup>;
   let onRemove: ReturnType<typeof vi.fn<(item: ListItem) => void>>;
+  let onSaveNote: ReturnType<
+    typeof vi.fn<(item: ListItem, note: string | null) => Promise<boolean>>
+  >;
   const items = [
     anItem(1, {
       note: 'The best of the year.',
@@ -50,6 +53,7 @@ describe('ListItems', () => {
           language="en-US"
           removing={removing}
           onRemove={onRemove}
+          onSaveNote={onSaveNote}
         />
       </MemoryRouter>,
     );
@@ -58,6 +62,7 @@ describe('ListItems', () => {
   beforeEach(() => {
     user = userEvent.setup();
     onRemove = vi.fn<(item: ListItem) => void>();
+    onSaveNote = vi.fn<(item: ListItem, note: string | null) => Promise<boolean>>(async () => true);
   });
 
   describe('ListItems', () => {
@@ -159,6 +164,165 @@ describe('ListItems', () => {
 
       it('should let no other be removed meanwhile', () => {
         expect(screen.getByRole('button', { name: 'Remove from list' })).toBeDisabled();
+      });
+    });
+  });
+
+  describe('ListItems, reordering', () => {
+    let onMove: ReturnType<typeof vi.fn<(item: ListItem, to: number) => void>>;
+
+    function reorder(moving: string | null = null): void {
+      render(
+        <MemoryRouter>
+          <ListItems
+            items={items}
+            ranked
+            language="en-US"
+            removing={null}
+            onRemove={onRemove}
+            onSaveNote={onSaveNote}
+            reordering
+            moving={moving}
+            onMove={onMove}
+          />
+        </MemoryRouter>,
+      );
+    }
+
+    beforeEach(() => {
+      onMove = vi.fn<(item: ListItem, to: number) => void>();
+    });
+
+    describe('when it is on', () => {
+      beforeEach(() => {
+        reorder();
+      });
+
+      it('should offer Move up, Move down and Move to for each title, and no links', () => {
+        expect(screen.getAllByRole('button', { name: /^Move Title \d (up|down)$/ })).toHaveLength(
+          6,
+        );
+        expect(screen.getAllByRole('combobox', { name: /^Move Title \d to$/ })).toHaveLength(3);
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      });
+    });
+
+    describe('when a title is moved up', () => {
+      beforeEach(async () => {
+        reorder();
+        await user.click(screen.getByRole('button', { name: 'Move Title 2 up' }));
+      });
+
+      it('should move it one place up', () => {
+        expect(onMove).toHaveBeenCalledWith(items[1], 1);
+      });
+    });
+
+    describe('when the first title is moved up', () => {
+      beforeEach(async () => {
+        reorder();
+        await user.click(screen.getByRole('button', { name: 'Move Title 1 up' }));
+      });
+
+      it('should do nothing, the button still in reach', () => {
+        expect(screen.getByRole('button', { name: 'Move Title 1 up' })).toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+        expect(onMove).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when a title is moved to #1', () => {
+      beforeEach(async () => {
+        reorder();
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Move Title 3 to' }), '#1');
+      });
+
+      it('should move it there', () => {
+        expect(onMove).toHaveBeenCalledWith(items[2], 1);
+      });
+    });
+
+    describe('when a move is saving', () => {
+      beforeEach(async () => {
+        reorder('t1');
+        await user.click(screen.getByRole('button', { name: 'Move Title 3 up' }));
+      });
+
+      it('should make the others wait', () => {
+        expect(onMove).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('ListItems, notes', () => {
+    describe('when a note is written from the menu', () => {
+      beforeEach(async () => {
+        show(false);
+        await user.click(screen.getByRole('button', { name: 'More for Title 2' }));
+        await user.click(screen.getByRole('button', { name: 'Add a note' }));
+        await user.type(
+          screen.getByRole('textbox', { name: 'Note for Title 2' }),
+          ' Watch it twice. ',
+        );
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+      });
+
+      it('should save it trimmed, and close the editor', () => {
+        expect(onSaveNote).toHaveBeenCalledWith(items[1], 'Watch it twice.');
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      });
+    });
+
+    describe('when a note is edited', () => {
+      beforeEach(async () => {
+        show(false);
+        await user.click(screen.getByRole('button', { name: 'More for Title 1' }));
+        await user.click(screen.getByRole('button', { name: 'Edit note' }));
+      });
+
+      it('should start from the note, saying it is shown with the list', () => {
+        expect(screen.getByRole('textbox', { name: 'Note for Title 1' })).toHaveValue(
+          'The best of the year.',
+        );
+        expect(
+          screen.getByRole('textbox', { name: 'Note for Title 1' }),
+        ).toHaveAccessibleDescription('Shown with the list.');
+        expect(screen.getByRole('textbox', { name: 'Note for Title 1' })).toHaveFocus();
+      });
+    });
+
+    describe('when a note can’t be saved', () => {
+      beforeEach(async () => {
+        onSaveNote.mockResolvedValue(false);
+        show(false);
+        await user.click(screen.getByRole('button', { name: 'More for Title 2' }));
+        await user.click(screen.getByRole('button', { name: 'Add a note' }));
+        await user.type(screen.getByRole('textbox', { name: 'Note for Title 2' }), 'Twice.');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+      });
+
+      it('should keep the editor, saying so', () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'The note couldn’t be saved. Try again.',
+        );
+        expect(screen.getByRole('textbox', { name: 'Note for Title 2' })).toHaveValue('Twice.');
+      });
+    });
+
+    describe('when writing a note is left with Escape', () => {
+      beforeEach(async () => {
+        show(false);
+        await user.click(screen.getByRole('button', { name: 'More for Title 1' }));
+        await user.click(screen.getByRole('button', { name: 'Edit note' }));
+        await user.type(screen.getByRole('textbox', { name: 'Note for Title 1' }), ' More.');
+        await user.keyboard('{Escape}');
+      });
+
+      it('should leave the note as it was', () => {
+        expect(onSaveNote).not.toHaveBeenCalled();
+        expect(screen.getByText('The best of the year.')).toBeInTheDocument();
       });
     });
   });

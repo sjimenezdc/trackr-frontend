@@ -317,3 +317,192 @@
   cursor: progress;
   opacity: 0.7;
 }
+
+/* A note written in place, under its cover. */
+.noteForm {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.noteInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.noteInput[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.noteFacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+
+.noteFacts [data-over] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.noteError {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.noteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.noteSave,
+.noteCancel {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.noteSave {
+  border: none;
+  background: var(--accent-grad);
+  color: var(--on-accent);
+}
+
+.noteSave[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.noteCancel {
+  border: 1px solid var(--glass-border);
+  background: none;
+  color: var(--text);
+}
+
+/* Reorder: a row a title, its number, cover, name and the ways to move it. */
+.reorder {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 44rem;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2rem 2.5rem minmax(0, 1fr);
+  /* On phones, the ways to move it under its name, beside its cover. */
+  grid-template-areas:
+    'number thumb name'
+    'number thumb controls';
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+}
+
+.row[data-moving] {
+  border-color: var(--accent);
+}
+
+@media (min-width: 30rem) {
+  .row {
+    grid-template-columns: 2rem 2.5rem minmax(0, 1fr) auto;
+    grid-template-areas: 'number thumb name controls';
+  }
+}
+
+.rowNumber {
+  grid-area: number;
+  color: var(--text-2);
+  font-size: var(--text-lg);
+  font-weight: 900;
+  text-align: center;
+}
+
+.rowThumb {
+  grid-area: thumb;
+  align-self: start;
+}
+
+@media (min-width: 30rem) {
+  .rowThumb {
+    align-self: center;
+  }
+}
+
+.rowThumb > * {
+  border-radius: 0.5rem;
+}
+
+.rowName {
+  grid-area: name;
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowControls {
+  grid-area: controls;
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.moveButton,
+.moveTo {
+  min-width: var(--target);
+  min-height: var(--target);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.moveButton {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: var(--text-lg);
+}
+
+.moveTo {
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.moveButton[aria-disabled='true'],
+.moveTo[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.row[data-moving] .moveButton,
+.row[data-moving] .moveTo {
+  cursor: progress;
+}

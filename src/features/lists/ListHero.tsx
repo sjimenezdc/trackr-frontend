@@ -16,13 +16,19 @@ interface Props {
   itemCount: number;
   /** For "changed 3 days ago"; now if left out. */
   now?: Date;
+  /** Opens the search to add titles (lists.md D17); no Add without it. */
+  onAdd?: () => void;
+  /** Whether Reorder is on (D18), and turns it on or off; no Reorder without it. */
+  reordering?: boolean;
+  onReorder?: () => void;
 }
 
 /**
  * The top of the user's own list (lists.md SL6, option D): its covers as a banner, its name as the
- * page's heading, its description, when it last changed, who can see it, and Edit.
+ * page's heading, its description, when it last changed, who can see it, the page's buttons and
+ * Edit.
  */
-export function ListHero({ list, itemCount, now }: Props) {
+export function ListHero({ list, itemCount, now, onAdd, reordering = false, onReorder }: Props) {
   const words = useWords();
   const { lists } = words;
   useTabTitle(`${list.name} · Trackr`);
@@ -46,6 +52,22 @@ export function ListHero({ list, itemCount, now }: Props) {
         <li>{formatPlural(itemCount, lists.titles, words)}</li>
       </ul>
       <div className={styles.actions}>
+        {onAdd && (
+          <button type="button" className={styles.action} aria-haspopup="dialog" onClick={onAdd}>
+            <span aria-hidden="true">+&nbsp;</span>
+            {lists.manage.add}
+          </button>
+        )}
+        {onReorder && (
+          <button
+            type="button"
+            className={styles.action}
+            aria-pressed={reordering}
+            onClick={onReorder}
+          >
+            {lists.manage.reorder}
+          </button>
+        )}
         <Link className={styles.action} to={`/lists/${encodeURIComponent(list.id)}/edit`}>
           {lists.edit}
         </Link>

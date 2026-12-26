@@ -1,14 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiError } from '../../api/client';
+import { searchTitles } from '../../api/catalog';
 import { getMyList, listMyLists, removeListItem, setListItem } from '../../api/lists';
-import type { List, ListItem, Title } from '../../api/types';
+import type { List, ListItem, SearchItem, Title } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { ListPage } from './ListPage';
 
 vi.mock('../../api/lists');
+vi.mock('../../api/catalog');
 
 describe('ListPage', () => {
   let user: ReturnType<typeof userEvent.setup>;
@@ -191,6 +193,150 @@ describe('ListPage', () => {
       it('should keep the title, and say so', async () => {
         expect(await screen.findByText('It couldn’t be removed. Try again.')).toBeInTheDocument();
         expect(titles()).toEqual(['/title/t1', '/title/t2', '/title/t3']);
+      });
+    });
+
+    describe('ListPage, adding and moving (SL9)', () => {
+      const found = (index: number): SearchItem => ({ ...aTitle(index), creators: [] });
+      const puts = () =>
+        vi.mocked(setListItem).mock.calls.map(([, titleId, input]) => [titleId, input]);
+      /** The titles in Reorder's order, by their Move to. */
+      const order = () =>
+        screen
+          .getAllByRole('combobox')
+          .map((select) => select.getAttribute('aria-label')?.replace(/^Move (.*) to$/, '$1'));
+
+      beforeEach(() => {
+        vi.mocked(searchTitles).mockResolvedValue({
+          data: [found(2), found(7), found(8), found(9)],
+          language: 'en-US',
+        });
+        vi.mocked(setListItem).mockImplementation(async (_, titleId, input) => ({
+          ...anItem(Number(titleId.slice(1))),
+          position: input.position ?? 4,
+          note: input.note ?? null,
+        }));
+      });
+
+      describe('when three titles are added in a row from the search', () => {
+        beforeEach(async () => {
+          await open();
+          await user.click(screen.getByRole('button', { name: 'Add' }));
+          await user.type(screen.getByRole('searchbox'), 'title{Enter}');
+          for (const [index, name] of ['Title 7', 'Title 8', 'Title 9'].entries()) {
+            await user.click(await screen.findByRole('button', { name: `Add ${name}` }));
+            // Added, it says its place: the next can be added.
+            await within(screen.getByRole('dialog')).findByText(`In the list · #${index + 4}`);
+          }
+          await user.click(screen.getByRole('button', { name: 'Close' }));
+        });
+
+        it('should add each at the end, and show them after the others', () => {
+          expect(puts()).toEqual([
+            ['t7', {}],
+            ['t8', {}],
+            ['t9', {}],
+          ]);
+          expect(titles()).toEqual([
+            '/title/t1',
+            '/title/t2',
+            '/title/t3',
+            '/title/t7',
+            '/title/t8',
+            '/title/t9',
+          ]);
+        });
+      });
+
+      describe('when the search finds a title already in the list', () => {
+        beforeEach(async () => {
+          await open();
+          await user.click(screen.getByRole('button', { name: 'Add' }));
+          await user.type(screen.getByRole('searchbox'), 'title{Enter}');
+          await screen.findByRole('button', { name: 'Add Title 7' });
+        });
+
+        it('should say its place, and not offer to add it', () => {
+          expect(
+            within(screen.getByRole('dialog')).getByText('In the list · #2'),
+          ).toBeInTheDocument();
+          expect(screen.queryByRole('button', { name: 'Add Title 2' })).not.toBeInTheDocument();
+        });
+      });
+
+      describe('when a title is moved up', () => {
+        beforeEach(async () => {
+          await open();
+          await user.click(screen.getByRole('button', { name: 'Reorder' }));
+          await user.click(screen.getByRole('button', { name: 'Move Title 2 up' }));
+          await screen.findByText('Moved to 1 of 3.');
+        });
+
+        it('should save its new place, show it there, and keep the focus on it', () => {
+          expect(puts()).toEqual([['t2', { position: 1 }]]);
+          expect(order()).toEqual(['Title 2', 'Title 1', 'Title 3']);
+          expect(screen.getByRole('button', { name: 'Move Title 2 up' })).toHaveFocus();
+        });
+      });
+
+      describe('when a title is moved to #1', () => {
+        beforeEach(async () => {
+          await open();
+          await user.click(screen.getByRole('button', { name: 'Reorder' }));
+          await user.selectOptions(screen.getByRole('combobox', { name: 'Move Title 3 to' }), '#1');
+          await screen.findByText('Moved to 1 of 3.');
+        });
+
+        it('should save it first', () => {
+          expect(puts()).toEqual([['t3', { position: 1 }]]);
+          expect(order()).toEqual(['Title 3', 'Title 1', 'Title 2']);
+        });
+      });
+
+      describe('when a move fails', () => {
+        beforeEach(async () => {
+          vi.mocked(setListItem).mockRejectedValue(new ApiError(500));
+          await open();
+          await user.click(screen.getByRole('button', { name: 'Reorder' }));
+          await user.click(screen.getByRole('button', { name: 'Move Title 1 down' }));
+          await screen.findByText('It couldn’t be moved. It’s back where it was.');
+        });
+
+        it('should put it back where it was', () => {
+          expect(order()).toEqual(['Title 1', 'Title 2', 'Title 3']);
+        });
+      });
+
+      describe('when a second move comes while the first saves', () => {
+        beforeEach(async () => {
+          vi.mocked(setListItem).mockReturnValue(new Promise(() => {}));
+          await open();
+          await user.click(screen.getByRole('button', { name: 'Reorder' }));
+          await user.click(screen.getByRole('button', { name: 'Move Title 1 down' }));
+          await user.click(screen.getByRole('button', { name: 'Move Title 3 up' }));
+        });
+
+        it('should wait: only the first is saved', () => {
+          expect(puts()).toEqual([['t1', { position: 2 }]]);
+        });
+      });
+
+      describe('when a note is written', () => {
+        beforeEach(async () => {
+          await open();
+          await user.click(screen.getByRole('button', { name: 'More for Title 3' }));
+          await user.click(screen.getByRole('button', { name: 'Add a note' }));
+          await user.type(
+            screen.getByRole('textbox', { name: 'Note for Title 3' }),
+            'Last but not least',
+          );
+          await user.click(screen.getByRole('button', { name: 'Save' }));
+        });
+
+        it('should save it and show it', async () => {
+          expect(puts()).toEqual([['t3', { note: 'Last but not least' }]]);
+          expect(await screen.findByText('Last but not least')).toBeInTheDocument();
+        });
       });
     });
   });

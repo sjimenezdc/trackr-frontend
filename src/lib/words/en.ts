@@ -575,6 +575,24 @@ export const en = {
     removeFailed: 'It couldn’t be removed. Try again.',
     undoFailed: 'It couldn’t be put back.',
     listFailed: 'This list couldn’t be loaded.',
+    // Adding, moving and notes on a list's own page (lists.md SL9).
+    manage: {
+      add: 'Add',
+      addTitle: (name: string) => `Add ${name}`,
+      addedAt: (place: string) => `Added · #${place}`,
+      alreadyAt: (place: string) => `In the list · #${place}`,
+      reorder: 'Reorder',
+      moveUp: (name: string) => `Move ${name} up`,
+      moveDown: (name: string) => `Move ${name} down`,
+      moveTo: (name: string) => `Move ${name} to`,
+      moved: (place: string, total: string) => `Moved to ${place} of ${total}.`,
+      moveFailed: 'It couldn’t be moved. It’s back where it was.',
+      editNote: 'Edit note',
+      addNote: 'Add a note',
+      noteFor: (name: string) => `Note for ${name}`,
+      noteHint: 'Shown with the list.',
+      noteFailed: 'The note couldn’t be saved. Try again.',
+    },
     // Adding a title from its page (lists.md SL8).
     add: {
       button: 'Add to list',

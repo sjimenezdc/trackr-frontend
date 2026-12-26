@@ -89,6 +89,8 @@
 
 .action {
   display: inline-flex;
+  font: inherit;
+  cursor: pointer;
   align-items: center;
   min-height: var(--target);
   padding: 0 var(--space-5);
@@ -105,6 +107,11 @@
   .action:hover {
     background: rgba(255, 255, 255, 0.26);
   }
+}
+
+.action[aria-pressed='true'] {
+  background: #fff;
+  color: #1a1440;
 }
 
 .action:focus-visible {
