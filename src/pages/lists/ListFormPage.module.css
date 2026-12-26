@@ -1,0 +1,5 @@
+.skeleton {
+  max-width: 30rem;
+  height: 10rem;
+  border-radius: var(--radius-lg);
+}

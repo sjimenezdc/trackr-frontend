@@ -1,0 +1,339 @@
+/* The banner as it will look, above the form (lists.md, option D). */
+.preview {
+  max-width: 30rem;
+  margin-bottom: var(--space-5);
+}
+
+.form {
+  display: grid;
+  /* As wide as the page allows: the covers scroll inside it, and don't widen it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 40rem;
+}
+
+.field {
+  display: grid;
+  gap: 0;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.label,
+.legend {
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+/* A full target: tapping it goes to its field. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-width: var(--target);
+  min-height: var(--target);
+}
+
+.optional {
+  color: var(--text-3);
+  font-weight: 700;
+}
+
+.counter {
+  flex: none;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.counter[data-over] {
+  color: var(--danger);
+}
+
+.input,
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.textarea {
+  min-height: 7rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.input[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.error,
+.formError {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.formError:empty,
+.warning:empty {
+  display: none;
+}
+
+.fieldset {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* The covers to choose from, sideways, up to the edges of the screen. */
+.covers {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: var(--space-1) var(--gutter) var(--space-2);
+  overflow-x: auto;
+  scroll-padding-inline: var(--gutter);
+}
+
+/* Within the form on wider screens, where it doesn't reach the screen's edges. */
+@media (min-width: 48rem) {
+  .covers {
+    margin-inline: 0;
+    padding-inline: var(--space-1);
+    scroll-padding-inline: var(--space-1);
+  }
+}
+
+.cover {
+  /* Holds its hidden radio: placed elsewhere, it would widen the page. */
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: var(--space-1);
+  width: 5.5rem;
+  cursor: pointer;
+}
+
+.cover > :nth-child(2) {
+  border-radius: var(--radius-sm);
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+}
+
+.cover:has(:checked) > :nth-child(2) {
+  outline-color: var(--accent);
+}
+
+.cover:has(:focus-visible) > :nth-child(2) {
+  outline-color: var(--text);
+}
+
+/* "First covers": the first four, side by side, as the banner shows them. */
+.firstCovers {
+  display: flex;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  background: var(--accent-grad);
+}
+
+.firstCovers > * {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.coverName {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover:has(:checked) .coverName {
+  color: var(--text);
+}
+
+.choices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (min-width: 48rem) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Ranked, and each choice of who can see it: the whole box can be tapped. */
+.check,
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  cursor: pointer;
+}
+
+.choice:has(:checked) {
+  border-color: var(--accent);
+  background: var(--glass-strong);
+}
+
+.check input,
+.choice input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--accent);
+}
+
+.checkText {
+  display: grid;
+  gap: 0.125rem;
+  font-weight: 800;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--chip);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.actions [aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Delete list, apart from saving. */
+.danger {
+  max-width: 40rem;
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--glass-border);
+}
+
+.delete,
+.confirm,
+.cancel {
+  min-height: var(--target);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.delete {
+  border: 1px solid var(--danger);
+  background: none;
+  color: var(--danger);
+}
+
+/* The question before deleting: at the bottom on phones, in the middle on wider screens. */
+.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: auto 0 0;
+  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--bg-1);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.sheet::backdrop {
+  background: rgba(5, 6, 15, 0.55);
+}
+
+@media (min-width: 48rem) {
+  .sheet {
+    width: min(26rem, 100% - 4rem);
+    margin: auto;
+    padding: var(--space-5);
+    border-bottom: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+  }
+}
+
+.sheetTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.sheetLead {
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+}
+
+.sheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.confirm {
+  border: none;
+  background: var(--danger);
+  color: var(--bg-1);
+}
+
+.confirm[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.cancel {
+  border: 1px solid var(--glass-border);
+  background: none;
+  color: var(--text);
+}

@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
 import { getMyList, listMyLists, removeListItem, setListItem } from '../../api/lists';
@@ -6,11 +6,11 @@ import type { ListItem } from '../../api/types';
 import { ListHero, ListHeroSkeleton } from '../../features/lists/ListHero';
 import { ListItems, ListItemsSkeleton, ListNotice } from '../../features/lists/ListItems';
 import { ListRail } from '../../features/lists/ListRail';
-import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
+import { ListNotFound, ListsSignedOut } from '../../features/lists/ListStates';
+import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 import { useMarks } from '../../lib/useMarks';
 import { useWords } from '../../lib/words/context';
-import button from '../../ui/button.module.css';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
@@ -21,7 +21,6 @@ const RAIL_LISTS = 20;
 
 /** `/lists/:listId`: one of the user's own lists (lists.md SL6). */
 export function ListPage() {
-  const words = useWords();
   const { listId = '' } = useParams();
   const { session, signInOffered } = useCurrentSession();
 
@@ -29,24 +28,7 @@ export function ListPage() {
     return <Skeleton />;
   }
   if (session.status !== 'signedIn') {
-    return (
-      <>
-        <PageTitle>{words.lists.title}</PageTitle>
-        {signInOffered ? (
-          <EmptyState
-            action={
-              <button type="button" className={button.button} popoverTarget={SIGN_IN_PANEL_ID}>
-                {words.account.signIn}
-              </button>
-            }
-          >
-            {words.lists.signedOut}
-          </EmptyState>
-        ) : (
-          <EmptyState>{words.lists.nothingYet}</EmptyState>
-        )}
-      </>
-    );
+    return <ListsSignedOut signInOffered={signInOffered} />;
   }
   return <OneList key={listId} userId={session.user.id} listId={listId} />;
 }
@@ -60,7 +42,7 @@ function OneList({ userId, listId }: { userId: string; listId: string }) {
 
   if (list.status === 'error') {
     // Another user's list is a 404, as one that doesn't exist (lists.md D19).
-    if (isNotFound(list.error)) return <NotFound />;
+    if (isNotFound(list.error)) return <ListNotFound />;
     return (
       <>
         <PageTitle>{words.lists.title}</PageTitle>
@@ -118,25 +100,6 @@ function OneList({ userId, listId }: { userId: string; listId: string }) {
         )}
       </div>
     </div>
-  );
-}
-
-/** As the not-found page: the same words, and the way Home. */
-function NotFound() {
-  const { pages } = useWords();
-  return (
-    <>
-      <PageTitle>{pages.notFound}</PageTitle>
-      <EmptyState
-        action={
-          <Link className={button.button} to="/">
-            {pages.goHome}
-          </Link>
-        }
-      >
-        {pages.notFoundLead}
-      </EmptyState>
-    </>
   );
 }
 

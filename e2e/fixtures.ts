@@ -1508,6 +1508,15 @@ export const SCREENS: {
   },
   { name: 'List not found', path: `/lists/${LIST_IDS.ranked}`, signedIn: true },
   { name: 'List, signed out', path: `/lists/${LIST_IDS.ranked}` },
+  { name: 'New list', path: '/lists/new', signedIn: true },
+  { name: 'Edit list', path: `/lists/${LIST_IDS.ranked}/edit`, signedIn: true, api: withLists() },
+  {
+    name: 'Edit list, its delete question',
+    path: `/lists/${LIST_IDS.ranked}/edit`,
+    signedIn: true,
+    api: withLists(),
+    press: 'Delete list',
+  },
   { name: 'Page not found', path: '/nowhere' },
 ];
 

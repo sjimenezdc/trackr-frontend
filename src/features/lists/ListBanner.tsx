@@ -14,11 +14,34 @@ const BANNER_COVERS = 3;
  * and how many titles it has. Opens the list.
  */
 export function ListBanner({ list }: { list: ListSummary }) {
+  return (
+    <Link className={styles.banner} to={`/lists/${encodeURIComponent(list.id)}`}>
+      <BannerParts list={list} />
+    </Link>
+  );
+}
+
+/**
+ * How a list's banner will look, while it is made or changed: not a link, and hidden from screen
+ * readers, as the form says the same.
+ */
+export function ListBannerPreview({ list }: { list: BannerList }) {
+  return (
+    <div className={styles.banner} aria-hidden="true">
+      <BannerParts list={list} />
+    </div>
+  );
+}
+
+/** What a banner shows of a list. */
+type BannerList = Pick<ListSummary, 'id' | 'name' | 'visibility' | 'itemCount' | 'covers'>;
+
+function BannerParts({ list }: { list: BannerList }) {
   const words = useWords();
   const { lists } = words;
   const covers = list.covers.slice(0, BANNER_COVERS);
   return (
-    <Link className={styles.banner} to={`/lists/${encodeURIComponent(list.id)}`}>
+    <>
       <span className={styles.covers} aria-hidden="true">
         {covers.map((title) => (
           <Poster key={title.id} id={title.id} name="" coverUrl={title.coverUrl} />
@@ -32,7 +55,7 @@ export function ListBanner({ list }: { list: ListSummary }) {
           formatPlural(list.itemCount, lists.titles, words),
         ].join(' · ')}
       </span>
-    </Link>
+    </>
   );
 }
 

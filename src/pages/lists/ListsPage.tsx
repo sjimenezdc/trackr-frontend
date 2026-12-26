@@ -3,11 +3,11 @@ import { errorMessage } from '../../api/errorMessage';
 import { listMyLists } from '../../api/lists';
 import type { ListSummaryPage } from '../../api/types';
 import { ListBanner, ListBannerSkeleton, NewListCard } from '../../features/lists/ListBanner';
-import { SIGN_IN_PANEL_ID, useCurrentSession } from '../../lib/sessionContext';
+import { ListsSignedOut } from '../../features/lists/ListStates';
+import { useCurrentSession } from '../../lib/sessionContext';
 import { useAsync } from '../../lib/useAsync';
 import { useWords } from '../../lib/words/context';
 import button from '../../ui/button.module.css';
-import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PageTitle } from '../../ui/PageTitle';
 import styles from './ListsPage.module.css';
@@ -27,24 +27,7 @@ export function ListsPage() {
     );
   }
   if (session.status !== 'signedIn') {
-    return (
-      <>
-        <PageTitle>{lists.title}</PageTitle>
-        {signInOffered ? (
-          <EmptyState
-            action={
-              <button type="button" className={button.button} popoverTarget={SIGN_IN_PANEL_ID}>
-                {words.account.signIn}
-              </button>
-            }
-          >
-            {lists.signedOut}
-          </EmptyState>
-        ) : (
-          <EmptyState>{lists.nothingYet}</EmptyState>
-        )}
-      </>
-    );
+    return <ListsSignedOut signInOffered={signInOffered} />;
   }
   return (
     <>

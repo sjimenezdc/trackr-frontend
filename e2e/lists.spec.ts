@@ -122,4 +122,65 @@ test.describe('Lists', () => {
       });
     });
   });
+
+  test.describe('when a list is made from all lists', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/lists');
+      await page.getByRole('main').getByRole('link', { name: 'New list' }).click();
+      await page.getByRole('textbox', { name: 'Name' }).fill('Comfort rewatches 2');
+      await page.getByRole('radio', { name: /^Anyone with the link/ }).check();
+      await page.getByRole('button', { name: 'Create list' }).click();
+    });
+
+    test('should open it, saved', async ({ page, api }) => {
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comfort rewatches 2');
+      await expect(page.getByText('Nothing here yet.')).toBeVisible();
+      expect(api.lists.lists.map(({ name, visibility }) => `${name} ${visibility}`)).toContain(
+        'Comfort rewatches 2 link',
+      );
+    });
+
+    test.describe('when Back is pressed', () => {
+      test.beforeEach(async ({ page }) => {
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comfort rewatches 2');
+        await page.goBack();
+      });
+
+      test('should go to all lists, not to the form', async ({ page }) => {
+        await expect(page).toHaveURL('/lists');
+      });
+    });
+  });
+
+  test.describe('when a list is renamed', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`/lists/${best.id}`);
+      await page.getByRole('link', { name: 'Edit list' }).click();
+      await page.getByRole('textbox', { name: 'Name' }).fill('Best of the year');
+      await page.getByRole('button', { name: 'Save' }).click();
+    });
+
+    test('should go back to it, with its new name', async ({ page, api }) => {
+      await expect(page).toHaveURL(`/lists/${best.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Best of the year');
+      expect(api.lists.lists.find(({ id }) => id === best.id)?.name).toBe('Best of the year');
+    });
+  });
+
+  test.describe('when a list is deleted', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`/lists/${best.id}/edit`);
+      await page.getByRole('button', { name: 'Delete list' }).click();
+      await expect(page.getByRole('dialog', { name: 'Delete Best of 2025?' })).toBeVisible();
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    });
+
+    test('should open all lists, without it', async ({ page, api }) => {
+      await expect(page).toHaveURL('/lists');
+      await expect(page.getByRole('main').getByRole('link', { name: /titles?$/ })).toHaveText([
+        'Comfort rewatchesOnly you · 1 title',
+      ]);
+      expect(api.lists.lists.map(({ name }) => name)).toEqual(['Comfort rewatches']);
+    });
+  });
 });
