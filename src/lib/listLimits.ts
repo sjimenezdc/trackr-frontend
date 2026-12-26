@@ -11,3 +11,6 @@ export const MAX_LIST_DESCRIPTION = 1000;
 export function characterCount(text: string): number {
   return [...text.trim()].length;
 }
+
+/** The most characters a note on a title of a list can have (lists.md D7). */
+export const MAX_LIST_NOTE = 500;

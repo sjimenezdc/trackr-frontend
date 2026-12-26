@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { getBookSeries, getTitle, listAdaptations } from '../../api/catalog';
@@ -577,6 +577,133 @@ describe('TitlePage', () => {
         expect(
           screen.getByRole('button', { name: 'Already finished? Mark as finished' }),
         ).toBeVisible();
+      });
+    });
+
+    describe('Add to list (lists.md SL8)', () => {
+      let fetch: ReturnType<typeof vi.fn<(url: string, init?: RequestInit) => Promise<Response>>>;
+      /** What saving the title to a list answers: its status, and the API's detail. */
+      let saving: { status: number; detail?: string };
+      const best = {
+        id: 'l1',
+        name: 'Best of 2025',
+        description: null,
+        ranked: true,
+        visibility: 'private',
+        shareToken: null,
+        itemCount: 3,
+        covers: [],
+        coverTitleId: null,
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        contains: null,
+      };
+      const sheet = () => screen.getByRole('dialog');
+      const saves = () =>
+        fetch.mock.calls
+          .filter(([, init]) => init?.method === 'PUT')
+          .map(([url, init]) => [url, JSON.parse(String(init?.body)) as unknown]);
+
+      /** Opens the sheet, picks Best of 2025, places the title first with a note, and adds it. */
+      async function addFirst(): Promise<void> {
+        await user.click(await screen.findByRole('button', { name: 'Add to list' }));
+        await user.click(await within(sheet()).findByRole('button', { name: /^Best of 2025/ }));
+        await user.click(within(sheet()).getByRole('radio', { name: '#1' }));
+        await user.type(within(sheet()).getByRole('textbox', { name: /^Note/ }), 'The best');
+        await user.click(within(sheet()).getByRole('button', { name: 'Add' }));
+      }
+
+      beforeEach(() => {
+        saving = { status: 200 };
+        fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
+          if (url.startsWith('/v1/me/lists?')) return answer({ items: [best], nextCursor: null });
+          if (init?.method === 'PUT' && url.startsWith('/v1/me/lists/'))
+            return saving.status === 200
+              ? answer({
+                  position: 1,
+                  note: 'The best',
+                  addedAt: '2026-12-01T10:00:00.000Z',
+                  title: breakingBad,
+                  entry: null,
+                })
+              : new Response(JSON.stringify({ type: 'about:blank', title: 'Error', ...saving }), {
+                  status: saving.status,
+                  headers: { 'content-type': 'application/problem+json' },
+                });
+          return answer(url.startsWith('/v1/me/progress/') ? nothingWatched : {});
+        });
+      });
+
+      describe('when the sheet is opened', () => {
+        beforeEach(async () => {
+          signIn(fetch);
+          await user.click(await screen.findByRole('button', { name: 'Add to list' }));
+          await within(sheet()).findByRole('button', { name: /^Best of 2025/ });
+        });
+
+        it('should ask for the lists with this title', () => {
+          expect(fetch.mock.calls.map(([url]) => url)).toContain(
+            '/v1/me/lists?limit=100&titleId=bb',
+          );
+        });
+      });
+
+      describe('when the title is added first with a note', () => {
+        beforeEach(async () => {
+          signIn(fetch);
+          await addFirst();
+          await screen.findByText('Added to Best of 2025 as #1.');
+        });
+
+        it('should save it there and say so, the sheet closed', () => {
+          expect(saves()).toEqual([
+            ['/v1/me/lists/l1/items/bb', { position: 1, note: 'The best' }],
+          ]);
+          expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+          expect(screen.getByRole('link', { name: 'Open list' })).toHaveAttribute(
+            'href',
+            '/lists/l1',
+          );
+        });
+      });
+
+      describe('when saving fails', () => {
+        beforeEach(async () => {
+          saving = { status: 500 };
+          signIn(fetch);
+          await addFirst();
+        });
+
+        it('should keep the sheet open, with the message', async () => {
+          expect(await within(sheet()).findByRole('alert')).toHaveTextContent(
+            'It couldn’t be added. Try again.',
+          );
+          expect(within(sheet()).getByRole('textbox', { name: /^Note/ })).toHaveValue('The best');
+        });
+      });
+
+      describe('when the list is full', () => {
+        beforeEach(async () => {
+          saving = { status: 422, detail: 'A list can have at most 500 titles' };
+          signIn(fetch);
+          await addFirst();
+        });
+
+        it('should say so', async () => {
+          expect(await within(sheet()).findByRole('alert')).toHaveTextContent(
+            'This list has as many titles as there can be.',
+          );
+        });
+      });
+    });
+
+    describe('when nobody is signed in', () => {
+      beforeEach(async () => {
+        await open('/title/bb');
+      });
+
+      it('should not offer Add to list', () => {
+        expect(screen.queryByRole('button', { name: 'Add to list' })).not.toBeInTheDocument();
       });
     });
 

@@ -8,10 +8,12 @@ import { BOOK_SERIES_ID, BookSeries, hasSeriesToShow } from '../../features/titl
 import { Seasons } from '../../features/title/Seasons';
 import { Synopsis } from '../../features/title/Synopsis';
 import { TrailerButton } from '../../features/title/TrailerButton';
+import { AddToList } from '../../features/lists/AddToList';
 import { BodySkeleton, TitleLayout, TitleSkeleton } from '../../features/title/TitleLayout';
 import { WatchOptions } from '../../features/title/WatchOptions';
 import { utcDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
+import { useAddToList } from './useAddToList';
 import { languageOf, mapAsync, useAsync } from '../../lib/useAsync';
 import { useTabTitle } from '../../lib/useTabTitle';
 import { useWords } from '../../lib/words/context';
@@ -47,7 +49,9 @@ export function TitlePage() {
     title.status === 'success' &&
     (title.data.mediaType === 'tv' || title.data.mediaType === 'anime');
   const yours = useYourSeasons(titleId, isSeries);
-  const signedOut = useCurrentSession().session.status === 'signedOut';
+  const { session } = useCurrentSession();
+  const signedOut = session.status === 'signedOut';
+  const addToList = useAddToList(titleId, session.status === 'signedIn' ? session.user.id : null);
   const isBook = title.status === 'success' && title.data.mediaType === 'book';
   // Removing a book from the list removes its page, and Undo puts it back.
   const [pageChanges, setPageChanges] = useState(0);
@@ -102,8 +106,16 @@ export function TitlePage() {
               bookSeries && hasSeriesToShow(bookSeries.series) ? `#${BOOK_SERIES_ID}` : null
             }
             headerEnd={
-              title.status === 'success' &&
-              videos && <TrailerButton videos={videos} name={title.data.name} language={language} />
+              title.status === 'success' && (
+                <div className={styles.headerEnd}>
+                  {videos && (
+                    <TrailerButton videos={videos} name={title.data.name} language={language} />
+                  )}
+                  {session.status === 'signedIn' && (
+                    <AddToList name={title.data.name} language={language} {...addToList} />
+                  )}
+                </div>
+              )
             }
           >
             {title.status === 'success' ? (

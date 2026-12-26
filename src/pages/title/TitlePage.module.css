@@ -2,3 +2,11 @@
 .content:focus {
   outline: none;
 }
+
+/* The trailer and Add to list, side by side under the facts, wrapping when they don't fit. */
+.headerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--space-2);
+}

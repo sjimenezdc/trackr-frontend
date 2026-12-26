@@ -123,12 +123,22 @@
 }
 
 .cover {
-  /* Holds its hidden radio: placed elsewhere, it would widen the page. */
+  /* Holds its invisible radio: placed elsewhere, it would widen the page. */
   position: relative;
   display: grid;
   flex: none;
   gap: var(--space-1);
   width: 5.5rem;
+  cursor: pointer;
+}
+
+/* Over the whole cover but invisible, as the website's chips: the browser still scrolls to it. */
+.radio {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 

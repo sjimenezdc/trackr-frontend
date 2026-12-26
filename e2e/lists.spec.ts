@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { collectErrors, expect, fakeGoogle, haveSession, test, TITLES } from './fixtures';
+import { collectErrors, DETAIL, expect, fakeGoogle, haveSession, test, TITLES } from './fixtures';
 import { storedList, type StoredList } from './fakeLists';
 
 /** The titles of the list open, by name, in order. */
@@ -181,6 +181,33 @@ test.describe('Lists', () => {
         'Comfort rewatchesOnly you · 1 title',
       ]);
       expect(api.lists.lists.map(({ name }) => name)).toEqual(['Comfort rewatches']);
+    });
+  });
+
+  test.describe('when a title is added from its page as #1 with a note', () => {
+    test.beforeEach(async ({ page }) => {
+      // Breaking Bad is Title 0: out of the list first.
+      best.items.shift();
+      await page.goto(`/title/${DETAIL.id}`);
+      await page.getByRole('button', { name: 'Add to list' }).click();
+      // Named after the title, then after the list picked.
+      const sheet = page.getByRole('dialog');
+      await expect(sheet).toHaveAccessibleName('Add Breaking Bad to a list');
+      await sheet.getByRole('button', { name: /^Best of 2025/ }).click();
+      await expect(sheet).toHaveAccessibleName('Add to Best of 2025');
+      await sheet.getByRole('radio', { name: '#1' }).check();
+      await sheet.getByRole('textbox', { name: /^Note/ }).fill('Start here.');
+      await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+    });
+
+    test('should say so, and the list should show it first with its note', async ({ page }) => {
+      await expect(page.getByRole('status').filter({ hasText: 'Added' })).toHaveText(
+        'Added to Best of 2025 as #1. Open list',
+      );
+      await page.getByRole('link', { name: 'Open list' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Best of 2025');
+      await expect(titleLinks(page).first()).toHaveAttribute('href', `/title/${DETAIL.id}`);
+      await expect(titleLinks(page).first()).toContainText('Start here.');
     });
   });
 });

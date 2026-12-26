@@ -130,7 +130,7 @@ export function ListForm({ listId, initial, items, onSave, onDelete }: Props) {
               <label className={styles.cover}>
                 <input
                   type="radio"
-                  className="visually-hidden"
+                  className={styles.radio}
                   name={`${id}-cover`}
                   checked={values.coverTitleId === null}
                   onChange={() => change('coverTitleId', null)}
@@ -151,7 +151,7 @@ export function ListForm({ listId, initial, items, onSave, onDelete }: Props) {
                 <label key={item.title.id} className={styles.cover}>
                   <input
                     type="radio"
-                    className="visually-hidden"
+                    className={styles.radio}
                     name={`${id}-cover`}
                     checked={values.coverTitleId === item.title.id}
                     onChange={() => change('coverTitleId', item.title.id)}

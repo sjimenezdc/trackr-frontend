@@ -1214,7 +1214,8 @@ const LONG_NOTE =
 const withLists = (more: Partial<Api> = {}): Partial<Api> => ({
   ...more,
   get lists() {
-    const ranked = storedList('Best of 2025', TITLES.slice(0, 7), '2026-12-03T10:00:00.000Z');
+    // From Title 1: Title 0 is Breaking Bad, which its page can then add.
+    const ranked = storedList('Best of 2025', TITLES.slice(1, 8), '2026-12-03T10:00:00.000Z');
     ranked.items[0]!.note = LONG_NOTE;
     ranked.items[2]!.note = 'Season one only. The finale!';
     const shared = storedList(
@@ -1268,8 +1269,8 @@ export const SCREENS: {
   signedIn?: boolean;
   /** The country this browser chose for where to watch. The browser's own if left out. */
   country?: string;
-  /** A button pressed once the page is there, to show what it opens. */
-  press?: string;
+  /** A button pressed once the page is there, to show what it opens; several, one after another. */
+  press?: string | string[];
 }[] = [
   { name: 'Home', path: '/' },
   { name: 'Home, signed in', path: '/', signedIn: true },
@@ -1517,6 +1518,20 @@ export const SCREENS: {
     api: withLists(),
     press: 'Delete list',
   },
+  {
+    name: 'Title, adding it to a list',
+    path: `/title/${DETAIL.id}`,
+    signedIn: true,
+    api: withLists(),
+    press: 'Add to list',
+  },
+  {
+    name: 'Title, adding it to a ranked list',
+    path: `/title/${DETAIL.id}`,
+    signedIn: true,
+    api: withLists(),
+    press: ['Add to list', 'Best of 2025'],
+  },
   { name: 'Page not found', path: '/nowhere' },
 ];
 
@@ -1546,7 +1561,9 @@ export async function openScreen(page: Page, api: Api, screen: (typeof SCREENS)[
   await page
     .locator('details')
     .evaluateAll((all) => all.forEach((details) => details.setAttribute('open', '')));
-  if (screen.press) {
-    await page.getByRole('button', { name: screen.press }).click();
+  for (const name of [screen.press ?? []].flat()) {
+    await page.getByRole('button', { name }).click();
+    // What it opened may load first.
+    await page.waitForFunction(() => !document.querySelector('[data-testid$="-skeleton"]'));
   }
 }
