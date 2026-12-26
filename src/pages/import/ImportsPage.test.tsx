@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiError } from '../../api/client';
-import { listImports, listImportSources, startImport } from '../../api/imports';
+import { deleteImport, listImports, listImportSources, startImport } from '../../api/imports';
 import type { Import, ImportSource } from '../../api/types';
 import { createSessionStore, type SessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
@@ -15,6 +15,7 @@ vi.mock('../../api/imports', async (original) => ({
   listImportSources: vi.fn(),
   listImports: vi.fn(),
   startImport: vi.fn(),
+  deleteImport: vi.fn(),
 }));
 
 const MB = 1024 * 1024;
@@ -90,6 +91,7 @@ describe('ImportsPage', () => {
 
   afterEach(() => {
     vi.mocked(startImport).mockReset();
+    vi.mocked(deleteImport).mockReset();
   });
 
   describe('ImportsPage', () => {
@@ -239,6 +241,81 @@ describe('ImportsPage', () => {
           screen.getByRole('link', { name: 'Goodreads · Dec 24, 2026' }).getAttribute('href'),
           screen.getByText(/Ready to check/).textContent,
         ]).toEqual(['/library/import/i1', 'Ready to check · 1204 titles']);
+      });
+    });
+
+    describe('deleting', () => {
+      const older = anImport({ id: 'i0', source: 'tvtime', createdAt: '2026-12-20T10:00:00Z' });
+      const deleteButton = (name: string) => screen.getByRole('button', { name: `Delete ${name}` });
+      const asked = () => within(screen.getByRole('group', { name: /^Delete / }));
+
+      beforeEach(async () => {
+        vi.mocked(listImports).mockResolvedValue([anImport(), older]);
+        open();
+        await screen.findByRole('heading', { name: 'Your imports' });
+      });
+
+      describe('when Delete is pressed', () => {
+        beforeEach(async () => {
+          await user.click(deleteButton('Goodreads · Dec 24, 2026'));
+        });
+
+        it('should ask once, with focus on deleting, and delete nothing yet', () => {
+          expect([
+            asked().getByText(/^Delete this import\?/).textContent,
+            document.activeElement === asked().getByRole('button', { name: 'Delete' }),
+            vi.mocked(deleteImport).mock.calls,
+          ]).toEqual(['Delete this import? What it added stays on your list.', true, []]);
+        });
+      });
+
+      describe('when it is kept', () => {
+        beforeEach(async () => {
+          await user.click(deleteButton('Goodreads · Dec 24, 2026'));
+          await user.click(asked().getByRole('button', { name: 'Keep it' }));
+        });
+
+        it('should ask no more, focus Delete again, and delete nothing', () => {
+          expect([
+            screen.queryByText(/^Delete this import\?/),
+            document.activeElement === deleteButton('Goodreads · Dec 24, 2026'),
+            vi.mocked(deleteImport).mock.calls,
+          ]).toEqual([null, true, []]);
+        });
+      });
+
+      describe('when deleting is confirmed', () => {
+        beforeEach(async () => {
+          vi.mocked(deleteImport).mockResolvedValue(undefined);
+          await user.click(deleteButton('Goodreads · Dec 24, 2026'));
+          await user.click(asked().getByRole('button', { name: 'Delete' }));
+          await screen.findByText('Import deleted');
+        });
+
+        it('should delete it, take it off the list, and focus the next one', () => {
+          expect([
+            vi.mocked(deleteImport).mock.calls,
+            screen.getAllByRole('listitem').map((item) => item.firstChild?.textContent),
+            document.activeElement?.textContent,
+          ]).toEqual([[['i1']], ['TV Time · Dec 20, 2026'], 'TV Time · Dec 20, 2026']);
+        });
+      });
+
+      describe('when it cannot be deleted', () => {
+        beforeEach(async () => {
+          vi.mocked(deleteImport).mockRejectedValue(new Error('offline'));
+          await user.click(deleteButton('Goodreads · Dec 24, 2026'));
+          await user.click(asked().getByRole('button', { name: 'Delete' }));
+          await screen.findByRole('alert');
+        });
+
+        it('should say so, keep it, and let it be tried again', () => {
+          expect([
+            screen.getByRole('alert').textContent,
+            screen.getAllByRole('listitem').length,
+            asked().getByRole('button', { name: 'Delete' }).hasAttribute('disabled'),
+          ]).toEqual(['It couldn’t be deleted. Try again.', 2, false]);
+        });
       });
     });
 

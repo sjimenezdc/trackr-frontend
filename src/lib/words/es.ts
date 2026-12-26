@@ -420,6 +420,55 @@ export const es: Words = {
     useImported: 'Usar lo importado en todos',
     defaults: 'Volver a lo predeterminado',
     keepAllFailed: 'No se ha podido cambiar. Inténtalo de nuevo.',
+    apply: {
+      one: (count: string) => `Añadir ${count} título`,
+      other: (count: string) => `Añadir ${count} títulos`,
+    },
+    applying: 'Añadiendo…',
+    leftOutToCheck: {
+      one: (count: string) => `${count} por revisar se quedará fuera`,
+      other: (count: string) => `${count} por revisar se quedarán fuera`,
+    },
+    applyFailed: 'No se han podido añadir los títulos. Inténtalo de nuevo.',
+    /** Lo que hizo añadirlos, cada uno "1180 añadidos". */
+    done: {
+      added: {
+        one: (count: string) => `${count} añadido`,
+        other: (count: string) => `${count} añadidos`,
+      },
+      updated: {
+        one: (count: string) => `${count} actualizado`,
+        other: (count: string) => `${count} actualizados`,
+      },
+      asTheyWere: {
+        one: (count: string) => `${count} sin cambios`,
+        other: (count: string) => `${count} sin cambios`,
+      },
+      duplicate: {
+        one: (count: string) => `${count} repetido en el archivo`,
+        other: (count: string) => `${count} repetidos en el archivo`,
+      },
+      skipped: {
+        one: (count: string) => `${count} dejado fuera`,
+        other: (count: string) => `${count} dejados fuera`,
+      },
+      notFound: {
+        one: (count: string) => `${count} no encontrado`,
+        other: (count: string) => `${count} no encontrados`,
+      },
+      episodesMarked: {
+        one: (count: string) => `${count} episodio marcado`,
+        other: (count: string) => `${count} episodios marcados`,
+      },
+      nothing: 'No se ha añadido nada',
+    },
+    seeLibrary: 'Ver tu biblioteca',
+    delete: 'Eliminar',
+    deleteOne: (name: string) => `Eliminar ${name}`,
+    deleteAsk: '¿Eliminar esta importación? Lo que añadió se queda en tu lista.',
+    keepIt: 'Conservarla',
+    deleted: 'Importación eliminada',
+    deleteFailed: 'No se ha podido eliminar. Inténtalo de nuevo.',
     back: '‹ Importar tus listas',
   },
   errors: {

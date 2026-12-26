@@ -462,6 +462,55 @@ export const en = {
     useImported: 'Use imported everywhere',
     defaults: 'Back to the defaults',
     keepAllFailed: 'That couldn’t be changed. Try again.',
+    apply: {
+      one: (count: string) => `Add ${count} title`,
+      other: (count: string) => `Add ${count} titles`,
+    },
+    applying: 'Adding…',
+    leftOutToCheck: {
+      one: (count: string) => `${count} to check will be left out`,
+      other: (count: string) => `${count} to check will be left out`,
+    },
+    applyFailed: 'The titles couldn’t be added. Try again.',
+    /** What applying did, each "1,180 added". */
+    done: {
+      added: {
+        one: (count: string) => `${count} added`,
+        other: (count: string) => `${count} added`,
+      },
+      updated: {
+        one: (count: string) => `${count} updated`,
+        other: (count: string) => `${count} updated`,
+      },
+      asTheyWere: {
+        one: (count: string) => `${count} left as it was`,
+        other: (count: string) => `${count} left as they were`,
+      },
+      duplicate: {
+        one: (count: string) => `${count} twice in the file`,
+        other: (count: string) => `${count} twice in the file`,
+      },
+      skipped: {
+        one: (count: string) => `${count} left out`,
+        other: (count: string) => `${count} left out`,
+      },
+      notFound: {
+        one: (count: string) => `${count} not found`,
+        other: (count: string) => `${count} not found`,
+      },
+      episodesMarked: {
+        one: (count: string) => `${count} episode marked`,
+        other: (count: string) => `${count} episodes marked`,
+      },
+      nothing: 'Nothing was added',
+    },
+    seeLibrary: 'See your Library',
+    delete: 'Delete',
+    deleteOne: (name: string) => `Delete ${name}`,
+    deleteAsk: 'Delete this import? What it added stays on your list.',
+    keepIt: 'Keep it',
+    deleted: 'Import deleted',
+    deleteFailed: 'It couldn’t be deleted. Try again.',
     back: '‹ Import your lists',
   },
   errors: {

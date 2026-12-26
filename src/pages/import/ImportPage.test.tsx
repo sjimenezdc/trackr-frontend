@@ -3,8 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiError } from '../../api/client';
 import { searchTitles } from '../../api/catalog';
-import { chooseImportRow, getImport, keepForAllImportRows } from '../../api/imports';
-import type { Import, ImportRow, ImportRowChoiceInput, Title } from '../../api/types';
+import { applyImport, chooseImportRow, getImport, keepForAllImportRows } from '../../api/imports';
+import type {
+  Import,
+  ImportResultCounts,
+  ImportRow,
+  ImportRowChoiceInput,
+  Title,
+} from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
 import { ImportPage } from './ImportPage';
@@ -545,6 +551,162 @@ describe('ImportPage', () => {
             'That couldn’t be changed. Try again.',
             ['ImportedFinished Mar 2, 2024'],
           ]);
+        });
+      });
+    });
+
+    describe('applying', () => {
+      const user = userEvent.setup();
+      const applied: Import = { ...ready, status: 'applied' };
+      const results: ImportResultCounts = {
+        added: 1,
+        updated: 0,
+        kept: 0,
+        same: 1,
+        duplicate: 0,
+        skipped: 0,
+        unresolved: 1,
+        ratingNotApplied: 0,
+        episodesMarked: 0,
+        episodesNotFound: 0,
+      };
+      const done = (outcome: NonNullable<ImportRow['result']>['outcome']): ImportRow['result'] => ({
+        outcome,
+        ratingNotApplied: false,
+        episodesMarked: 0,
+        episodesNotFound: 0,
+      });
+      const rowsOf = (found: Import): ImportRow[] => {
+        const after = (result: ImportRow['result']) =>
+          found.status === 'applied' ? { result } : {};
+        return [
+          aRow(0, 'new', { title: dune, ...after(done('added')) }),
+          aRow(1, 'unresolved', { outcome: 'doubtful', ...after(done('unresolved')) }),
+          aRow(2, 'same', {
+            title: { ...dune, id: 't2', name: 'Arrival' },
+            ...after(done('same')),
+          }),
+        ];
+      };
+      // The import as it is now: applied once `applyImport` has answered.
+      let now: Import;
+      const answer = () => {
+        vi.mocked(getImport).mockImplementation(async () => ({
+          import: now,
+          rows: rowsOf(now),
+          nextCursor: null,
+        }));
+      };
+
+      describe('when the import is ready', () => {
+        beforeEach(async () => {
+          now = ready;
+          answer();
+          open();
+          await screen.findByRole('region', { name: 'To check' });
+        });
+
+        it('should offer to add what changes your list, and say what is left out', () => {
+          expect([
+            screen.getByRole('button', { name: 'Add 1 title' }).hasAttribute('disabled'),
+            screen.getByText('1 to check will be left out').tagName,
+          ]).toEqual([false, 'P']);
+        });
+      });
+
+      describe('when the titles are being added', () => {
+        beforeEach(async () => {
+          now = ready;
+          answer();
+          vi.mocked(applyImport).mockReturnValue(new Promise(() => undefined));
+          open();
+          await user.click(await screen.findByRole('button', { name: 'Add 1 title' }));
+        });
+
+        it('should say so, and not be pressed again', () => {
+          expect(screen.getByRole('button', { name: 'Adding…' })).toBeDisabled();
+        });
+      });
+
+      describe('when the titles are added', () => {
+        beforeEach(async () => {
+          now = ready;
+          answer();
+          vi.mocked(applyImport).mockImplementation(async () => {
+            now = applied;
+            return { import: applied, results };
+          });
+          open();
+          await user.click(await screen.findByRole('button', { name: 'Add 1 title' }));
+          await screen.findByRole('link', { name: 'See your Library' });
+        });
+
+        it('should add that import, say what was done, focus it, and link to the Library', () => {
+          expect([
+            vi.mocked(applyImport).mock.calls,
+            document.activeElement?.textContent,
+            screen.getByRole('link', { name: 'See your Library' }).getAttribute('href'),
+            screen.getAllByRole('status')[0]?.textContent,
+          ]).toEqual([[['i1']], '1 added · 1 left as it was · 1 not found', '/library', 'Added']);
+        });
+
+        it('should show the review no more', () => {
+          expect([
+            screen.queryByRole('region', { name: 'To check' }),
+            screen.queryByRole('button', { name: /^Add / }),
+          ]).toEqual([null, null]);
+        });
+      });
+
+      describe('when the titles cannot be added', () => {
+        beforeEach(async () => {
+          now = ready;
+          answer();
+          vi.mocked(applyImport).mockRejectedValue(new Error('offline'));
+          open();
+          await user.click(await screen.findByRole('button', { name: 'Add 1 title' }));
+          await screen.findByRole('alert');
+        });
+
+        it('should say so, keep the review, and let it be tried again', () => {
+          expect([
+            screen.getByRole('alert').textContent,
+            screen.getByRole('region', { name: 'To check' }).tagName,
+            screen.getByRole('button', { name: 'Add 1 title' }).hasAttribute('disabled'),
+          ]).toEqual(['The titles couldn’t be added. Try again.', 'SECTION', false]);
+        });
+      });
+
+      describe('when the import was applied before', () => {
+        beforeEach(async () => {
+          now = applied;
+          answer();
+          open();
+          await screen.findByRole('link', { name: 'See your Library' });
+        });
+
+        it("should say what was done from the rows' results, without the review", () => {
+          expect([
+            screen.getByText(/ added · /).textContent,
+            document.activeElement === screen.getByText(/ added · /),
+            screen.queryByRole('region', { name: 'To add' }),
+          ]).toEqual(['1 added · 1 left as it was · 1 not found', false, null]);
+        });
+      });
+
+      describe('when nothing would change your list', () => {
+        beforeEach(async () => {
+          vi.mocked(getImport).mockResolvedValue({
+            import: ready,
+            rows: [aRow(0, 'same', { title: dune })],
+            nextCursor: null,
+          });
+          open();
+          await screen.findByText('Same as your list');
+        });
+
+        it('should not offer to add any', () => {
+          expect(screen.getByRole('button', { name: 'Add 0 titles' })).toBeDisabled();
         });
       });
     });

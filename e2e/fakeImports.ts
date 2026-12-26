@@ -94,12 +94,14 @@ export function fakeImports(): FakeImports {
 /**
  * Answers the import endpoints (backend imports.md I5 to I9), simply: matching takes
  * `matchingReads` reads; a row's review is new, on the list (any entry) or same (an entry whose
- * status is the file's); applying counts what each row would do. Returns false for any other path.
+ * status is the file's); applying counts what each row would do, and gives each title added to
+ * `addToList`. Returns false for any other path.
  */
 export async function answerImports(
   route: Route,
   pathname: string,
   state: FakeImports,
+  addToList: (title: Title, status: ImportRow['record']['status']) => void = () => undefined,
 ): Promise<boolean> {
   const request = route.request();
   const method = request.method();
@@ -196,7 +198,13 @@ export async function answerImports(
     if (current(stored).status === 'matching') {
       await problem(409, 'Still being matched');
     } else {
-      stored.applied = true;
+      if (!stored.applied) {
+        stored.applied = true;
+        stored.rows.forEach((_, index) => {
+          const row = rowOf(stored, index);
+          if (row.result?.outcome === 'added' && row.title) addToList(row.title, row.record.status);
+        });
+      }
       await json({ import: current(stored), results: resultsOf(stored) });
     }
   } else {

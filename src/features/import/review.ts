@@ -1,4 +1,4 @@
-import type { Import, ImportRow } from '../../api/types';
+import type { Import, ImportResultCounts, ImportRow } from '../../api/types';
 import type { EntryStatusName } from '../../lib/entryStatus';
 import { formatDate, formatNumber, formatPlural } from '../../lib/format';
 import type { Words } from '../../lib/words/index';
@@ -119,4 +119,68 @@ export function datesText(
   if (parts.length === 0) return words.imports.noDates;
   const text = parts.join(' · ');
   return text.charAt(0).toLocaleUpperCase(words.language) + text.slice(1);
+}
+
+/**
+ * Whether applying the row changes your list (imports.md D12): a new title, or one on your list
+ * with something taken from the file (a difference not kept as yours) or episodes to mark.
+ */
+export function changesList({ review }: ImportRow): boolean {
+  if (review.state === 'new') return true;
+  if (review.state !== 'on_list') return false;
+  const taken = Object.values(review.differences).some(({ choice }) => choice !== 'mine');
+  return taken || (review.episodes?.toMark ?? 0) > 0;
+}
+
+/** For the apply bar: the titles applying adds or changes, and the rows to check left out. */
+export function applyCounts(rows: readonly ImportRow[]): { toAdd: number; toCheck: number } {
+  return {
+    toAdd: rows.filter(changesList).length,
+    toCheck: rows.filter((row) => groupOf(row) === 'check').length,
+  };
+}
+
+/** What applying did, counted from the rows' results: for an import applied before. */
+export function resultsOf(rows: readonly ImportRow[]): ImportResultCounts {
+  const results: ImportResultCounts = {
+    added: 0,
+    updated: 0,
+    kept: 0,
+    same: 0,
+    duplicate: 0,
+    skipped: 0,
+    unresolved: 0,
+    ratingNotApplied: 0,
+    episodesMarked: 0,
+    episodesNotFound: 0,
+  };
+  for (const { result } of rows) {
+    if (!result) continue;
+    results[result.outcome] += 1;
+    if (result.ratingNotApplied) results.ratingNotApplied += 1;
+    results.episodesMarked += result.episodesMarked;
+    results.episodesNotFound += result.episodesNotFound;
+  }
+  return results;
+}
+
+/**
+ * "1,180 added · 12 updated · 3 left as they were · 9 not found" (imports.md D12): only what
+ * some rows had, and "Nothing added" if none.
+ */
+export function resultsText(results: ImportResultCounts, words: Words): string {
+  const { done } = words.imports;
+  const parts: [number, (typeof done)['added']][] = [
+    [results.added, done.added],
+    [results.updated, done.updated],
+    [results.kept + results.same, done.asTheyWere],
+    [results.duplicate, done.duplicate],
+    [results.skipped, done.skipped],
+    [results.unresolved, done.notFound],
+    [results.episodesMarked, done.episodesMarked],
+  ];
+  const said = parts
+    .filter(([count]) => count > 0)
+    .map(([count, forms]) => formatPlural(count, forms, words));
+  return said.length > 0 ? said.join(' · ') : done.nothing;
 }

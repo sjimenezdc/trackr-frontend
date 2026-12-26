@@ -2,11 +2,18 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import { chooseImportRow, keepForAllImportRows } from '../../api/imports';
-import type { ImportKeepAllInput, ImportRow, ImportRowChoiceInput } from '../../api/types';
+import { applyImport, chooseImportRow, keepForAllImportRows } from '../../api/imports';
+import type {
+  ImportKeepAllInput,
+  ImportResultCounts,
+  ImportRow,
+  ImportRowChoiceInput,
+} from '../../api/types';
+import { ApplyBar } from '../../features/import/ApplyBar';
 import { ImportProblems } from '../../features/import/ImportProblems';
 import { ImportProgress } from '../../features/import/ImportProgress';
-import { groupOf } from '../../features/import/review';
+import { ImportResults } from '../../features/import/ImportResults';
+import { applyCounts, groupOf, resultsOf } from '../../features/import/review';
 import { ReviewGroups } from '../../features/import/ReviewGroups';
 import { rowId } from '../../features/import/ReviewRow';
 import { importName } from '../../features/import/sources';
@@ -78,6 +85,8 @@ function OneImport() {
   // Where a row went once chosen, for screen readers: its button is gone with it.
   const [said, setSaid] = useState('');
   const [moved, setMoved] = useState<number | null>(null);
+  // What applying did, as answered: shown at once, before the rows are read again.
+  const [applied, setApplied] = useState<ImportResultCounts | null>(null);
 
   // Once a row has moved, focus goes to it; to its group's heading if that is folded.
   useEffect(() => {
@@ -126,6 +135,15 @@ function OneImport() {
     await reload();
     setChosen(new Map());
   };
+  const apply = async () => {
+    const { results } = await applyImport(importId);
+    setApplied(results);
+    // The rows get their results; what was answered is shown meanwhile, and if this fails.
+    reload().catch(() => undefined);
+  };
+  const isApplied = applied !== null || shown.status === 'applied';
+  // An import applied before: what was done, once every row is in.
+  const results = applied ?? (isApplied && !loadingRows ? resultsOf(rows) : null);
   const choose = async (row: ImportRow, choice: ImportRowChoiceInput) => {
     const answer = await chooseImportRow(importId, row.position, choice);
     setChosen((before) => new Map(before).set(answer.position, answer));
@@ -141,17 +159,21 @@ function OneImport() {
       <p className={styles.lead} role="status">
         {shown.status === 'matching'
           ? imports.matching
-          : loadingRows
+          : loadingRows && applied === null
             ? imports.loadingRows(
                 formatNumber(rows.length, words),
                 formatNumber(shown.rowCount, words),
               )
-            : imports.statuses[shown.status]}
+            : imports.statuses[isApplied ? 'applied' : shown.status]}
       </p>
       {shown.status === 'matching' && <ImportProgress found={shown} />}
       <ImportProblems found={shown} />
-      {shown.status !== 'matching' && (
+      {results && <ImportResults results={results} focus={applied !== null} />}
+      {shown.status === 'ready' && !isApplied && (
         <ReviewGroups rows={rows} onChoose={choose} onFind={setFinding} onKeepAll={keepAll} />
+      )}
+      {shown.status === 'ready' && !isApplied && !loadingRows && rowsError === null && (
+        <ApplyBar {...applyCounts(rows)} onApply={apply} />
       )}
       <p className="visually-hidden" role="status">
         {said}

@@ -2,7 +2,13 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import { listImports, listImportSources, rejectedProblems, startImport } from '../../api/imports';
+import {
+  deleteImport,
+  listImports,
+  listImportSources,
+  rejectedProblems,
+  startImport,
+} from '../../api/imports';
 import type { Import, ImportSource } from '../../api/types';
 import { PastImports } from '../../features/import/PastImports';
 import { SourcePicker } from '../../features/import/SourcePicker';
@@ -79,6 +85,16 @@ function Imports() {
   const past = useAsync('imports', (signal) => listImports(signal));
   const [uploading, setUploading] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  // Deleted here: gone at once, without reading the list again.
+  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
+  const [said, setSaid] = useState('');
+  const shownPast = past.status === 'success' ? past.data.filter(({ id }) => !deleted.has(id)) : [];
+
+  const remove = async (importId: string) => {
+    await deleteImport(importId);
+    setDeleted((before) => new Set(before).add(importId));
+    setSaid(imports.deleted);
+  };
 
   const chosen =
     sources.status === 'success'
@@ -129,11 +145,7 @@ function Imports() {
             key={chosen.source}
             source={chosen}
             uploading={uploading}
-            error={
-              failure === null
-                ? null
-                : uploadFailure(failure, chosen, past.status === 'success' ? past.data : [], words)
-            }
+            error={failure === null ? null : uploadFailure(failure, chosen, shownPast, words)}
             onUpload={(file) => void upload(chosen, file)}
           />
         </Section>
@@ -148,11 +160,14 @@ function Imports() {
             )}
           </ErrorState>
         </Section>
-      ) : past.status === 'success' && past.data.length > 0 ? (
+      ) : shownPast.length > 0 ? (
         <Section title={imports.past}>
-          <PastImports imports={past.data} />
+          <PastImports imports={shownPast} onDelete={remove} />
         </Section>
       ) : null}
+      <p className="visually-hidden" role="status">
+        {said}
+      </p>
     </>
   );
 }

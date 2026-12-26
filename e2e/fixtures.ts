@@ -684,7 +684,11 @@ async function fakeApi(page: Page): Promise<Api> {
     } else if (pathname.startsWith('/v1/me/imports') || pathname === '/v1/import-sources') {
       // Signed in only, as the API (an import is the user's).
       if (pathname !== '/v1/import-sources' && !signedIn) return problem(401);
-      if (!(await answerImports(route, pathname, api.imports))) await problem(404);
+      const addToList = (title: Title, status: LibraryItem['entry']['status'] | undefined) => {
+        const entry = { ...ENTRIES[0]!.entry, titleId: title.id, status: status ?? 'planned' };
+        api.entries = [{ entry, title }, ...api.entries];
+      };
+      if (!(await answerImports(route, pathname, api.imports, addToList))) await problem(404);
     } else if (pathname === '/v1/sessions') {
       const { idToken } = request.postDataJSON() as { idToken: string };
       if (idToken !== fakeToken()) return problem(401);

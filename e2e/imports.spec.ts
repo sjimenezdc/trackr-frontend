@@ -188,6 +188,76 @@ test.describe('The import page', () => {
     });
   });
 
+  test.describe('when the titles are added', () => {
+    // Not on the list yet: every one of TITLES is.
+    const novel = { ...TITLES[0]!, id: 'imported-novel', name: 'An Imported Novel' };
+
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.exports.goodreads = [
+        {
+          record: { name: 'An Imported Novel', status: 'completed' },
+          outcome: 'sure',
+          title: novel,
+        },
+        { record: { name: 'Emma' }, outcome: 'doubtful', candidates: [TITLES[4]!, TITLES[5]!] },
+      ];
+      await page.goto('/library/import?source=goodreads');
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(GOODREADS),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+      await page.getByRole('region', { name: 'To check' }).waitFor({ timeout: 10_000 });
+    });
+
+    test('should add them, say what was done, and find them in the Library', async ({ page }) => {
+      await expect(page.getByText('1 to check will be left out')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Add 1 title' }).click();
+
+      await expect(page.getByText('1 added · 1 not found')).toBeFocused();
+      await expect(page.getByRole('region', { name: 'To check' })).toHaveCount(0);
+      await page.getByRole('link', { name: 'See your Library' }).click();
+      await expect(page).toHaveURL(/\/library$/);
+      await expect(page.getByText('An Imported Novel').first()).toBeVisible();
+    });
+  });
+
+  test.describe('when an import is deleted', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.exports.goodreads = [
+        { record: { name: 'Title 2' }, outcome: 'sure', title: TITLES[2] },
+      ];
+      await page.goto('/library/import?source=goodreads');
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(GOODREADS),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+      await page.getByRole('region', { name: 'To add' }).waitFor({ timeout: 10_000 });
+      await page.getByRole('link', { name: '‹ Import your lists' }).click();
+    });
+
+    test('should ask once, then take it off your imports', async ({ page, api }) => {
+      const past = page.getByRole('region', { name: 'Your imports' });
+      await past.getByRole('button', { name: /^Delete Goodreads · / }).click();
+      await expect(
+        past.getByText('Delete this import? What it added stays on your list.'),
+      ).toBeVisible();
+
+      await past.getByRole('button', { name: 'Delete', exact: true }).click();
+
+      await expect(past).toHaveCount(0);
+      expect(api.imports.imports).toEqual([]);
+    });
+  });
+
   test.describe('when the file is not an export of the service', () => {
     test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);

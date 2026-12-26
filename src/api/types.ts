@@ -54,3 +54,4 @@ export type ImportRowChoiceInput = components['schemas']['ImportRowChoiceInput']
 export type ImportKeepChoices = components['schemas']['ImportKeepChoices'];
 export type ImportKeepAllInput = components['schemas']['ImportKeepAllInput'];
 export type ImportApplied = components['schemas']['ImportApplied'];
+export type ImportResultCounts = components['schemas']['ImportResultCounts'];
