@@ -712,7 +712,6 @@ describe('TitlePage', () => {
         vi.mocked(getTitle).mockResolvedValue(
           inEnglish({
             ...stub,
-            id: 'ak',
             mediaType: 'book',
             name: 'Anna Karenina',
             completeness: 'basic',
@@ -974,7 +973,7 @@ describe('TitlePage', () => {
       beforeEach(async () => {
         vi.mocked(getTitle).mockResolvedValue(
           inEnglish({
-            id: 'ak',
+            id: 'bb',
             mediaType: 'book',
             name: 'Anna Karenina',
             originalName: null,
