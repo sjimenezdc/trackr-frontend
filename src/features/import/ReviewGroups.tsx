@@ -3,6 +3,7 @@ import type { ImportRow } from '../../api/types';
 import { formatNumber } from '../../lib/format';
 import { useWords } from '../../lib/words/context';
 import { FOLDED_GROUPS, groupRows, type ReviewGroup } from './review';
+import { KeepForAll, type KeepAll } from './KeepForAll';
 import { ReviewRow, type RowActions } from './ReviewRow';
 import styles from './ReviewGroups.module.css';
 
@@ -10,7 +11,9 @@ import styles from './ReviewGroups.module.css';
 export const ROWS_SHOWN = 50;
 
 /** The review: the rows by group, in order, each with its count (imports.md D6). */
-export function ReviewGroups({ rows, ...actions }: { rows: readonly ImportRow[] } & RowActions) {
+type Actions = RowActions & { onKeepAll: (keep: KeepAll) => Promise<void> };
+
+export function ReviewGroups({ rows, ...actions }: { rows: readonly ImportRow[] } & Actions) {
   return (
     <div className={styles.groups}>
       {groupRows(rows).map(([group, found]) => (
@@ -23,8 +26,9 @@ export function ReviewGroups({ rows, ...actions }: { rows: readonly ImportRow[] 
 function Group({
   group,
   rows,
+  onKeepAll,
   ...actions
-}: { group: ReviewGroup; rows: ImportRow[] } & RowActions) {
+}: { group: ReviewGroup; rows: ImportRow[] } & Actions) {
   const words = useWords();
   const { imports } = words;
   const [shown, setShown] = useState(ROWS_SHOWN);
@@ -38,6 +42,7 @@ function Group({
   const body = (
     <>
       <p className={styles.help}>{imports.groupHelp[group]}</p>
+      {group === 'onList' && <KeepForAll onKeepAll={onKeepAll} />}
       <ul className={styles.rows}>
         {rows.slice(0, shown).map((row) => (
           <ReviewRow key={row.position} row={row} {...actions} />

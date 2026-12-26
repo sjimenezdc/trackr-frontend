@@ -1,5 +1,6 @@
 import type { Import, ImportRow } from '../../api/types';
-import { formatNumber, formatPlural } from '../../lib/format';
+import type { EntryStatusName } from '../../lib/entryStatus';
+import { formatDate, formatNumber, formatPlural } from '../../lib/format';
 import type { Words } from '../../lib/words/index';
 
 /** The review's groups, in the order shown (imports.md D6). */
@@ -85,4 +86,37 @@ export function problemsByReason(found: Import, words: Words): { reason: string;
   return [...counts]
     .map(([reason, count]) => ({ reason: words.imports.reasons[reason] ?? reason, count }))
     .sort((a, b) => b.count - a.count);
+}
+
+/**
+ * What the row will be on your list once applied: for a row on it, your entry with each
+ * difference's result; else what applying saves, or what the file says.
+ */
+export function willOf({ record, review }: ImportRow): {
+  status: EntryStatusName | undefined;
+  finishedOn: string | null;
+  rating: number | null;
+} {
+  const { entry, differences } = review;
+  if (!entry)
+    return { status: record.status, finishedOn: record.finishedOn, rating: record.rating };
+  return {
+    status: differences.status?.result ?? entry.status,
+    finishedOn: differences.dates ? differences.dates.result.finishedOn : entry.finishedOn,
+    rating: differences.rating ? differences.rating.result : entry.rating,
+  };
+}
+
+/** "started Mar 1, 2024 · finished Mar 2, 2024", "No dates". */
+export function datesText(
+  { startedOn, finishedOn }: { startedOn: string | null; finishedOn: string | null },
+  words: Words,
+): string {
+  const parts = [
+    startedOn && words.imports.started(formatDate(startedOn, words)),
+    finishedOn && words.imports.finished(formatDate(finishedOn, words)),
+  ].filter(Boolean);
+  if (parts.length === 0) return words.imports.noDates;
+  const text = parts.join(' · ');
+  return text.charAt(0).toLocaleUpperCase(words.language) + text.slice(1);
 }

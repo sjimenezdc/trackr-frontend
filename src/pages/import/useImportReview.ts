@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getImport } from '../../api/imports';
-import type { Import, ImportRow } from '../../api/types';
+import type { Import, ImportDetail, ImportRow } from '../../api/types';
 
 /** How often a `matching` import is read again (imports.md D5). */
 export const POLL_MS = 2000;
@@ -20,19 +20,57 @@ export type ImportReview =
       /** Why the rest of the rows couldn't be loaded, if so. */
       rowsError: unknown;
       retryRows: () => void;
+      /**
+       * Reads every row again, keeping these on screen until all the new ones are in: after a
+       * change to many rows at once. Rejects if they couldn't be read.
+       */
+      reload: () => Promise<void>;
     };
+
+/** The state without `reload`, which is added as it is returned. */
+type Loaded =
+  | Exclude<ImportReview, { status: 'ready' }>
+  | Omit<Extract<ImportReview, { status: 'ready' }>, 'reload'>;
 
 /**
  * The import, read again every 2 s while it is being matched, but not while the page is hidden
  * (then once it is shown again); then all its rows, a page at a time (imports.md D5, D6).
  */
 export function useImportReview(importId: string): ImportReview {
-  const [state, setState] = useState<ImportReview>({ status: 'loading' });
+  const [state, setState] = useState<Loaded>({ status: 'loading' });
   const [run, setRun] = useState(0);
+  // The running effect's, to stop a reload when the page is left.
+  const signalRef = useRef<AbortSignal | null>(null);
+
+  const reload = useCallback(async () => {
+    const signal = signalRef.current ?? undefined;
+    let next: string | null = null;
+    let all: ImportRow[] = [];
+    let found: Import | null = null;
+    do {
+      const page: ImportDetail = await getImport(importId, {
+        limit: ROWS_PER_PAGE,
+        ...(next === null ? {} : { cursor: next }),
+        signal,
+      });
+      all = [...all, ...page.rows];
+      found = page.import;
+      next = page.nextCursor;
+    } while (next !== null);
+    if (signal?.aborted || !found) return;
+    const loaded = all;
+    const shown = found;
+    setState((before) =>
+      before.status === 'ready'
+        ? { ...before, import: shown, rows: loaded, loadingRows: false, rowsError: null }
+        : before,
+    );
+  }, [importId]);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    signalRef.current = signal;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const retry = () => setRun((value) => value + 1);
 
@@ -119,5 +157,5 @@ export function useImportReview(importId: string): ImportReview {
     };
   }, [importId, run]);
 
-  return state;
+  return state.status === 'ready' ? { ...state, reload } : state;
 }

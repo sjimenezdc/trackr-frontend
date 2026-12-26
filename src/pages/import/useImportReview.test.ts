@@ -146,6 +146,41 @@ describe('useImportReview', () => {
       });
     });
 
+    describe('when the rows are read again', () => {
+      let midway: number[] = [];
+
+      beforeEach(async () => {
+        vi.mocked(getImport)
+          .mockResolvedValueOnce(page('ready'))
+          .mockResolvedValueOnce(page('ready', [aRow(0), aRow(1)]));
+        ({ result } = renderHook(() => useImportReview('i1')));
+        await wait(0);
+        let second: (value: ImportDetail) => void = () => {};
+        vi.mocked(getImport)
+          .mockResolvedValueOnce(page('ready', [aRow(7)], 'next'))
+          .mockReturnValueOnce(new Promise((resolve) => (second = resolve)));
+        let done: Promise<void> = Promise.resolve();
+        act(() => {
+          if (result.current.status === 'ready') done = result.current.reload();
+        });
+        await wait(0);
+        midway =
+          result.current.status === 'ready' ? result.current.rows.map((row) => row.position) : [];
+        second(page('ready', [aRow(8)]));
+        await act(() => done);
+      });
+
+      it('should keep the rows shown until all the new ones are in', () => {
+        expect([
+          midway,
+          result.current.status === 'ready' && result.current.rows.map((row) => row.position),
+        ]).toEqual([
+          [0, 1],
+          [7, 8],
+        ]);
+      });
+    });
+
     describe('when the rest of the rows fail to load', () => {
       beforeEach(async () => {
         vi.mocked(getImport)

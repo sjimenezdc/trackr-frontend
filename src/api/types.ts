@@ -51,5 +51,6 @@ export type ImportRow = components['schemas']['ImportRow'];
 export type ImportRowReview = components['schemas']['ImportRowReview'];
 export type ImportProblem = components['schemas']['ImportProblem'];
 export type ImportRowChoiceInput = components['schemas']['ImportRowChoiceInput'];
+export type ImportKeepChoices = components['schemas']['ImportKeepChoices'];
 export type ImportKeepAllInput = components['schemas']['ImportKeepAllInput'];
 export type ImportApplied = components['schemas']['ImportApplied'];

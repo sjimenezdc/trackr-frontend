@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiError } from '../../api/client';
 import { searchTitles } from '../../api/catalog';
-import { chooseImportRow, getImport } from '../../api/imports';
+import { chooseImportRow, getImport, keepForAllImportRows } from '../../api/imports';
 import type { Import, ImportRow, ImportRowChoiceInput, Title } from '../../api/types';
 import { createSessionStore } from '../../lib/session';
 import { SessionContext } from '../../lib/sessionContext';
@@ -362,6 +362,189 @@ describe('ImportPage', () => {
           expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe(
             'That couldn’t be saved. Try again.',
           );
+        });
+      });
+    });
+
+    describe('differences', () => {
+      let user: ReturnType<typeof userEvent.setup>;
+      /** A row on the list whose every difference has `choice`, as the API answers it. */
+      const onList = (choice: 'mine' | 'imported' | 'defaults'): ImportRow => {
+        const pick = <T extends string>(fallback: T) =>
+          (choice === 'defaults' ? fallback : choice) as T;
+        const status = pick<'mine' | 'imported'>('mine');
+        const dates = pick<'mine' | 'imported'>('imported');
+        const rating = pick<'mine' | 'imported'>('mine');
+        return aRow(5, 'on_list', {
+          title: dune,
+          review: {
+            state: 'on_list',
+            entry: {
+              status: 'in_progress',
+              startedOn: null,
+              finishedOn: null,
+              rating: 6,
+              notes: 'Mine',
+            },
+            differences: {
+              status: {
+                mine: 'in_progress',
+                imported: 'completed',
+                differs: true,
+                choice: status,
+                result: status === 'mine' ? 'in_progress' : 'completed',
+              },
+              dates: {
+                mine: { startedOn: null, finishedOn: null },
+                imported: { startedOn: null, finishedOn: '2024-03-02' },
+                differs: false,
+                choice: dates,
+                result: { startedOn: null, finishedOn: dates === 'imported' ? '2024-03-02' : null },
+              },
+              rating: {
+                mine: 6,
+                imported: 9,
+                differs: true,
+                choice: rating,
+                result: rating === 'mine' ? 6 : 9,
+              },
+              notes: {
+                mine: 'Mine',
+                imported: 'From the file',
+                differs: true,
+                choice: pick<'mine' | 'imported' | 'both'>('mine'),
+                result: 'Mine',
+              },
+            },
+            ratingNotApplied: status === 'mine',
+          },
+        });
+      };
+      const group = (name: string) => screen.getByRole('group', { name: new RegExp(`^${name}`) });
+      const picked = (name: string) =>
+        within(group(name))
+          .getAllByRole('radio')
+          .filter((radio) => (radio as HTMLInputElement).checked)
+          .map((radio) => radio.closest('label')?.textContent);
+
+      beforeEach(async () => {
+        user = userEvent.setup();
+        let rows = [onList('defaults')];
+        vi.mocked(getImport).mockImplementation(async (_id, options) => ({
+          import: ready,
+          rows: options?.limit === 1 ? [] : rows,
+          nextCursor: null,
+        }));
+        vi.mocked(chooseImportRow).mockImplementation(async (_id, _position, choice) => {
+          const row = onList('defaults');
+          if ('keep' in choice && choice.keep.dates)
+            row.review.differences.dates!.choice = choice.keep.dates;
+          return row;
+        });
+        vi.mocked(keepForAllImportRows).mockImplementation(async (_id, keep) => {
+          rows = [onList(keep)];
+          return ready;
+        });
+        open();
+        await screen.findByRole('region', { name: 'Already on your list' });
+      });
+
+      afterEach(() => {
+        vi.mocked(chooseImportRow).mockReset();
+        vi.mocked(keepForAllImportRows).mockReset();
+      });
+
+      describe('when a row on your list differs', () => {
+        it("should show each difference with the API's default picked, and which differ", () => {
+          expect([
+            ['Status', 'Dates', 'Rating', 'Notes'].map((name) => [
+              group(name).querySelector('legend')?.textContent,
+              picked(name),
+            ]),
+            within(group('Notes'))
+              .getAllByRole('radio')
+              .map((radio) => radio.closest('label')?.textContent),
+          ]).toEqual([
+            [
+              ['StatusDiffers', ['YoursIn progress']],
+              ['Dates', ['ImportedFinished Mar 2, 2024']],
+              ['RatingDiffers', ['Yours★ 33 stars']],
+              ['NotesDiffers', ['YoursMine']],
+            ],
+            ['YoursMine', 'ImportedFrom the file', 'Both'],
+          ]);
+        });
+
+        it('should say the rating waits for the title to be finished', () => {
+          expect(screen.getByText('The rating is saved once it’s finished.')).toBeInTheDocument();
+        });
+
+        it('should show what it will be: yours, with the imported date', () => {
+          expect(
+            within(screen.getByRole('region', { name: 'Already on your list' })).getByText(
+              /^In progress · /,
+            ).textContent,
+          ).toBe('In progress · finished Mar 2, 2024 · ★ 33 stars');
+        });
+      });
+
+      describe('when yours is picked for the dates', () => {
+        beforeEach(async () => {
+          await user.click(within(group('Dates')).getByRole('radio', { name: /^Yours/ }));
+          await within(group('Dates')).findByRole('radio', { name: /^Yours/, checked: true });
+        });
+
+        it('should send it, and show the row as answered', () => {
+          expect([vi.mocked(chooseImportRow).mock.calls[0]?.[2], picked('Dates')]).toEqual([
+            { keep: { dates: 'mine' } },
+            ['YoursNo dates'],
+          ]);
+        });
+      });
+
+      describe('when the imported is used everywhere', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'Use imported everywhere' }));
+          await screen.findByRole('button', { name: 'Back to the defaults' });
+        });
+
+        it('should send it, read the rows again, and offer the defaults back', () => {
+          expect([
+            vi.mocked(keepForAllImportRows).mock.calls[0]?.[1],
+            picked('Status'),
+            picked('Rating'),
+          ]).toEqual(['imported', ['ImportedCompleted'], ['Imported★ 4,54,5 stars']]);
+        });
+      });
+
+      describe('when the defaults are put back', () => {
+        beforeEach(async () => {
+          await user.click(screen.getByRole('button', { name: 'Keep mine everywhere' }));
+          await user.click(await screen.findByRole('button', { name: 'Back to the defaults' }));
+          await within(group('Dates')).findByRole('radio', { name: /^Imported/, checked: true });
+        });
+
+        it('should send it, and stop offering them', () => {
+          expect([
+            vi.mocked(keepForAllImportRows).mock.calls.map(([, keep]) => keep),
+            screen.queryByRole('button', { name: 'Back to the defaults' }),
+            picked('Dates'),
+          ]).toEqual([['mine', 'defaults'], null, ['ImportedFinished Mar 2, 2024']]);
+        });
+      });
+
+      describe('when using one side everywhere fails', () => {
+        beforeEach(async () => {
+          vi.mocked(keepForAllImportRows).mockRejectedValue(new Error('offline'));
+          await user.click(screen.getByRole('button', { name: 'Keep mine everywhere' }));
+          await screen.findByRole('alert');
+        });
+
+        it('should say so, and keep the rows as they were', () => {
+          expect([screen.getByRole('alert').textContent, picked('Dates')]).toEqual([
+            'That couldn’t be changed. Try again.',
+            ['ImportedFinished Mar 2, 2024'],
+          ]);
         });
       });
     });

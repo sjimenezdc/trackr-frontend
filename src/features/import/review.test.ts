@@ -2,12 +2,14 @@ import type { Import, ImportRow } from '../../api/types';
 import { en } from '../../lib/words/en';
 import { es } from '../../lib/words/es';
 import {
+  datesText,
   episodesText,
   groupOf,
   groupRows,
   problemsByReason,
   progressText,
   type ReviewGroup,
+  willOf,
 } from './review';
 
 const aRow = (
@@ -216,6 +218,76 @@ describe('review', () => {
           { reason: en.imports.reasons['not_film_or_series'], count: 2 },
           { reason: en.imports.reasons['no_name'], count: 1 },
         ]);
+      });
+    });
+  });
+
+  describe('willOf', () => {
+    describe("when the row is on your list, with the file's status and dates kept", () => {
+      let row: ImportRow;
+
+      beforeEach(() => {
+        row = aRow(0, 'on_list');
+        row.review.entry = {
+          status: 'in_progress',
+          startedOn: null,
+          finishedOn: null,
+          rating: 6,
+          notes: null,
+        };
+        row.review.differences = {
+          status: {
+            mine: 'in_progress',
+            imported: 'completed',
+            differs: true,
+            choice: 'imported',
+            result: 'completed',
+          },
+          dates: {
+            mine: { startedOn: null, finishedOn: null },
+            imported: { startedOn: null, finishedOn: '2024-03-02' },
+            differs: false,
+            choice: 'imported',
+            result: { startedOn: null, finishedOn: '2024-03-02' },
+          },
+        };
+      });
+
+      it('should be your entry with each result', () => {
+        expect(willOf(row)).toEqual({ status: 'completed', finishedOn: '2024-03-02', rating: 6 });
+      });
+    });
+
+    describe('when the row is not on your list', () => {
+      let row: ImportRow;
+
+      beforeEach(() => {
+        row = aRow(0, 'new');
+        row.record = { ...row.record, status: 'planned', rating: 8 };
+      });
+
+      it('should be what the file says', () => {
+        expect(willOf(row)).toEqual({ status: 'planned', finishedOn: null, rating: 8 });
+      });
+    });
+  });
+
+  describe('datesText', () => {
+    describe.each([
+      [{ startedOn: null, finishedOn: null }, 'No dates', 'Sin fechas'],
+      [
+        { startedOn: '2024-03-01', finishedOn: '2024-03-02' },
+        'Started Mar 1, 2024 · finished Mar 2, 2024',
+        'Empezado el 1 mar 2024 · terminado el 2 mar 2024',
+      ],
+      [
+        { startedOn: null, finishedOn: '2024-03-02' },
+        'Finished Mar 2, 2024',
+        'Terminado el 2 mar 2024',
+      ],
+    ])('when the dates are %j', (dates, english, spanish) => {
+      it('should say them in each language', () => {
+        expect([datesText(dates, en), datesText(dates, es)]).toEqual([english, spanish]);
       });
     });
   });

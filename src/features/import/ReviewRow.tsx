@@ -4,7 +4,8 @@ import { formatDate, formatNames } from '../../lib/format';
 import { ratingNumber, starsWords } from '../../lib/rating';
 import { useWords } from '../../lib/words/context';
 import { Poster } from '../../ui/Poster';
-import { episodesText, groupOf } from './review';
+import { Differences } from './Differences';
+import { episodesText, groupOf, willOf } from './review';
 import styles from './ReviewRow.module.css';
 
 export interface RowActions {
@@ -36,12 +37,7 @@ export function ReviewRow({ row, onChoose, onFind }: { row: ImportRow } & RowAct
     year,
     !title && record.creators.length > 0 && imports.by(formatNames(record.creators, 2, words)),
   ].filter(Boolean);
-  // What applying saves; for a row without a title, what the file says.
-  const will = review.entry ?? {
-    status: record.status,
-    finishedOn: record.finishedOn,
-    rating: record.rating,
-  };
+  const will = willOf(row);
   const episodes = episodesText(row, words);
 
   const choose = async (choice: ImportRowChoiceInput) => {
@@ -82,7 +78,7 @@ export function ReviewRow({ row, onChoose, onFind }: { row: ImportRow } & RowAct
                 ? imports.onListAs(words.entry.statuses[will.status])
                 : words.entry.statuses[will.status]}
               {will.finishedOn && ` · ${imports.finished(formatDate(will.finishedOn, words))}`}
-              {will.rating !== null && will.rating !== undefined && (
+              {will.rating !== null && (
                 <>
                   {' · '}
                   <span aria-hidden="true">★ {ratingNumber(will.rating)}</span>
@@ -98,6 +94,10 @@ export function ReviewRow({ row, onChoose, onFind }: { row: ImportRow } & RowAct
           ))}
         </span>
       </div>
+      {review.state === 'on_list' && (
+        <Differences row={row} busy={busy} onKeep={(keep) => void choose({ keep })} />
+      )}
+      {review.ratingNotApplied && <p className={styles.note}>{imports.ratingLater}</p>}
       {offered && (
         <div className={styles.candidates}>
           <p className={styles.couldBe}>{imports.couldBe}</p>

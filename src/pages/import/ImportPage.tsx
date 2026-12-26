@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { errorMessage } from '../../api/errorMessage';
-import { chooseImportRow } from '../../api/imports';
-import type { ImportRow, ImportRowChoiceInput } from '../../api/types';
+import { chooseImportRow, keepForAllImportRows } from '../../api/imports';
+import type { ImportKeepAllInput, ImportRow, ImportRowChoiceInput } from '../../api/types';
 import { ImportProblems } from '../../features/import/ImportProblems';
 import { ImportProgress } from '../../features/import/ImportProgress';
 import { groupOf } from '../../features/import/review';
@@ -117,9 +117,15 @@ function OneImport() {
       </>
     );
   }
-  const { import: shown, loadingRows, rowsError, retryRows } = found;
+  const { import: shown, loadingRows, rowsError, retryRows, reload } = found;
   // Rows as chosen since they were loaded.
   const rows = found.rows.map((row) => chosen.get(row.position) ?? row);
+  // Every row on the list changes: read them again, then drop what was chosen before.
+  const keepAll = async (keep: ImportKeepAllInput['keep']) => {
+    await keepForAllImportRows(importId, keep);
+    await reload();
+    setChosen(new Map());
+  };
   const choose = async (row: ImportRow, choice: ImportRowChoiceInput) => {
     const answer = await chooseImportRow(importId, row.position, choice);
     setChosen((before) => new Map(before).set(answer.position, answer));
@@ -145,7 +151,7 @@ function OneImport() {
       {shown.status === 'matching' && <ImportProgress found={shown} />}
       <ImportProblems found={shown} />
       {shown.status !== 'matching' && (
-        <ReviewGroups rows={rows} onChoose={choose} onFind={setFinding} />
+        <ReviewGroups rows={rows} onChoose={choose} onFind={setFinding} onKeepAll={keepAll} />
       )}
       <p className="visually-hidden" role="status">
         {said}

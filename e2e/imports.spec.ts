@@ -143,6 +143,51 @@ test.describe('The import page', () => {
     });
   });
 
+  test.describe('when a title is already on the list with another finish date', () => {
+    test.beforeEach(async ({ page, api }) => {
+      await fakeGoogle(page);
+      await haveSession(page, api);
+      api.imports.exports.goodreads = [
+        {
+          record: { name: 'Title 3', status: 'completed', finishedOn: '2024-03-02' },
+          outcome: 'sure',
+          title: TITLES[3],
+          entry: {
+            titleId: TITLES[3]!.id,
+            status: 'completed',
+            startedOn: null,
+            finishedOn: '2023-01-15',
+            notes: null,
+            createdAt: '2023-01-15T10:00:00Z',
+            updatedAt: '2023-01-15T10:00:00Z',
+            currentPage: null,
+            pageTotal: null,
+            rating: null,
+          },
+        },
+      ];
+      await page.goto('/library/import?source=goodreads');
+      await page.getByLabel('Export file').setInputFiles({
+        name: 'goodreads_library_export.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(GOODREADS),
+      });
+      await page.getByRole('button', { name: 'Upload' }).click();
+      await page.getByRole('region', { name: 'Already on your list' }).waitFor({ timeout: 10_000 });
+    });
+
+    test('should keep yours at first, and take the imported date once picked', async ({ page }) => {
+      const dates = page.getByRole('group', { name: /^Dates/ });
+      const onList = page.getByRole('region', { name: 'Already on your list' });
+      await expect(dates.getByRole('radio', { name: /^Yours/ })).toBeChecked();
+
+      await dates.getByRole('radio', { name: /^Imported/ }).click();
+
+      await expect(dates.getByRole('radio', { name: /^Imported/ })).toBeChecked();
+      await expect(onList.getByText('Completed · finished Mar 2, 2024')).toBeVisible();
+    });
+  });
+
   test.describe('when the file is not an export of the service', () => {
     test.beforeEach(async ({ page, api }) => {
       await fakeGoogle(page);

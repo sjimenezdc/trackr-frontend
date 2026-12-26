@@ -137,3 +137,10 @@
   outline-offset: -3px;
   border-radius: var(--radius-sm);
 }
+
+.note {
+  margin: 0;
+  padding-left: calc(2.5rem + var(--space-3));
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
