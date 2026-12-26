@@ -351,7 +351,7 @@ describe('ImportsPage', () => {
       it('should ask to sign in', () => {
         expect(
           screen.getByText(
-            'Sign in to import your lists from Goodreads, Letterboxd, IMDb or TV Time.',
+            'Sign in to import your lists from Goodreads, Letterboxd, IMDb, TV Time or Showly.',
           ),
         ).toBeInTheDocument();
       });

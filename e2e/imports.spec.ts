@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import type { FakeImportRow } from './fakeImports';
 import { DETAIL, expect, fakeGoogle, haveSession, test, TITLES } from './fixtures';
-import { GOODREADS_EXPORT, IMDB_EXPORT, LETTERBOXD_EXPORT, TVTIME_EXPORT } from './madeUpExports';
+import {
+  GOODREADS_EXPORT,
+  IMDB_EXPORT,
+  LETTERBOXD_EXPORT,
+  SHOWLY_EXPORT,
+  TVTIME_EXPORT,
+} from './madeUpExports';
 
 /** Calls the API from the page, as the website would, with the session's cookie. */
 const call = (
@@ -364,7 +370,7 @@ const EACH_SOURCE: {
       {
         record: { name: 'Title 6', status: 'completed', rating: 7 },
         outcome: 'sure',
-        title: TITLES[6],
+        title: TITLES[10],
       },
     ],
     add: 'Add 2 titles',
@@ -382,6 +388,27 @@ const EACH_SOURCE: {
         episodes: { toMark: 3, notFound: [], notFoundCount: 0 },
       },
       { record: { name: 'Title 5', status: 'completed' }, outcome: 'sure', title: TITLES[5] },
+    ],
+    review: (page) => expect(page.getByText('Marks 3 episodes')).toBeVisible(),
+    add: 'Add 2 titles',
+    results: '2 added · 3 episodes marked',
+  },
+  {
+    source: 'showly',
+    name: 'Showly',
+    file: SHOWLY_EXPORT,
+    rows: [
+      {
+        record: { name: 'Breaking Bad', status: 'in_progress', rating: 10 },
+        outcome: 'sure',
+        title: DETAIL,
+        episodes: { toMark: 3, notFound: [], notFoundCount: 0 },
+      },
+      {
+        record: { name: 'Title 10', status: 'completed', rating: 9 },
+        outcome: 'sure',
+        title: TITLES[10],
+      },
     ],
     review: (page) => expect(page.getByText('Marks 3 episodes')).toBeVisible(),
     add: 'Add 2 titles',
@@ -504,7 +531,7 @@ test.describe('Imports', () => {
         (await call(page, '/v1/import-sources')).body.sources.map(
           (each: { source: string }) => each.source,
         ),
-      ]).toEqual([401, ['goodreads', 'letterboxd', 'imdb', 'tvtime']]);
+      ]).toEqual([401, ['goodreads', 'letterboxd', 'imdb', 'tvtime', 'showly']]);
     });
   });
 });

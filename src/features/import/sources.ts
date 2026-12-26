@@ -8,6 +8,7 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = {
   letterboxd: 'Letterboxd',
   imdb: 'IMDb',
   tvtime: 'TV Time',
+  showly: 'Showly',
 };
 
 /** The service's own name ("TV Time"); its id if the website doesn't know it. */

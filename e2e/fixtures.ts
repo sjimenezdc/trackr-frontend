@@ -1377,6 +1377,11 @@ export const SCREENS: {
     signedIn: true,
   },
   {
+    name: 'Import your lists, signed in, Showly picked',
+    path: '/library/import?source=showly',
+    signedIn: true,
+  },
+  {
     name: 'Import your lists, signed in, deleting one',
     path: '/library/import',
     signedIn: true,

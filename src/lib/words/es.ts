@@ -279,7 +279,7 @@ export const es: Words = {
   imports: {
     title: 'Importar tus listas',
     lead: 'Trae a Trackr lo que sigues en otro servicio. No se añade nada a tu lista hasta que lo hayas revisado y lo confirmes.',
-    signedOut: 'Inicia sesión para importar tus listas de Goodreads, Letterboxd, IMDb o TV Time.',
+    signedOut: 'Inicia sesión para importar tus listas de Goodreads, Letterboxd, IMDb, TV Time o Showly.',
     loadFailed: 'No se han podido cargar los servicios desde los que importar.',
     tooMany: 'Demasiadas peticiones.',
     from: 'Importar desde',
@@ -306,6 +306,12 @@ export const es: Words = {
         help: [
           'TV Time cerró en julio de 2026 y ya no hace exportaciones.',
           'Si guardaste tus datos antes, sube ese zip tal cual.',
+        ],
+      },
+      showly: {
+        help: [
+          'En Showly, abre Ajustes, luego Copia de Seguridad & Restaurar, y elige Exportar datos. Showly guarda un archivo, con un nombre como showly_export_20261226103000.json.',
+          'Sube aquí ese archivo, desde el móvil o tras enviarlo a tu ordenador. Vienen tus series, películas, episodios vistos y puntuaciones; las listas propias de Showly no.',
         ],
       },
     } as Record<string, { help: string[] } | undefined>,

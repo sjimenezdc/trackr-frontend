@@ -40,6 +40,13 @@ export const IMPORT_SOURCES: ImportSource[] = [
     contentTypes: ['application/zip', 'application/x-zip-compressed'],
     maxBytes: 20 * MB,
   },
+  {
+    source: 'showly',
+    mediaTypes: ['tv', 'movie'],
+    fileType: 'json',
+    contentTypes: ['application/json', 'text/plain'],
+    maxBytes: 20 * MB,
+  },
 ];
 
 /** What a made-up export holds, by row: the file's side, and what matching it finds. */

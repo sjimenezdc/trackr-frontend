@@ -123,6 +123,7 @@ const PAGES = [
 const IMPORT_PAGES = [
   '/library/import',
   '/library/import?source=tvtime',
+  '/library/import?source=showly',
   `/library/import/${IMPORT_IDS.matching}`,
   `/library/import/${IMPORT_IDS.ready}`,
   `/library/import/${IMPORT_IDS.applied}`,

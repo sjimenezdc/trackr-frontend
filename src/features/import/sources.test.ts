@@ -18,6 +18,13 @@ const goodreads: ImportSource = {
   maxBytes: 5 * 1024 * 1024,
 };
 const imdb: ImportSource = { ...goodreads, source: 'imdb', mediaTypes: ['movie', 'tv'] };
+const showly: ImportSource = {
+  source: 'showly',
+  mediaTypes: ['tv', 'movie'],
+  fileType: 'json',
+  contentTypes: ['application/json', 'text/plain'],
+  maxBytes: 20 * 1024 * 1024,
+};
 const es = wordsFor('es-ES');
 const fileOf = (size: number, type: string) =>
   new File([new Uint8Array(size)], 'export.csv', { type });
@@ -26,6 +33,7 @@ describe('sources', () => {
   describe('sourceName', () => {
     describe.each([
       ['tvtime', 'TV Time'],
+      ['showly', 'Showly'],
       ['storygraph', 'storygraph'],
     ])('when the source is %s', (source, name) => {
       it(`should be ${name}`, () => {
@@ -40,6 +48,15 @@ describe('sources', () => {
         expect(sourceHelp('letterboxd', en)).toEqual([
           'On Letterboxd, open Settings, then Data, and choose Export your data.',
           'Upload the zip as it downloaded, without unzipping it.',
+        ]);
+      });
+    });
+
+    describe('when the source is Showly', () => {
+      it('should say where its backup is, in each language', () => {
+        expect([sourceHelp('showly', en)[0], sourceHelp('showly', es)[0]]).toEqual([
+          'In Showly, open Settings, then Backup & Restore, and choose Export data. Showly saves one file, named like showly_export_20261226103000.json.',
+          'En Showly, abre Ajustes, luego Copia de Seguridad & Restaurar, y elige Exportar datos. Showly guarda un archivo, con un nombre como showly_export_20261226103000.json.',
         ]);
       });
     });
@@ -67,6 +84,17 @@ describe('sources', () => {
   });
 
   describe('contentTypeFor', () => {
+    describe.each([
+      ['application/json', 'application/json'],
+      ['text/plain', 'text/plain'],
+      ['', 'application/json'],
+      ['application/octet-stream', 'application/json'],
+    ])('when the browser names a Showly backup "%s"', (type, sent) => {
+      it(`should send it as ${sent}`, () => {
+        expect(contentTypeFor(fileOf(1, type), showly)).toBe(sent);
+      });
+    });
+
     describe.each([
       ['text/csv', 'text/csv'],
       ['application/vnd.ms-excel', 'application/vnd.ms-excel'],
@@ -107,6 +135,12 @@ describe('sources', () => {
     describe('when the source takes CSV', () => {
       it('should accept .csv and its types', () => {
         expect(acceptFor(goodreads)).toBe('.csv,text/csv,application/vnd.ms-excel');
+      });
+    });
+
+    describe('when the source takes one JSON file', () => {
+      it('should accept .json and its types', () => {
+        expect(acceptFor(showly)).toBe('.json,application/json,text/plain');
       });
     });
   });

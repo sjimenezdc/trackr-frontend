@@ -1,7 +1,8 @@
 import { crc32 } from 'node:zlib';
 
 /**
- * Made-up exports of each source, as their files are laid out (backend imports.md D17 to D19, D26):
+ * Made-up exports of each source, as their files are laid out (backend imports.md D17 to D19, D26,
+ * showly.md H3 to H5):
  * invented rows, never anyone's export. Only the columns the backend reads. The fake API doesn't read
  * them (a test sets what matching finds), but each is uploaded as the service gives it.
  */
@@ -100,4 +101,55 @@ export const TVTIME_EXPORT = {
     ].join('\n'),
     'tracking-prod-records.csv': 'movie_name,entity_type,type\nTitle 5,movie,watch\n',
   }),
+};
+
+/**
+ * Showly's backup (*Settings → Backup & Restore → Export data*): one line of JSON, keys as Showly's
+ * classes write them. Breaking Bad with three episodes watched and rated, a film watched and rated.
+ */
+export const SHOWLY_EXPORT = {
+  name: 'showly_export_20261226103000.json',
+  mimeType: 'application/json',
+  buffer: Buffer.from(
+    JSON.stringify({
+      version: 2,
+      platform: 'android',
+      createdAt: '2026-12-26T10:30:00.000Z',
+      shows: {
+        cH: [
+          {
+            id: 1388,
+            tmId: 1396,
+            t: 'Breaking Bad',
+            a: '2026-01-10T20:00:00.000Z',
+            u: '2026-01-12T22:00:00.000Z',
+          },
+        ],
+        cW: [],
+        cHid: [],
+        pEp: [1, 2, 3].map((eN) => ({
+          id: 62084 + eN,
+          sId: 1388,
+          stmId: 1396,
+          eN,
+          sN: 1,
+          a: `2026-01-1${eN - 1}T21:00:00.000Z`,
+        })),
+        pSe: [],
+        pP: [],
+        pOH: [],
+        rS: [{ id: 1388, tmId: 1396, r: 10, rA: '2026-01-12T22:05:00.000Z' }],
+        rSe: [],
+        rEp: [],
+      },
+      movies: {
+        cH: [{ id: 100010, tmId: 600010, t: 'Title 10', a: '2026-02-01T21:00:00.000Z' }],
+        cW: [],
+        cHid: [],
+        pP: [],
+        rM: [{ id: 100010, tmId: 600010, r: 9, rA: '2026-02-01T23:00:00.000Z' }],
+      },
+      lists: { l: [] },
+    }),
+  ),
 };
