@@ -1,0 +1,100 @@
+/* A list as a banner card (lists.md, option D): covers behind, name and summary over them. */
+.banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.1875rem;
+  height: 100%;
+  min-height: 10rem;
+  overflow: hidden;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  /* Behind the covers, for a list with none yet. */
+  background: var(--accent-grad);
+  box-shadow: var(--shadow);
+  color: #fff;
+  text-decoration: none;
+}
+
+.covers {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* Each cover fills its share of the banner, cut to fit. */
+.covers > * {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+/* So that the words are read over any cover. */
+.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 20%, rgba(10, 10, 30, 0.8));
+}
+
+.name,
+.summary {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.summary {
+  font-size: 0.75rem;
+  opacity: 0.92;
+}
+
+.banner:focus-visible {
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .banner {
+    transition: transform 0.18s ease;
+  }
+  .banner:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    transition: none;
+  }
+}
+
+.new {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 2px dashed var(--glass-border);
+  background: var(--glass-strong);
+  box-shadow: none;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.new::after {
+  display: none;
+}
+
+.skeleton {
+  height: 10rem;
+  border-radius: var(--radius-lg);
+}

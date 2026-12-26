@@ -1,5 +1,6 @@
 import { errorMessage } from '../../api/errorMessage';
 import { listFeed, markFeedItem } from '../../api/feed';
+import { listMyLists } from '../../api/lists';
 import type { InLanguage } from '../../api/client';
 import { listContinue } from '../../api/progress';
 import type { ContinueItem } from '../../api/types';
@@ -7,6 +8,7 @@ import { ContinueSection, type ContinueState } from '../../features/continue/Con
 import { feedItemKey } from '../../features/feed/FeedItemRow';
 import type { FeedState } from '../../features/feed/FeedList';
 import { FeedSection } from '../../features/feed/FeedSection';
+import { YourListsSection, type YourListsState } from '../../features/lists/YourListsSection';
 import { SearchLink } from '../../features/search/SearchLink';
 import { localDay } from '../../lib/format';
 import { useCurrentSession } from '../../lib/sessionContext';
@@ -29,6 +31,7 @@ export function HomePage() {
       </PageTitle>
       <SearchLink />
       <Continue items={items} />
+      <YourLists />
       {/* A ✓ in the feed changes what is next: Continue loads again, showing what it has meanwhile. */}
       <Feed onWatched={items.refresh} />
     </>
@@ -62,6 +65,40 @@ function Continue({ items }: { items: Async<InLanguage<ContinueItem[]>> }) {
     state = { status: 'loading' };
   }
   return <ContinueSection state={state} />;
+}
+
+/** How many lists Home shows before "See all" (lists.md D2). */
+const HOME_LISTS = 10;
+
+/** The user's last changed lists; no row unless someone is known to be signed in (lists.md SL5). */
+function YourLists() {
+  const words = useWords();
+  const { session } = useCurrentSession();
+  const userId = session.status === 'signedIn' ? session.user.id : null;
+  // As Continue: another user starts again.
+  const lists = useAsync(userId && `lists ${userId}`, (signal) =>
+    listMyLists({ limit: HOME_LISTS, signal }),
+  );
+
+  let state: YourListsState;
+  if (userId === null) {
+    state = { status: 'hidden' };
+  } else if (lists.status === 'success') {
+    state = { status: 'ready', lists: lists.data.data.items };
+  } else if (lists.status === 'error') {
+    state = {
+      status: 'error',
+      message: errorMessage(
+        lists.error,
+        { tooMany: words.lists.tooMany, other: words.lists.failed },
+        words,
+      ),
+      onRetry: lists.retry,
+    };
+  } else {
+    state = { status: 'loading' };
+  }
+  return <YourListsSection state={state} />;
 }
 
 /** The first items of the feed; nothing until someone is known to be signed in (feed.md N-D13). */

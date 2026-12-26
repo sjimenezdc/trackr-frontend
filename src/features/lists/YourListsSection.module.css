@@ -1,0 +1,5 @@
+/* With ui/row.module.css's row, as Home's other rows, but with banners wider than covers. The
+   attribute makes it win over the row's own --card, whichever loads last. */
+.banners[class] {
+  --card: 17rem;
+}

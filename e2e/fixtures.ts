@@ -24,7 +24,7 @@ import {
   type FakeImportRow,
   type FakeImports,
 } from './fakeImports';
-import { answerLists, answerSharedList, fakeLists, type FakeLists } from './fakeLists';
+import { answerLists, answerSharedList, fakeLists, storedList, type FakeLists } from './fakeLists';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 /** Books' covers come from Open Library, as the API's. */
@@ -1195,6 +1195,31 @@ export function importsForScreens(): FakeImports {
 }
 
 /** Screens whose API holds `importsForScreens`, each test its own (as the fake changes them). */
+/** Three lists of the user, a new copy each time (the fake changes them). */
+const withLists = (more: Partial<Api> = {}): Partial<Api> => ({
+  ...more,
+  get lists() {
+    return {
+      lists: [
+        {
+          ...storedList('Best of 2025', TITLES.slice(0, 3), '2026-12-03T10:00:00.000Z'),
+          ranked: true,
+        },
+        {
+          ...storedList('Before the adaptation', TITLES.slice(3, 5), '2026-12-02T10:00:00.000Z'),
+          visibility: 'link' as const,
+          shareToken: 'q3Vb0nW1x9yTz8LmRk2PfA',
+        },
+        storedList(
+          'A list with a name long enough to need more than one line on a phone',
+          [],
+          '2026-12-01T10:00:00.000Z',
+        ),
+      ],
+    };
+  },
+});
+
 const withImports = (more: Partial<Api> = {}): Partial<Api> => ({
   ...more,
   get imports() {
@@ -1431,6 +1456,10 @@ export const SCREENS: {
     signedIn: true,
     api: withImports(),
   },
+  { name: 'Home, signed in, with lists', path: '/', signedIn: true, api: withLists() },
+  { name: 'Lists', path: '/lists' },
+  { name: 'Lists, signed in', path: '/lists', signedIn: true, api: withLists() },
+  { name: 'Lists, signed in, none yet', path: '/lists', signedIn: true },
   { name: 'Page not found', path: '/nowhere' },
 ];
 

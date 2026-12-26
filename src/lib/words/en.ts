@@ -539,6 +539,28 @@ export const en = {
     tooMany: 'Too many requests.',
     failed: 'What you are watching couldn’t be loaded.',
   },
+  /** Lists the user makes of any titles (lists.md). */
+  lists: {
+    title: 'Lists',
+    yours: 'Your lists',
+    seeAll: 'See all',
+    seeAllLabel: 'See all your lists',
+    newList: 'New list',
+    first: 'Make your first list',
+    visibility: { private: 'Only you', link: 'Link' },
+    titles: {
+      one: (count: string) => `${count} title`,
+      other: (count: string) => `${count} titles`,
+    },
+    signedOut: 'Sign in to make lists of the films, series and books you love.',
+    nothingYet: 'Lists you make show up here.',
+    empty: 'No lists yet. Make one of anything: films, series, books and manga together.',
+    loadMore: 'Load more',
+    loading: 'Loading…',
+    moreFailed: 'More lists couldn’t be loaded.',
+    tooMany: 'Too many requests.',
+    failed: 'Your lists couldn’t be loaded.',
+  },
   feed: {
     title: 'Feed',
     aired: 'Out now',

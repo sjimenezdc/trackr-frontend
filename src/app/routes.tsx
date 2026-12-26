@@ -5,6 +5,7 @@ import { HomePage } from '../pages/home/HomePage';
 import { ImportPage } from '../pages/import/ImportPage';
 import { ImportsPage } from '../pages/import/ImportsPage';
 import { LibraryPage } from '../pages/library/LibraryPage';
+import { ListsPage } from '../pages/lists/ListsPage';
 import { NotFoundPage } from '../pages/notFound/NotFoundPage';
 import { SearchPage } from '../pages/search/SearchPage';
 import { MyServicesPage } from '../pages/services/MyServicesPage';
@@ -24,6 +25,7 @@ const pages: RouteObject[] = [
   { path: 'library/import', element: <ImportsPage /> },
   { path: 'library/import/:importId', element: <ImportPage /> },
   { path: 'discover', element: <DiscoverPage /> },
+  { path: 'lists', element: <ListsPage />, handle: withBack },
   { path: 'services', element: <MyServicesPage />, handle: withBack },
   { path: '*', element: <NotFoundPage /> },
 ];

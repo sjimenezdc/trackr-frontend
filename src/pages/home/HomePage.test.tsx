@@ -15,6 +15,8 @@ describe('HomePage', () => {
   let session: SessionStore;
   /** What GET /v1/me/feed answers: status and body. Nothing new, unless a test says. */
   let feedReply: { status: number; body: unknown };
+  /** What Your lists' request gets. */
+  let listsReply: { status: number; body: unknown };
 
   /** Who Trackr says is signed in. */
   const person = (id = '1') => ({ id, name: 'Ana', picture: null, language: 'en-US' });
@@ -46,12 +48,14 @@ describe('HomePage', () => {
         ...(language && { 'content-language': language }),
       },
     });
-  /** What every request but the feed's gets. */
+  /** What every request but the feed's and the lists' gets. */
   const answer = (status: number, body: unknown, language?: string) =>
     fetch.mockImplementation(async (url) =>
       String(url).startsWith('/v1/me/feed')
         ? reply(feedReply.status, feedReply.body)
-        : reply(status, body, language),
+        : String(url).startsWith('/v1/me/lists')
+          ? reply(listsReply.status, listsReply.body)
+          : reply(status, body, language),
     );
   /** The calls to Continue's endpoint. */
   const continueCalls = () => fetch.mock.calls.filter(([url]) => url === '/v1/me/continue');
@@ -87,6 +91,7 @@ describe('HomePage', () => {
     fetch = vi.fn<typeof globalThis.fetch>();
     vi.stubGlobal('fetch', fetch);
     feedReply = { status: 200, body: { aired: [], upcoming: [] } };
+    listsReply = { status: 200, body: { items: [], nextCursor: null } };
     user = userEvent.setup();
     session = createSessionStore();
     router = createMemoryRouter([
@@ -526,6 +531,78 @@ describe('HomePage', () => {
               .map((heading) => heading.textContent),
           ).toEqual(['Aired 2', 'Aired 3', 'Coming 1', 'Coming 2']);
         });
+      });
+    });
+  });
+
+  describe('Your lists', () => {
+    const listsSection = () => within(screen.getByRole('region', { name: 'Your lists' }));
+
+    describe('when nobody is signed in', () => {
+      beforeEach(() => {
+        open();
+      });
+
+      it('should have no row', () => {
+        expect(screen.queryByRole('region', { name: 'Your lists' })).toBeNull();
+      });
+    });
+
+    describe('when someone with a list is signed in', () => {
+      beforeEach(async () => {
+        listsReply = {
+          status: 200,
+          body: {
+            items: [
+              {
+                id: 'l1',
+                name: 'Best of 2025',
+                description: null,
+                ranked: true,
+                visibility: 'private',
+                shareToken: null,
+                itemCount: 3,
+                covers: [],
+                coverTitleId: null,
+                createdAt: '2026-12-01T10:00:00.000Z',
+                updatedAt: '2026-12-01T10:00:00.000Z',
+              },
+            ],
+            nextCursor: null,
+          },
+        };
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+        await listsSection().findByRole('link', { name: /^Best of 2025/ });
+      });
+
+      it('should ask for the last ten changed', () => {
+        expect(fetch).toHaveBeenCalledWith('/v1/me/lists?limit=10', expect.anything());
+      });
+
+      it('should come after Continue, before Feed', () => {
+        const titles = screen.getAllByRole('heading', { level: 2 });
+
+        expect(titles.map((title) => title.textContent)).toEqual([
+          'Continue',
+          'Your lists',
+          'Feed',
+        ]);
+      });
+    });
+
+    describe('when the lists fail', () => {
+      beforeEach(async () => {
+        listsReply = { status: 500, body: { title: 'Error', status: 500 } };
+        answer(200, { items: [] });
+        session.signIn(person());
+        open();
+        await listsSection().findByRole('button', { name: 'Try again' });
+      });
+
+      it('should say so in its row', () => {
+        expect(listsSection().getByText('Your lists couldn’t be loaded.')).toBeVisible();
       });
     });
   });

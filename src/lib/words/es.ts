@@ -496,6 +496,28 @@ export const es: Words = {
     tooMany: 'Demasiadas solicitudes.',
     failed: 'No se pudo cargar lo que estás viendo.',
   },
+  lists: {
+    title: 'Listas',
+    yours: 'Tus listas',
+    seeAll: 'Ver todas',
+    seeAllLabel: 'Ver todas tus listas',
+    newList: 'Nueva lista',
+    first: 'Haz tu primera lista',
+    visibility: { private: 'Solo tú', link: 'Enlace' },
+    titles: {
+      one: (count: string) => `${count} título`,
+      other: (count: string) => `${count} títulos`,
+    },
+    signedOut: 'Inicia sesión para hacer listas de las películas, series y libros que te gustan.',
+    nothingYet: 'Aquí aparecen las listas que hagas.',
+    empty:
+      'Aún no tienes listas. Haz una de lo que quieras: películas, series, libros y manga juntos.',
+    loadMore: 'Cargar más',
+    loading: 'Cargando…',
+    moreFailed: 'No se pudieron cargar más listas.',
+    tooMany: 'Demasiadas solicitudes.',
+    failed: 'No se pudieron cargar tus listas.',
+  },
   feed: {
     title: 'Novedades',
     aired: 'Ya disponible',

@@ -1,0 +1,24 @@
+/* Banners in a grid: one column on phones, as many as fit from tablets on. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
+}
+
+.empty {
+  margin-bottom: var(--space-4);
+  color: var(--text-2);
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
+.moreError {
+  margin-top: var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}

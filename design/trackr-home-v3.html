@@ -840,6 +840,43 @@
   .mode-btn.active { background: var(--accent-grad); color:#fff; border-color:transparent; box-shadow: 0 6px 18px rgba(99,102,241,.4); }
   .panel ul { list-style:none; font-size: 13.5px; color: var(--text-2); line-height: 1.9; }
   .panel li::before { content:"◆ "; color: var(--accent); font-size: 10px; }
+
+  /* ---------- LISTS (lists.md, option D) ---------- */
+  .banner { flex:none; width: 272px; min-height: 160px; scroll-snap-align: start; position:relative; overflow:hidden;
+    border-radius: 20px; box-shadow: var(--shadow); color:#fff; padding: 16px;
+    display:flex; flex-direction:column; justify-content:flex-end; gap: 3px; text-decoration:none; }
+  .banner .bg { position:absolute; inset:0; display:flex; }
+  .banner .bg > .poster { flex:1; height:auto; border-radius:0; }
+  .banner .bg > .poster span { display:none; }
+  .banner::after { content:""; position:absolute; inset:0; background: linear-gradient(180deg, rgba(0,0,0,.05) 20%, rgba(10,10,30,.78)); }
+  .banner > b, .banner > small { position:relative; z-index:1; }
+  .banner b { font-size: 17px; font-weight: 800; }
+  .banner small { font-size: 12px; opacity:.9; }
+  .banner.new { background: var(--glass-strong); border: 2px dashed var(--glass-border); color: var(--accent);
+    align-items:center; justify-content:center; font-weight:800; box-shadow:none; }
+  .banner.new::after { display:none; }
+
+  .list-hero { position:relative; overflow:hidden; border-radius: 24px; color:#fff; padding: 88px 18px 18px; margin-bottom: 18px; }
+  .list-hero .bg { position:absolute; inset:0; display:flex; }
+  .list-hero .bg > .poster { flex:1; height:auto; border-radius:0; }
+  .list-hero .bg > .poster span { display:none; }
+  .list-hero::after { content:""; position:absolute; inset:0; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(10,10,30,.85) 75%); }
+  .list-hero > *:not(.bg) { position:relative; z-index:1; }
+  .list-hero h1 { font-size: 28px; font-weight: 900; letter-spacing:-.03em; line-height:1.1; }
+  .list-hero p { font-size: 14px; line-height:1.5; margin-top: 8px; opacity:.95; max-width: 640px; }
+  .list-hero .by { font-size: 13px; font-weight:700; margin-top: 12px; }
+  .list-hero .acts { display:flex; gap: 8px; margin-top: 16px; flex-wrap:wrap; }
+  .list-hero .btn.ghost { background: rgba(255,255,255,.16); color:#fff; border-color: rgba(255,255,255,.35); }
+  .ranked { list-style:none; display:grid; gap: 20px 14px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  @media (min-width: 768px) { .ranked { grid-template-columns: repeat(3, minmax(0,1fr)); } .list-hero { padding-top: 128px; } }
+  @media (min-width: 1280px) { .ranked { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+  .ranked li { position:relative; }
+  .ranked .big { position:absolute; left: -3px; top: -10px; z-index:2; font-size: 44px; font-weight: 900; letter-spacing:-.06em;
+    line-height:1; color:#fff; -webkit-text-stroke: 2px var(--accent); text-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .ranked .poster { width:100%; height: auto; aspect-ratio: 2/3; font-size: 13px; }
+  .ranked b { display:block; font-size: 14px; margin-top: 7px; }
+  .ranked small { display:block; font-size: 12px; color: var(--text-2); }
+  .ranked p { font-size: 13px; line-height:1.45; margin-top: 4px; color: var(--text-2); font-style: italic; }
 </style>
 </head>
 <body>
@@ -938,6 +975,15 @@
 
       </div>
 
+
+      <div class="sec"><h2>Your lists</h2><a onclick="showView('list')">See all</a></div>
+      <div class="row">
+        <a class="banner clickable" onclick="showView('list')"><span class="bg"><div class="poster p-dune"><span></span></div><div class="poster p-sev"><span></span></div><div class="poster p-book"><span></span></div></span><b>Best of 2025</b><small>Link · 10 titles</small></a>
+        <a class="banner"><span class="bg"><div class="poster p-wind"><span></span></div><div class="poster p-hyp"><span></span></div></span><b>Before the adaptation</b><small>Only you · 8 titles</small></a>
+        <a class="banner"><span class="bg"><div class="poster p-bear"><span></span></div><div class="poster p-fall"><span></span></div><div class="poster p-show"><span></span></div></span><b>Comfort rewatches</b><small>Only you · 12 titles</small></a>
+        <a class="banner new">+ New list</a>
+      </div>
+
       <div class="sec"><h2>Feed</h2><a onclick="showView('feed')">See all</a></div>
       <div class="row">
 
@@ -983,6 +1029,24 @@
 
       </div>
 
+    </section>
+
+
+    <!-- ================= ONE LIST (lists.md, option D) ================= -->
+    <section class="view" id="view-list">
+      <header class="list-hero">
+        <span class="bg"><div class="poster p-dune"><span></span></div><div class="poster p-sev"><span></span></div><div class="poster p-book"><span></span></div><div class="poster p-show"><span></span></div></span>
+        <h1>Best of 2025</h1>
+        <p>The ones I keep telling people about. Films, series and books together, best first.</p>
+        <div class="by">You · changed 3 days ago · Link · Ranked · 10</div>
+        <div class="acts"><button class="btn">Share</button><button class="btn ghost">Edit</button><button class="btn ghost">+ Add</button></div>
+      </header>
+      <ol class="ranked">
+        <li><span class="big">1</span><div class="poster p-dune"><span>Dune:<br>Part Two</span></div><b>Dune: Part Two</b><small>Film · 2024 · ★★★★★</small><p>The sandworm scene alone.</p></li>
+        <li><span class="big">2</span><div class="poster p-sev"><span>Severance</span></div><b>Severance</b><small>Series · 2022</small><p>Season two, for the finale.</p></li>
+        <li><span class="big">3</span><div class="poster p-book"><span>Project<br>Hail Mary</span></div><b>Project Hail Mary</b><small>Book · 2021</small></li>
+        <li><span class="big">4</span><div class="poster p-show"><span>Shōgun</span></div><b>Shōgun</b><small>Series · 2024</small></li>
+      </ol>
     </section>
 
     <!-- ================= FEED ================= -->
@@ -1434,7 +1498,7 @@
   });
 
   // View navigation with a real back stack
-  const DETAIL_VIEWS = ['book','book2','film','series','series2','series3','search','libstatus'];
+  const DETAIL_VIEWS = ['book','book2','film','series','series2','series3','search','libstatus','list'];
   let viewStack = ['home'];
 
   function applyView(name) {
