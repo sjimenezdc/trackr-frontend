@@ -3,6 +3,7 @@ import {
   createList,
   deleteList,
   getMyList,
+  getSharedList,
   listMyLists,
   removeListItem,
   setListItem,
@@ -183,6 +184,33 @@ describe('lists', () => {
 
       it('should delete it from the list', () => {
         expect([asked().url, asked().method]).toEqual(['/v1/me/lists/l1/items/t1', 'DELETE']);
+      });
+    });
+  });
+
+  describe('getSharedList', () => {
+    describe('when the link works', () => {
+      beforeEach(() => {
+        reply(200, { name: 'Best of 2025' }, { 'content-language': 'es-ES' });
+      });
+
+      it('should ask for it by its token and return it in its language', async () => {
+        expect([await getSharedList('q3Vb0nW1x9yTz8LmRk2PfA'), asked().url]).toEqual([
+          { data: { name: 'Best of 2025' }, language: 'es-ES' },
+          '/v1/shared-lists/q3Vb0nW1x9yTz8LmRk2PfA',
+        ]);
+      });
+    });
+
+    describe('when it doesn’t', () => {
+      beforeEach(() => {
+        reply(404, { type: 'about:blank', title: 'Not found', status: 404 });
+      });
+
+      it('should throw ApiError with the status', async () => {
+        await expect(getSharedList('gone')).rejects.toEqual(
+          expect.objectContaining({ status: 404 }),
+        );
       });
     });
   });

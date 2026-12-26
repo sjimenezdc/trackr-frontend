@@ -24,7 +24,7 @@ import {
   type FakeImportRow,
   type FakeImports,
 } from './fakeImports';
-import { answerLists, fakeLists, type FakeLists } from './fakeLists';
+import { answerLists, answerSharedList, fakeLists, type FakeLists } from './fakeLists';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 /** Books' covers come from Open Library, as the API's. */
@@ -699,6 +699,9 @@ async function fakeApi(page: Page): Promise<Api> {
         api.entries = [{ entry, title }, ...api.entries];
       };
       if (!(await answerImports(route, pathname, api.imports, addToList))) await problem(404);
+    } else if (pathname.startsWith('/v1/shared-lists/')) {
+      // For anyone, signed in or not, as the API (lists.md D4).
+      await answerSharedList(route, pathname, api.lists, ANA.name);
     } else if (pathname === '/v1/sessions') {
       const { idToken } = request.postDataJSON() as { idToken: string };
       if (idToken !== fakeToken()) return problem(401);
@@ -725,6 +728,7 @@ async function fakeApi(page: Page): Promise<Api> {
       await problem(401);
     } else if (pathname.startsWith('/v1/me/lists')) {
       const world = {
+        ownerName: ANA.name,
         title: (titleId: string) =>
           [...api.titles, ...api.entries.map(({ title }) => title)].find(
             ({ id }) => id === titleId,

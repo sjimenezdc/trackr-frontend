@@ -7,8 +7,10 @@ import type {
   ListItemInput,
   ListSummary,
   ListUpdate,
+  SharedList,
   Title,
 } from '../src/api/types';
+import { randomBytes } from 'node:crypto';
 
 /** A title of a list as the fake keeps it. */
 export interface StoredListItem {
@@ -28,8 +30,10 @@ export interface FakeLists {
   lists: StoredList[];
 }
 
-/** What the rest of the fake API knows: the catalogue and the user's library. */
+/** What the rest of the fake API knows: the catalogue, the user's library and their name. */
 export interface ListWorld {
+  /** The user's name, as the account has it. */
+  ownerName: string | null;
   /** The title of this id, or undefined if there is none. */
   title: (titleId: string) => Title | undefined;
   /** The user's entry for the title, or undefined if it isn't in their library. */
@@ -86,6 +90,62 @@ function itemOf(list: StoredList, index: number, world: ListWorld) {
   };
 }
 
+/** As the API's `SharedList`: no id, token or entries, and the owner's first name only. */
+export function sharedOf(list: StoredList, ownerName: string | null): SharedList {
+  const { name, description, ranked, itemCount, covers, updatedAt } = summaryOf(list);
+  return {
+    name,
+    description,
+    ranked,
+    itemCount,
+    covers,
+    updatedAt,
+    owner: { firstName: ownerName?.trim().split(/\s+/)[0] || null },
+    items: list.items.map(({ title, note, addedAt }, index) => ({
+      position: index + 1,
+      note,
+      addedAt,
+      title,
+    })),
+  };
+}
+
+/**
+ * Answers `getSharedList` as the API does, for anyone; false if the path isn't it. An unknown or
+ * turned-off token is a 404.
+ */
+export async function answerSharedList(
+  route: Route,
+  pathname: string,
+  state: FakeLists,
+  ownerName: string | null,
+): Promise<boolean> {
+  const match = /^\/v1\/shared-lists\/([^/]+)$/.exec(pathname);
+  if (!match) return false;
+  const list = state.lists.find(({ shareToken }) => shareToken !== null && shareToken === match[1]);
+  await (list
+    ? route.fulfill({
+        json: sharedOf(list, ownerName),
+        headers: { 'content-language': 'en-US', 'cache-control': 'private, no-store' },
+      })
+    : route.fulfill({
+        status: 404,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ type: 'about:blank', title: 'Not found', status: 404 }),
+      }));
+  return true;
+}
+
+/** A link's token, as the API makes them. */
+const newShareToken = () => randomBytes(16).toString('base64url');
+
+/** Gives the list a link if it should have one and has none, or takes it away (D4). */
+function share(list: StoredList, visibility: 'private' | 'link' | undefined) {
+  if (visibility === 'link' && list.shareToken === null) list.shareToken = newShareToken();
+  if (visibility === 'private') list.shareToken = null;
+  list.visibility = list.shareToken === null ? 'private' : 'link';
+}
+
 /**
  * Answers the list operations as the API does, for a signed-in user; false if the path isn't
  * one of them. Paging answers everything in one page.
@@ -118,6 +178,7 @@ export async function answerLists(
         description: trimmed(input.description),
         ranked: input.ranked ?? false,
       };
+      share(list, input.visibility);
       state.lists.push(list);
       await json(summaryOf(list), 201);
       return true;
@@ -198,6 +259,7 @@ export async function answerLists(
         ...(change.coverTitleId !== undefined && { coverTitleId: change.coverTitleId }),
         updatedAt: now(),
       });
+      share(list, change.visibility);
       await json(summaryOf(list));
     }
   } else {

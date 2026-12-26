@@ -14,12 +14,17 @@ import type {
   ListSummary,
   ListSummaryPage,
   ListUpdate,
+  SharedList,
 } from './types';
 
 const lists = '/v1/me/lists';
 const path = (listId: string) => `${lists}/${encodeURIComponent(listId)}`;
 const itemPath = (listId: string, titleId: string) =>
   `${path(listId)}/items/${encodeURIComponent(titleId)}`;
+
+/** A new list: `ListInput`, with the fields the API has defaults for left optional. */
+export type NewList = Omit<ListInput, 'ranked' | 'visibility'> &
+  Partial<Pick<ListInput, 'ranked' | 'visibility'>>;
 
 export interface ListPageOptions {
   /** `nextCursor` of the page before. */
@@ -39,7 +44,7 @@ export function listMyLists({ cursor, limit, titleId, signal }: ListPageOptions 
 }
 
 /** Makes a new, empty, private list (`createList`). Throws ApiError 422 for a blank name or past 200. */
-export function createList(input: ListInput): Promise<ListSummary> {
+export function createList(input: NewList): Promise<ListSummary> {
   return postJson<ListSummary>(lists, input);
 }
 
@@ -77,4 +82,19 @@ export function setListItem(
 /** Takes the title out of the list; nothing if it isn't there (`removeListItem`). */
 export function removeListItem(listId: string, titleId: string): Promise<void> {
   return deleteJson(itemPath(listId, titleId), undefined);
+}
+
+/**
+ * A list shared by its link, for anyone, signed in or not (`getSharedList`), in the request's
+ * language. Throws ApiError 404 for a link that doesn't work: unknown or turned off alike.
+ */
+export function getSharedList(
+  token: string,
+  signal?: AbortSignal,
+): Promise<InLanguage<SharedList>> {
+  return getJsonInLanguage<SharedList>(
+    `/v1/shared-lists/${encodeURIComponent(token)}`,
+    {},
+    { signal },
+  );
 }
