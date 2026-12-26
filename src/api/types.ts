@@ -28,6 +28,10 @@ export type EntrySort = NonNullable<
   NonNullable<operations['listLibraryEntries']['parameters']['query']>['sort']
 >;
 export type LibraryEntry = components['schemas']['LibraryEntry'];
+export type ListSummary = components['schemas']['ListSummary'];
+export type ListSummaryPage = components['schemas']['ListSummaryPage'];
+export type ListInput = components['schemas']['ListInput'];
+export type ListUpdate = components['schemas']['ListUpdate'];
 export type LibraryEntryInput = components['schemas']['LibraryEntryInput'];
 export type SeriesProgress = components['schemas']['SeriesProgress'];
 export type EpisodeSelection = components['schemas']['EpisodeSelection'];

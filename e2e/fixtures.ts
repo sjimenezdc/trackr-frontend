@@ -24,6 +24,7 @@ import {
   type FakeImportRow,
   type FakeImports,
 } from './fakeImports';
+import { answerLists, fakeLists, type FakeLists } from './fakeLists';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 /** Books' covers come from Open Library, as the API's. */
@@ -589,6 +590,8 @@ export interface Api {
   languages: string[];
   /** The import endpoints: what an upload holds, and the imports made (`e2e/fakeImports.ts`). */
   imports: FakeImports;
+  /** The user's lists (`e2e/fakeLists.ts`). */
+  lists: FakeLists;
 }
 
 /** How far the user is in DETAIL, as the API sums it up from `api.watched`. */
@@ -633,6 +636,7 @@ async function fakeApi(page: Page): Promise<Api> {
     language: 'en-US',
     languages: [],
     imports: fakeImports(),
+    lists: fakeLists(),
     searches: () => api.requests.filter((request) => request.startsWith('/v1/search')),
   };
 
@@ -719,6 +723,8 @@ async function fakeApi(page: Page): Promise<Api> {
       });
     } else if (pathname.startsWith('/v1/me') && !signedIn) {
       await problem(401);
+    } else if (pathname.startsWith('/v1/me/lists')) {
+      if (!(await answerLists(route, pathname, api.lists))) await problem(404);
     } else if (pathname === '/v1/me') {
       if (request.method() === 'PATCH') {
         const { language } = request.postDataJSON() as { language: string };
