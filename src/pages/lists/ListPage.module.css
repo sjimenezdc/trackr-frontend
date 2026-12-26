@@ -1,0 +1,21 @@
+/* The list alone on phones and tablets; with the rail of the user's lists beside it on wide screens
+   (lists.md D2). */
+.split {
+  display: block;
+}
+
+@media (min-width: 64rem) {
+  .split {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .rail {
+    margin-top: var(--space-2);
+  }
+}
+
+.main {
+  min-width: 0;
+}

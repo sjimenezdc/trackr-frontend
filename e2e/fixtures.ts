@@ -1195,26 +1195,57 @@ export function importsForScreens(): FakeImports {
 }
 
 /** Screens whose API holds `importsForScreens`, each test its own (as the fake changes them). */
-/** Three lists of the user, a new copy each time (the fake changes them). */
+/** The ids of the lists `withLists` holds. */
+export const LIST_IDS = {
+  ranked: '00000000-0000-4000-8000-0000000000c1',
+  shared: '00000000-0000-4000-8000-0000000000c2',
+  empty: '00000000-0000-4000-8000-0000000000c3',
+};
+
+/** A note long enough to need several lines, with a word too long for any. */
+const LONG_NOTE =
+  'Two hours of almost no dialogue and I never looked away. The last ten minutes are the best ' +
+  'thing I saw all year: Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbau.';
+
+/**
+ * Three lists of the user, a new copy each time (the fake changes them): ranked with notes and a
+ * description, shared by link, and empty with a long name.
+ */
 const withLists = (more: Partial<Api> = {}): Partial<Api> => ({
   ...more,
   get lists() {
+    const ranked = storedList('Best of 2025', TITLES.slice(0, 7), '2026-12-03T10:00:00.000Z');
+    ranked.items[0]!.note = LONG_NOTE;
+    ranked.items[2]!.note = 'Season one only. The finale!';
+    const shared = storedList(
+      'Before the adaptation',
+      TITLES.slice(18, 21),
+      '2026-12-02T10:00:00.000Z',
+    );
+    shared.items[1]!.note = 'Read it first.';
     return {
       lists: [
         {
-          ...storedList('Best of 2025', TITLES.slice(0, 3), '2026-12-03T10:00:00.000Z'),
+          ...ranked,
+          id: LIST_IDS.ranked,
           ranked: true,
+          description:
+            'The ones I keep telling people about. Films, series and books together, best first.',
         },
         {
-          ...storedList('Before the adaptation', TITLES.slice(3, 5), '2026-12-02T10:00:00.000Z'),
+          ...shared,
+          id: LIST_IDS.shared,
           visibility: 'link' as const,
           shareToken: 'q3Vb0nW1x9yTz8LmRk2PfA',
         },
-        storedList(
-          'A list with a name long enough to need more than one line on a phone',
-          [],
-          '2026-12-01T10:00:00.000Z',
-        ),
+        {
+          ...storedList(
+            'A list with a name long enough to need more than one line on a phone',
+            [],
+            '2026-12-01T10:00:00.000Z',
+          ),
+          id: LIST_IDS.empty,
+        },
       ],
     };
   },
@@ -1460,6 +1491,23 @@ export const SCREENS: {
   { name: 'Lists', path: '/lists' },
   { name: 'Lists, signed in', path: '/lists', signedIn: true, api: withLists() },
   { name: 'Lists, signed in, none yet', path: '/lists', signedIn: true },
+  { name: 'List, ranked', path: `/lists/${LIST_IDS.ranked}`, signedIn: true, api: withLists() },
+  {
+    name: 'List, not ranked',
+    path: `/lists/${LIST_IDS.shared}`,
+    signedIn: true,
+    api: withLists(),
+  },
+  { name: 'List, empty', path: `/lists/${LIST_IDS.empty}`, signedIn: true, api: withLists() },
+  {
+    name: 'List, a title’s menu open',
+    path: `/lists/${LIST_IDS.ranked}`,
+    signedIn: true,
+    api: withLists(),
+    press: 'More for Title 1',
+  },
+  { name: 'List not found', path: `/lists/${LIST_IDS.ranked}`, signedIn: true },
+  { name: 'List, signed out', path: `/lists/${LIST_IDS.ranked}` },
   { name: 'Page not found', path: '/nowhere' },
 ];
 

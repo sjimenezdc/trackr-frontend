@@ -1,4 +1,5 @@
 import {
+  formatAgo,
   formatCount,
   formatDate,
   formatDay,
@@ -196,6 +197,29 @@ describe('format', () => {
     ])('when the date is %s and today is 2026-12-19', (date, expected) => {
       it(`should be "${expected}"`, () => {
         expect(formatDay(date, TODAY)).toBe(expected);
+      });
+    });
+  });
+
+  describe('formatAgo', () => {
+    const NOW = new Date(2026, 11, 19, 10, 0);
+
+    describe.each([
+      [new Date(2026, 11, 19, 9, 0), 'today'],
+      [new Date(2026, 11, 18, 23, 0), 'yesterday'],
+      [new Date(2026, 11, 16, 12, 0), '3 days ago'],
+      [new Date(2026, 9, 10, 12, 0), '2 months ago'],
+      [new Date(2025, 5, 1, 12, 0), 'last year'],
+      [new Date(2026, 11, 19, 11, 0), 'today'],
+    ])('when the moment is %s', (moment, expected) => {
+      it(`should be "${expected}"`, () => {
+        expect(formatAgo(moment.toISOString(), NOW)).toBe(expected);
+      });
+    });
+
+    describe('when the words are Spanish', () => {
+      it('should say it in Spanish', () => {
+        expect(formatAgo(new Date(2026, 11, 16, 12, 0).toISOString(), NOW, es)).toBe('hace 3 días');
       });
     });
   });

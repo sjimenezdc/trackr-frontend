@@ -1,0 +1,319 @@
+/* Two covers a row on phones, more on wider screens (lists.md, option D). */
+.items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 80rem) {
+  .items {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.item {
+  position: relative;
+  min-width: 0;
+}
+
+/* #1 of a ranked list: the whole row, its cover beside its words. */
+.items[data-ranked] > .item:first-child {
+  grid-column: 1 / -1;
+}
+
+.items[data-ranked] > .item:first-child .link {
+  /* Its cover larger than any other: three fifths of two columns. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: end;
+  gap: var(--space-4);
+}
+
+/* Room for its "⋯", which is beside the words here and not over the cover. */
+.items[data-ranked] > .item:first-child .text {
+  padding-right: calc(var(--target) - var(--space-2));
+}
+
+@media (min-width: 48rem) {
+  .items[data-ranked] > .item:first-child {
+    grid-column: span 2;
+  }
+}
+
+.items[data-ranked] > .item:first-child .name {
+  font-size: var(--text-xl);
+  white-space: normal;
+}
+
+/* A big number over the cover's corner. */
+.number {
+  position: absolute;
+  top: -0.6rem;
+  left: -0.2rem;
+  z-index: 2;
+  color: #fff;
+  font-size: 2.75rem;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  -webkit-text-stroke: 2px var(--accent);
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.items[data-ranked] > .item:first-child .number {
+  font-size: 4rem;
+}
+
+.link {
+  display: grid;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.cover {
+  position: relative;
+  display: block;
+}
+
+.items[data-ranked] .cover {
+  /* Room for the number. */
+  margin-left: 0.5rem;
+}
+
+/* A rated title's stars, as on Library's cards (dark on any cover), at the bottom: the number and
+   "⋯" are at the top. */
+.rating {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-full);
+  background: rgba(10, 12, 28, 0.72);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.star {
+  color: #fbbf24;
+}
+
+.text {
+  display: grid;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+.name,
+.facts {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.facts,
+.status {
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 700;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.dot[data-status='planned'] {
+  background: var(--text-2);
+}
+
+.dot[data-status='completed'],
+.dot[data-status='repeating'] {
+  background: var(--status-done);
+}
+
+.dot[data-status='paused'] {
+  background: var(--status-paused);
+}
+
+.dot[data-status='dropped'] {
+  background: var(--status-dropped);
+}
+
+.note {
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* "⋯", over the cover's top corner: a full target, drawn as a smaller dark chip. */
+.more {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  width: var(--target);
+  height: var(--target);
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.more > span {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(10, 12, 28, 0.72);
+  font-size: var(--text-lg);
+  font-weight: 900;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .more:hover > span {
+    background: rgba(10, 12, 28, 0.9);
+  }
+}
+
+/* The menu: a modal sheet at the bottom on phones, in the middle on wider screens. */
+.menu {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: auto 0 0;
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--bg-1);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.menu::backdrop {
+  background: rgba(5, 6, 15, 0.55);
+}
+
+@media (min-width: 48rem) {
+  .menu {
+    width: min(24rem, 100% - 4rem);
+    margin: auto;
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+  }
+}
+
+.menuTitle {
+  margin: 0 0 var(--space-3);
+  padding-inline: var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.menuItem {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem[data-danger] {
+  color: var(--danger);
+}
+
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--chip);
+  }
+}
+
+.menuItem:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.coverSkeleton {
+  aspect-ratio: 2 / 3;
+}
+
+/* As the feed's: what the last removal did, with Undo. */
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0.25rem 0.25rem 0.25rem var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.undo {
+  flex: none;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .undo:hover {
+    text-decoration: underline;
+  }
+}
+
+.undo[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}

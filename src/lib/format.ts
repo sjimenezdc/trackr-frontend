@@ -175,3 +175,24 @@ export function formatDay(date: string, today: string, words: Words = en): strin
     new Date(`${date}T00:00:00Z`),
   );
 }
+
+const rtf = new Map<string, Intl.RelativeTimeFormat>();
+
+/**
+ * How long ago a moment was, by whole days, as said in a sentence: "today", "yesterday", "3 days
+ * ago", "2 months ago", "last year"; "hoy", "ayer", "hace 3 días" in Spanish.
+ */
+export function formatAgo(moment: string, now: Date = new Date(), words: Words = en): string {
+  let format = rtf.get(words.language);
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(words.language, { numeric: 'auto' });
+    rtf.set(words.language, format);
+  }
+  // Days as the calendar counts them where the browser is: yesterday evening is "yesterday".
+  const days = Math.round(
+    (Date.parse(localDay(now)) - Date.parse(localDay(new Date(moment)))) / DAY_MS,
+  );
+  if (days < 30) return format.format(-Math.max(days, 0), 'day');
+  if (days < 365) return format.format(-Math.floor(days / 30), 'month');
+  return format.format(-Math.floor(days / 365), 'year');
+}

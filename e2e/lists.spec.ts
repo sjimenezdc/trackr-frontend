@@ -1,5 +1,13 @@
+import type { Page } from '@playwright/test';
 import { collectErrors, expect, fakeGoogle, haveSession, test, TITLES } from './fixtures';
 import { storedList, type StoredList } from './fakeLists';
+
+/** The titles of the list open, by name, in order. */
+const titleLinks = (page: Page) =>
+  page
+    .getByRole('main')
+    .getByRole('listitem')
+    .getByRole('link', { name: /^Title \d+/ });
 
 test.describe('Lists', () => {
   let errors: string[];
@@ -41,8 +49,10 @@ test.describe('Lists', () => {
         await page.getByRole('link', { name: /^Best of 2025/ }).click();
       });
 
-      test('should open it', async ({ page }) => {
+      test('should open it, its titles in order', async ({ page }) => {
         await expect(page).toHaveURL(`/lists/${best.id}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Best of 2025');
+        await expect(titleLinks(page)).toHaveCount(3);
       });
     });
 
@@ -57,6 +67,58 @@ test.describe('Lists', () => {
           'Best of 2025Only you · 3 titles',
           'Comfort rewatchesOnly you · 1 title',
         ]);
+      });
+    });
+  });
+
+  test.describe('when a list is open', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`/lists/${best.id}`);
+      await expect(titleLinks(page)).toHaveCount(3);
+    });
+
+    test.describe('when a title is removed from its menu', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByRole('button', { name: `More for ${TITLES[1]!.name}` }).click();
+        await page.getByRole('button', { name: 'Remove from list' }).click();
+      });
+
+      test('should take it out, here and in the list, offering Undo', async ({ page, api }) => {
+        await expect(page.getByRole('status')).toContainText(`Removed ${TITLES[1]!.name}.`);
+        await expect(titleLinks(page)).toHaveCount(2);
+        await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused();
+        expect(api.lists.lists[1]?.items.map((item) => item.title.id)).toEqual([
+          TITLES[0]!.id,
+          TITLES[2]!.id,
+        ]);
+      });
+
+      test.describe('when Undo is pressed', () => {
+        test.beforeEach(async ({ page }) => {
+          await page.getByRole('button', { name: 'Undo' }).click();
+        });
+
+        test('should put it back where it was', async ({ page, api }) => {
+          await expect(titleLinks(page)).toHaveCount(3);
+          await expect(titleLinks(page).nth(1)).toContainText(TITLES[1]!.name);
+          expect(api.lists.lists[1]?.items.map((item) => item.title.id)).toEqual([
+            TITLES[0]!.id,
+            TITLES[1]!.id,
+            TITLES[2]!.id,
+          ]);
+        });
+      });
+    });
+
+    test.describe('when the list doesn’t exist', () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/lists/00000000-0000-4000-8000-00000000dead');
+      });
+
+      test('should show the not-found page', async ({ page }) => {
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+        // The browser logs the API's 404, which is the answer expected: nothing else.
+        expect(errors.splice(0)).toEqual([expect.stringMatching(/status of 404/)]);
       });
     });
   });
