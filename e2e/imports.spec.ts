@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeGoogle, haveSession, test, TITLES } from './fixtures';
+import type { FakeImportRow } from './fakeImports';
+import { DETAIL, expect, fakeGoogle, haveSession, test, TITLES } from './fixtures';
+import { GOODREADS_EXPORT, IMDB_EXPORT, LETTERBOXD_EXPORT, TVTIME_EXPORT } from './madeUpExports';
 
 /** Calls the API from the page, as the website would, with the session's cookie. */
 const call = (
@@ -284,6 +286,134 @@ test.describe('The import page', () => {
       await expect(page.getByRole('alert')).toContainText('this isn’t an export from this service');
     });
   });
+});
+
+/** An entry for a title already on the list, finished on no day. */
+const onList = (titleId: string): FakeImportRow['entry'] => ({
+  titleId,
+  status: 'completed',
+  startedOn: null,
+  finishedOn: null,
+  notes: null,
+  createdAt: '2023-01-15T10:00:00Z',
+  updatedAt: '2023-01-15T10:00:00Z',
+  currentPage: null,
+  pageTotal: null,
+  rating: null,
+});
+
+/**
+ * Each source's made-up export, what matching finds in it (the rows its parser reads), what to do
+ * in the review, and what applying then says.
+ */
+const EACH_SOURCE: {
+  source: string;
+  name: string;
+  file: { name: string; mimeType: string; buffer: Buffer };
+  rows: FakeImportRow[];
+  review?: (page: Page) => Promise<void>;
+  add: string;
+  results: string;
+}[] = [
+  {
+    source: 'goodreads',
+    name: 'Goodreads',
+    file: GOODREADS_EXPORT,
+    rows: [
+      {
+        record: { name: 'Title 2', status: 'completed', rating: 8, finishedOn: '2024-03-02' },
+        outcome: 'sure',
+        title: TITLES[2],
+      },
+      { record: { name: 'Emma', status: 'planned' }, outcome: 'not_found' },
+    ],
+    add: 'Add 1 title',
+    results: '1 added · 1 not found',
+  },
+  {
+    source: 'letterboxd',
+    name: 'Letterboxd',
+    file: LETTERBOXD_EXPORT,
+    rows: [
+      {
+        record: { name: 'Title 0', status: 'completed', rating: 9 },
+        outcome: 'sure',
+        title: TITLES[0],
+      },
+      {
+        record: { name: 'Title 5', year: 2005, status: 'planned' },
+        outcome: 'doubtful',
+        candidates: [TITLES[5]!, TITLES[10]!],
+      },
+    ],
+    review: (page) => page.getByRole('button', { name: 'This one: Title 5 (2005)' }).click(),
+    add: 'Add 2 titles',
+    results: '2 added',
+  },
+  {
+    source: 'imdb',
+    name: 'IMDb',
+    file: IMDB_EXPORT,
+    rows: [
+      {
+        record: { name: 'Title 0', status: 'completed', rating: 8, finishedOn: '2024-03-02' },
+        outcome: 'sure',
+        title: TITLES[0],
+        entry: onList(TITLES[0]!.id),
+      },
+      {
+        record: { name: 'Title 6', status: 'completed', rating: 7 },
+        outcome: 'sure',
+        title: TITLES[6],
+      },
+    ],
+    add: 'Add 2 titles',
+    results: '1 added · 1 updated',
+  },
+  {
+    source: 'tvtime',
+    name: 'TV Time',
+    file: TVTIME_EXPORT,
+    rows: [
+      {
+        record: { name: 'Breaking Bad', status: 'in_progress' },
+        outcome: 'sure',
+        title: DETAIL,
+        episodes: { toMark: 3, notFound: [], notFoundCount: 0 },
+      },
+      { record: { name: 'Title 5', status: 'completed' }, outcome: 'sure', title: TITLES[5] },
+    ],
+    review: (page) => expect(page.getByText('Marks 3 episodes')).toBeVisible(),
+    add: 'Add 2 titles',
+    results: '2 added · 3 episodes marked',
+  },
+];
+
+test.describe('An import from each source', () => {
+  for (const each of EACH_SOURCE) {
+    test.describe(`when a made-up ${each.name} export is uploaded and added`, () => {
+      test.beforeEach(async ({ page, api }) => {
+        await fakeGoogle(page);
+        await haveSession(page, api);
+        api.imports.exports[each.source] = each.rows;
+        await page.goto('/library/import');
+        await page.getByRole('radio', { name: new RegExp(`^${each.name}`) }).click();
+        await page.getByLabel('Export file').setInputFiles(each.file);
+        await page.getByRole('button', { name: 'Upload' }).click();
+        await page.getByRole('button', { name: /^Add \d+ titles?$/ }).waitFor({ timeout: 10_000 });
+      });
+
+      test('should send it as the service gives it, and add its titles', async ({ page, api }) => {
+        await each.review?.(page);
+        await page.getByRole('button', { name: each.add }).click();
+
+        await expect(page.getByText(each.results, { exact: true })).toBeFocused();
+        expect(api.imports.uploads).toEqual([
+          { source: each.source, contentType: each.file.mimeType, size: each.file.buffer.length },
+        ]);
+      });
+    });
+  }
 });
 
 test.describe('Imports', () => {

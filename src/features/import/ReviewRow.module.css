@@ -101,6 +101,7 @@
 }
 
 .action {
+  min-width: var(--target);
   min-height: var(--target);
   padding: 0;
   border: 0;

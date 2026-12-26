@@ -87,7 +87,9 @@ function smallTargets(): string[] {
 function isOnTop(element: Element): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
   // Inside a rounded corner too: its curve is 0.29 of the radius in from the corner, diagonally.
-  const inset = 2 + 0.3 * (parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0);
+  // A pill's radius (9999px) is drawn as half its height, as browsers clamp it.
+  const radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+  const inset = 2 + 0.3 * Math.min(radius, (right - left) / 2, (bottom - top) / 2);
   const points: [number, number][] = [
     [left + inset, top + inset],
     [left + inset, bottom - inset],

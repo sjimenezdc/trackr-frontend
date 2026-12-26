@@ -17,7 +17,13 @@ import type {
   WatchProvider,
 } from '../src/api/types';
 
-import { answerImports, fakeImports, type FakeImports } from './fakeImports';
+import {
+  answerImports,
+  fakeImports,
+  storedImport,
+  type FakeImportRow,
+  type FakeImports,
+} from './fakeImports';
 
 const COVER = 'https://image.tmdb.org/t/p/w500/cover.jpg';
 /** Books' covers come from Open Library, as the API's. */
@@ -1094,6 +1100,90 @@ export const test = base.extend<{ api: Api }>({
 export { expect } from '@playwright/test';
 
 /** Every page, in the states that look different. */
+/** A row's entry on the list, for import rows already there. */
+const entryOf = (title: Title, more: Partial<LibraryItem['entry']> = {}): LibraryItem['entry'] => ({
+  ...ENTRIES[0]!.entry,
+  titleId: title.id,
+  status: 'completed',
+  ...more,
+});
+
+/** An import's rows with one in each group of the review, and a series with episodes. */
+const REVIEW_ROWS: FakeImportRow[] = [
+  {
+    record: { name: 'Emma', year: 1996 },
+    outcome: 'doubtful',
+    candidates: [TITLES[4]!, TITLES[9]!],
+  },
+  { record: { name: 'Mansfield Park', creators: ['Jane Austen'] }, outcome: 'not_found' },
+  {
+    record: { name: 'Title 2', status: 'completed', rating: 8, finishedOn: '2024-03-02' },
+    outcome: 'sure',
+    title: TITLES[2],
+  },
+  {
+    record: { name: 'Title 7', status: 'completed', finishedOn: '2024-03-02' },
+    outcome: 'sure',
+    title: TITLES[7],
+    entry: entryOf(TITLES[7]!, { status: 'in_progress', finishedOn: '2023-01-15' }),
+  },
+  {
+    record: { name: 'Breaking Bad', status: 'in_progress' },
+    outcome: 'sure',
+    title: DETAIL,
+    episodes: { toMark: 24, notFound: [{ season: 3, first: 14, last: 16 }], notFoundCount: 3 },
+  },
+  {
+    record: { name: 'Title 12', status: 'completed' },
+    outcome: 'sure',
+    title: TITLES[12],
+    entry: entryOf(TITLES[12]!),
+  },
+  { record: { name: 'Title 13' }, outcome: 'sure', title: TITLES[13] },
+];
+
+/** The ids of the imports `importsForScreens` holds. */
+export const IMPORT_IDS = {
+  matching: '00000000-0000-4000-9000-0000000000a1',
+  ready: '00000000-0000-4000-9000-0000000000a2',
+  applied: '00000000-0000-4000-9000-0000000000a3',
+};
+
+/** Three imports made before: one being matched, one to review, one applied. A new one each call. */
+export function importsForScreens(): FakeImports {
+  return {
+    ...fakeImports(),
+    imports: [
+      storedImport(IMPORT_IDS.matching, 'letterboxd', REVIEW_ROWS.slice(2), {
+        // Matching for as long as the screen is open.
+        readsLeft: 1_000_000,
+        createdAt: '2026-12-26T09:00:00Z',
+      }),
+      storedImport(IMPORT_IDS.ready, 'tvtime', REVIEW_ROWS, {
+        createdAt: '2026-12-25T10:00:00Z',
+        choices: REVIEW_ROWS.map((_, index) => (index === 6 ? { skip: true } : {})),
+        problems: [
+          { row: 4, file: null, reason: 'no_name', detail: null },
+          { row: 7, file: null, reason: 'bad_date', detail: null },
+          { row: 9, file: null, reason: 'bad_date', detail: null },
+        ],
+      }),
+      storedImport(IMPORT_IDS.applied, 'goodreads', REVIEW_ROWS, {
+        applied: true,
+        createdAt: '2026-12-20T10:00:00Z',
+      }),
+    ],
+  };
+}
+
+/** Screens whose API holds `importsForScreens`, each test its own (as the fake changes them). */
+const withImports = (more: Partial<Api> = {}): Partial<Api> => ({
+  ...more,
+  get imports() {
+    return importsForScreens();
+  },
+});
+
 export const SCREENS: {
   name: string;
   path: string;
@@ -1273,6 +1363,50 @@ export const SCREENS: {
     signedIn: true,
     country: 'ES',
     api: { myServices: [1899] },
+  },
+  { name: 'Import your lists', path: '/library/import' },
+  {
+    name: 'Import your lists, signed in',
+    path: '/library/import',
+    signedIn: true,
+    api: withImports(),
+  },
+  {
+    name: 'Import your lists, signed in, TV Time picked',
+    path: '/library/import?source=tvtime',
+    signedIn: true,
+  },
+  {
+    name: 'Import your lists, signed in, deleting one',
+    path: '/library/import',
+    signedIn: true,
+    api: withImports(),
+    press: 'Delete TV Time · Dec 25, 2026',
+  },
+  {
+    name: 'Import, being matched',
+    path: `/library/import/${IMPORT_IDS.matching}`,
+    signedIn: true,
+    api: withImports(),
+  },
+  {
+    name: 'Import, to review',
+    path: `/library/import/${IMPORT_IDS.ready}`,
+    signedIn: true,
+    api: withImports(),
+  },
+  {
+    name: 'Import, to review, finding a title',
+    path: `/library/import/${IMPORT_IDS.ready}`,
+    signedIn: true,
+    api: withImports({ titles: TITLES }),
+    press: 'Find it',
+  },
+  {
+    name: 'Import, added',
+    path: `/library/import/${IMPORT_IDS.applied}`,
+    signedIn: true,
+    api: withImports(),
   },
   { name: 'Page not found', path: '/nowhere' },
 ];

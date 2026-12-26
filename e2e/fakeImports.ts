@@ -50,6 +50,8 @@ export interface FakeImportRow {
   candidates?: Title[];
   /** The user's entry for its title, which makes it `on_list` (or `same`). */
   entry?: LibraryEntry;
+  /** A series' watched episodes, as applying would mark them (TV Time). */
+  episodes?: ImportRowReview['episodes'];
 }
 
 /** A row's choices as the fake keeps them: each input merged in. */
@@ -71,7 +73,7 @@ export interface FakeImports {
   catalog: Title[];
 }
 
-interface StoredImport {
+export interface StoredImport {
   import: Import;
   rows: FakeImportRow[];
   choices: Choice[];
@@ -88,6 +90,40 @@ export function fakeImports(): FakeImports {
     uploads: [],
     imports: [],
     catalog: [],
+  };
+}
+
+/**
+ * An import made before the test, for screens that open one: ready (or `matching`, with
+ * `readsLeft`), or applied.
+ */
+export function storedImport(
+  id: string,
+  source: string,
+  rows: FakeImportRow[],
+  more: Partial<Pick<StoredImport, 'readsLeft' | 'applied' | 'catalog' | 'choices'>> & {
+    problems?: Import['problems'];
+    createdAt?: string;
+  } = {},
+): StoredImport {
+  const { problems = [], createdAt = '2026-12-25T10:00:00Z', ...rest } = more;
+  return {
+    import: {
+      id,
+      source,
+      status: 'matching',
+      rowCount: rows.length,
+      counts: { pending: rows.length, sure: 0, doubtful: 0, notFound: 0, skipped: 0 },
+      problems,
+      createdAt,
+      finishedAt: null,
+    },
+    rows,
+    choices: rows.map(() => ({})),
+    catalog: [],
+    readsLeft: 0,
+    applied: false,
+    ...rest,
   };
 }
 
@@ -311,7 +347,8 @@ function reviewOf(
   const base = { differences: {}, ratingNotApplied: false };
   if (choice.skip) return { state: 'skipped', ...base };
   if (!title) return { state: 'unresolved', ...base };
-  if (!row.entry) return { state: 'new', ...base };
+  const episodes = row.episodes ? { episodes: row.episodes } : {};
+  if (!row.entry) return { state: 'new', ...base, ...episodes };
   const entry = {
     status: row.entry.status,
     startedOn: row.entry.startedOn,
@@ -321,7 +358,9 @@ function reviewOf(
   };
   const imported = choice.status ?? record.status ?? 'planned';
   if (imported === entry.status && record.finishedOn === entry.finishedOn) {
-    return { state: 'same', entry, ...base };
+    // New episodes are a change too.
+    const state = (row.episodes?.toMark ?? 0) > 0 ? 'on_list' : 'same';
+    return { state, entry, ...base, ...episodes };
   }
   const keepStatus = choice.keep?.status ?? 'mine';
   const keepDates = choice.keep?.dates ?? (entry.finishedOn === null ? 'imported' : 'mine');
@@ -353,6 +392,7 @@ function reviewOf(
       }),
     },
     ratingNotApplied: false,
+    ...episodes,
   };
 }
 
@@ -369,7 +409,13 @@ function resultOf(review: ImportRowReview): NonNullable<ImportRow['result']> {
           : review.state === 'skipped'
             ? 'skipped'
             : 'unresolved';
-  return { outcome, ratingNotApplied: false, episodesMarked: 0, episodesNotFound: 0 };
+  const marked = outcome === 'added' || outcome === 'updated';
+  return {
+    outcome,
+    ratingNotApplied: false,
+    episodesMarked: marked ? (review.episodes?.toMark ?? 0) : 0,
+    episodesNotFound: marked ? (review.episodes?.notFoundCount ?? 0) : 0,
+  };
 }
 
 function resultsOf(stored: StoredImport) {
@@ -386,7 +432,10 @@ function resultsOf(stored: StoredImport) {
     episodesNotFound: 0,
   };
   stored.rows.forEach((_, index) => {
-    results[rowOf(stored, index).result!.outcome] += 1;
+    const result = rowOf(stored, index).result!;
+    results[result.outcome] += 1;
+    results.episodesMarked += result.episodesMarked;
+    results.episodesNotFound += result.episodesNotFound;
   });
   return results;
 }

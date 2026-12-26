@@ -1,7 +1,18 @@
 import type { Page } from '@playwright/test';
 import { en } from '../src/lib/words/en';
 import { es } from '../src/lib/words/es';
-import { BOOK, DETAIL, FILM, expect, fakeGoogle, haveSession, test } from './fixtures';
+import {
+  BOOK,
+  DETAIL,
+  FILM,
+  IMPORT_IDS,
+  expect,
+  fakeGoogle,
+  haveSession,
+  importsForScreens,
+  test,
+  TITLES,
+} from './fixtures';
 
 /**
  * W-D8's sweep (website-language.md): every page in Spanish, signed out and signed in, with no English
@@ -104,7 +115,17 @@ const PAGES = [
   `/title/${DETAIL.id}`,
   `/title/${BOOK.id}`,
   '/services',
+  '/library/import',
   '/nowhere',
+];
+
+/** The import pages, with an import of each state made before. */
+const IMPORT_PAGES = [
+  '/library/import',
+  '/library/import?source=tvtime',
+  `/library/import/${IMPORT_IDS.matching}`,
+  `/library/import/${IMPORT_IDS.ready}`,
+  `/library/import/${IMPORT_IDS.applied}`,
 ];
 
 /** Opens the page and waits until it has loaded: no skeleton or "Cargando…" left. */
@@ -150,6 +171,47 @@ test.describe('Language sweep', () => {
         expect(englishIn(await textOf(page))).toEqual([]);
       });
     }
+
+    for (const path of IMPORT_PAGES) {
+      test(`should leave no English on ${path}, with imports made`, async ({ page, api }) => {
+        api.imports = importsForScreens();
+        await visit(page, path);
+
+        expect(englishIn(await textOf(page))).toEqual([]);
+      });
+    }
+
+    test('should leave no English when an import is to be deleted', async ({ page, api }) => {
+      api.imports = importsForScreens();
+      await visit(page, '/library/import');
+      await page.getByRole('button', { name: /^Eliminar TV Time · / }).click();
+      await page.getByText(/^¿Eliminar esta importación\?/).waitFor();
+
+      expect(englishIn(await textOf(page))).toEqual([]);
+    });
+
+    test("should leave no English in the search for a row's title", async ({ page, api }) => {
+      api.imports = importsForScreens();
+      api.titles = TITLES;
+      await visit(page, `/library/import/${IMPORT_IDS.ready}`);
+      await page.getByRole('button', { name: 'Buscarlo' }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /^Elegir: / })
+        .first()
+        .waitFor();
+
+      expect(englishIn(await textOf(page))).toEqual([]);
+    });
+
+    test('should leave no English once an import is added', async ({ page, api }) => {
+      api.imports = importsForScreens();
+      await visit(page, `/library/import/${IMPORT_IDS.ready}`);
+      await page.getByRole('button', { name: /^Añadir \d+ títulos?$/ }).click();
+      await page.getByRole('link', { name: 'Ver tu biblioteca' }).waitFor();
+
+      expect(englishIn(await textOf(page))).toEqual([]);
+    });
 
     test('should leave no English in the trailer sheet', async ({ page }) => {
       await visit(page, `/title/${DETAIL.id}`);
