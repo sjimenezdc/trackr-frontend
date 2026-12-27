@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import type { ListItem } from '../../api/types';
+import type { ListItem, SharedListItem } from '../../api/types';
 import { formatNumber } from '../../lib/format';
 import { characterCount, MAX_LIST_NOTE } from '../../lib/listLimits';
 import { ratingNumber, starsWords } from '../../lib/rating';
@@ -82,27 +82,58 @@ export function ListItems({
   );
 }
 
+/**
+ * The titles of a list read by its link (lists.md SL10, D5): as on the owner's page, with their
+ * notes, but nothing from the owner's library and nothing to change.
+ */
+export function SharedListItems({
+  items,
+  ranked,
+  language,
+}: {
+  items: readonly SharedListItem[];
+  ranked: boolean;
+  language: string | null;
+}) {
+  const Tag = ranked ? 'ol' : 'ul';
+  return (
+    <Tag className={styles.items} data-ranked={ranked || undefined}>
+      {items.map((item, index) => (
+        <ListItemCard
+          key={item.title.id}
+          item={item}
+          number={ranked ? index + 1 : null}
+          language={language}
+        />
+      ))}
+    </Tag>
+  );
+}
+
 function ListItemCard({
   item,
   number,
   language,
   onMenu,
-  editing,
-  onSaveNote,
-  onDoneNote,
+  editing = false,
+  onSaveNote = async () => false,
+  onDoneNote = () => {},
 }: {
-  item: ListItem;
+  /** A shared list's has no status or rating: those are the owner's (D5). */
+  item: ListItem | SharedListItem;
   number: number | null;
   language: string | null;
-  onMenu: () => void;
+  /** The "⋯" with what can be done to it; none on a list read by its link. */
+  onMenu?: () => void;
   /** Its note being written, in place of the note shown. */
-  editing: boolean;
-  onSaveNote: (note: string | null) => Promise<boolean>;
-  onDoneNote: () => void;
+  editing?: boolean;
+  onSaveNote?: (note: string | null) => Promise<boolean>;
+  onDoneNote?: () => void;
 }) {
   const words = useWords();
   const { lists } = words;
-  const { title, entry, note } = item;
+  const { title, note } = item;
+  const entry = 'entry' in item ? item.entry : null;
   const rating = entry?.rating ?? null;
 
   return (
@@ -118,8 +149,8 @@ function ListItemCard({
             id={title.id}
             name={title.name}
             coverUrl={title.coverUrl}
-            // The "⋯" is always over its top corner, and a number too when ranked.
-            badged
+            // The "⋯" is over its top corner, and a number too when ranked.
+            badged={onMenu !== undefined || number !== null}
           />
           {rating && (
             <span className={styles.rating} aria-hidden="true">
@@ -147,15 +178,17 @@ function ListItemCard({
       {editing && (
         <NoteEditor name={title.name} note={note} onSave={onSaveNote} onDone={onDoneNote} />
       )}
-      <button
-        type="button"
-        className={styles.more}
-        aria-label={lists.moreFor(title.name)}
-        aria-haspopup="dialog"
-        onClick={onMenu}
-      >
-        <span aria-hidden="true">⋯</span>
-      </button>
+      {onMenu && (
+        <button
+          type="button"
+          className={styles.more}
+          aria-label={lists.moreFor(title.name)}
+          aria-haspopup="dialog"
+          onClick={onMenu}
+        >
+          <span aria-hidden="true">⋯</span>
+        </button>
+      )}
     </li>
   );
 }

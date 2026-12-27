@@ -8,6 +8,7 @@ import { LibraryPage } from '../pages/library/LibraryPage';
 import { ListFormPage } from '../pages/lists/ListFormPage';
 import { ListPage } from '../pages/lists/ListPage';
 import { ListsPage } from '../pages/lists/ListsPage';
+import { SharedListPage } from '../pages/lists/SharedListPage';
 import { NotFoundPage } from '../pages/notFound/NotFoundPage';
 import { SearchPage } from '../pages/search/SearchPage';
 import { MyServicesPage } from '../pages/services/MyServicesPage';
@@ -31,6 +32,7 @@ const pages: RouteObject[] = [
   { path: 'lists/new', element: <ListFormPage />, handle: withBack },
   { path: 'lists/:listId', element: <ListPage />, handle: withBack },
   { path: 'lists/:listId/edit', element: <ListFormPage />, handle: withBack },
+  { path: 'l/:token', element: <SharedListPage /> },
   { path: 'services', element: <MyServicesPage />, handle: withBack },
   { path: '*', element: <NotFoundPage /> },
 ];

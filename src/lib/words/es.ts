@@ -531,6 +531,19 @@ export const es: Words = {
     removeFailed: 'No se pudo quitar. Inténtalo de nuevo.',
     undoFailed: 'No se pudo volver a poner.',
     listFailed: 'No se pudo cargar esta lista.',
+    /** A list read by its link (lists.md SL10, D4, D5). */
+    shared: {
+      by: (name: string) => `De ${name}`,
+      /** In place of the owner's first name, when they have none. */
+      someone: 'Un usuario de Trackr',
+      notShared: 'Esta lista no está compartida, o el enlace cambió.',
+      about: 'Trackr reúne en un solo lugar las películas, series, libros y manga que sigues.',
+      try: 'Prueba Trackr',
+      share: 'Compartir',
+      copyLink: 'Copiar enlace',
+      copied: 'Enlace copiado.',
+      copyFailed: 'No se pudo copiar el enlace.',
+    },
     manage: {
       add: 'Añadir',
       addTitle: (name: string) => `Añadir ${name}`,

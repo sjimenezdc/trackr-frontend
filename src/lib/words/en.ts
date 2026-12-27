@@ -576,6 +576,19 @@ export const en = {
     undoFailed: 'It couldn’t be put back.',
     listFailed: 'This list couldn’t be loaded.',
     // Adding, moving and notes on a list's own page (lists.md SL9).
+    /** A list read by its link (lists.md SL10, D4, D5). */
+    shared: {
+      by: (name: string) => `By ${name}`,
+      /** In place of the owner's first name, when they have none. */
+      someone: 'A Trackr user',
+      notShared: 'This list isn’t shared, or the link changed.',
+      about: 'Trackr keeps the films, series, books and manga you follow in one place.',
+      try: 'Try Trackr',
+      share: 'Share',
+      copyLink: 'Copy link',
+      copied: 'Link copied.',
+      copyFailed: 'The link couldn’t be copied.',
+    },
     manage: {
       add: 'Add',
       addTitle: (name: string) => `Add ${name}`,

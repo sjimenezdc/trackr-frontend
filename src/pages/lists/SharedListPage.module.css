@@ -1,0 +1,24 @@
+/* As wide as a list beside the rail of the user's lists: nothing sits beside it here. */
+.page {
+  max-width: 72rem;
+}
+
+/* For a visitor, after the titles: what Trackr is, and where to start. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--glass-strong);
+}
+
+.about p {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--text-2);
+}

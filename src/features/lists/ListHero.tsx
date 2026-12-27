@@ -1,5 +1,6 @@
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { List } from '../../api/types';
+import type { List, SharedList, Title } from '../../api/types';
 import { formatAgo, formatPlural } from '../../lib/format';
 import { useTabTitle } from '../../lib/useTabTitle';
 import { useWords } from '../../lib/words/context';
@@ -26,53 +27,147 @@ interface Props {
 /**
  * The top of the user's own list (lists.md SL6, option D): its covers as a banner, its name as the
  * page's heading, its description, when it last changed, who can see it, the page's buttons and
- * Edit.
+ * Edit. Share when anyone with its link can read it (SL10).
  */
 export function ListHero({ list, itemCount, now, onAdd, reordering = false, onReorder }: Props) {
   const words = useWords();
   const { lists } = words;
-  useTabTitle(`${list.name} · Trackr`);
-  const covers = list.covers.slice(0, HERO_COVERS);
+  return (
+    <Banner
+      name={list.name}
+      description={list.description}
+      covers={list.covers}
+      by={[lists.you, lists.changed(formatAgo(list.updatedAt, now, words))].join(' · ')}
+      facts={[
+        lists.visibility[list.visibility],
+        list.ranked && lists.ranked,
+        formatPlural(itemCount, lists.titles, words),
+      ]}
+    >
+      {onAdd && (
+        <button type="button" className={styles.action} aria-haspopup="dialog" onClick={onAdd}>
+          <span aria-hidden="true">+&nbsp;</span>
+          {lists.manage.add}
+        </button>
+      )}
+      {onReorder && (
+        <button
+          type="button"
+          className={styles.action}
+          aria-pressed={reordering}
+          onClick={onReorder}
+        >
+          {lists.manage.reorder}
+        </button>
+      )}
+      <Link className={styles.action} to={`/lists/${encodeURIComponent(list.id)}/edit`}>
+        {lists.edit}
+      </Link>
+      {list.visibility === 'link' && list.shareToken && (
+        <ShareButton name={list.name} path={`/l/${encodeURIComponent(list.shareToken)}`} />
+      )}
+    </Banner>
+  );
+}
+
+/**
+ * The top of a list read by its link (lists.md SL10, D5): the same banner, with the owner's first
+ * name in place of "You", and nothing to change.
+ */
+export function SharedListHero({ list, now }: { list: SharedList; now?: Date }) {
+  const words = useWords();
+  const { lists } = words;
+  const owner = list.owner.firstName ?? lists.shared.someone;
+  return (
+    <Banner
+      name={list.name}
+      description={list.description}
+      covers={list.covers}
+      by={[lists.shared.by(owner), lists.changed(formatAgo(list.updatedAt, now, words))].join(
+        ' · ',
+      )}
+      facts={[list.ranked && lists.ranked, formatPlural(list.itemCount, lists.titles, words)]}
+    />
+  );
+}
+
+function Banner({
+  name,
+  description,
+  covers: all,
+  by,
+  facts,
+  children,
+}: {
+  name: string;
+  description: string | null;
+  covers: readonly Title[];
+  by: string;
+  facts: (string | false)[];
+  /** The page's buttons; none for a list read by its link. */
+  children?: ReactNode;
+}) {
+  useTabTitle(`${name} · Trackr`);
+  const covers = all.slice(0, HERO_COVERS);
   return (
     <header className={styles.hero}>
       <span className={styles.covers} aria-hidden="true">
         {covers.map((title) => (
           <Poster key={title.id} id={title.id} name="" coverUrl={title.coverUrl} />
         ))}
-        {covers.length === 0 && <Poster id={list.id} name="" coverUrl={null} />}
+        {covers.length === 0 && <Poster id={name} name="" coverUrl={null} />}
       </span>
-      <h1 className={styles.name}>{list.name}</h1>
-      {list.description && <p className={styles.description}>{list.description}</p>}
-      <p className={styles.by}>
-        {[lists.you, lists.changed(formatAgo(list.updatedAt, now, words))].join(' · ')}
-      </p>
+      <h1 className={styles.name}>{name}</h1>
+      {description && <p className={styles.description}>{description}</p>}
+      <p className={styles.by}>{by}</p>
       <ul className={styles.facts}>
-        <li>{lists.visibility[list.visibility]}</li>
-        {list.ranked && <li>{lists.ranked}</li>}
-        <li>{formatPlural(itemCount, lists.titles, words)}</li>
+        {facts.filter(Boolean).map((fact) => (
+          <li key={fact as string}>{fact}</li>
+        ))}
       </ul>
-      <div className={styles.actions}>
-        {onAdd && (
-          <button type="button" className={styles.action} aria-haspopup="dialog" onClick={onAdd}>
-            <span aria-hidden="true">+&nbsp;</span>
-            {lists.manage.add}
-          </button>
-        )}
-        {onReorder && (
-          <button
-            type="button"
-            className={styles.action}
-            aria-pressed={reordering}
-            onClick={onReorder}
-          >
-            {lists.manage.reorder}
-          </button>
-        )}
-        <Link className={styles.action} to={`/lists/${encodeURIComponent(list.id)}/edit`}>
-          {lists.edit}
-        </Link>
-      </div>
+      {children && <div className={styles.actions}>{children}</div>}
     </header>
+  );
+}
+
+/**
+ * The device's own share sheet where there is one (phones, mostly); else "Copy link", which says
+ * when it is copied (lists.md SL10).
+ */
+function ShareButton({ name, path }: { name: string; path: string }) {
+  const { lists } = useWords();
+  const [said, setSaid] = useState('');
+  const url = new URL(path, window.location.origin).href;
+  const canShare = typeof navigator.share === 'function';
+
+  const share = async () => {
+    setSaid('');
+    if (canShare) {
+      try {
+        await navigator.share({ title: name, url });
+      } catch {
+        // Closed without sharing, or refused: nothing to say.
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setSaid(lists.shared.copied);
+    } catch {
+      setSaid(lists.shared.copyFailed);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className={styles.action} onClick={() => void share()}>
+        {canShare ? lists.shared.share : lists.shared.copyLink}
+      </button>
+      {/* Always there, or screen readers miss what appears in it. */}
+      <p className={said ? styles.said : 'visually-hidden'} role="status">
+        {said}
+      </p>
+    </>
   );
 }
 

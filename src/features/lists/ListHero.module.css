@@ -132,3 +132,11 @@
     font-size: 2.25rem;
   }
 }
+
+/* "Link copied.", after the buttons, on a line of its own. */
+.said {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}

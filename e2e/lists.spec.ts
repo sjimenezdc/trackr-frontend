@@ -253,4 +253,55 @@ test.describe('Lists', () => {
       await expect(titleLinks(page)).toHaveText(order.map(({ name }) => new RegExp(`^${name}`)));
     });
   });
+
+  test.describe('when a list is shared, opened by its link signed out, and its link turned off', () => {
+    let link: string;
+
+    /** Who can see it, from its Edit form, saved. */
+    async function setWho(page: Page, who: 'Only you' | 'Anyone with the link'): Promise<void> {
+      await page.goto(`/lists/${best.id}/edit`);
+      await page.getByRole('radio', { name: who }).check();
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page).toHaveURL(`/lists/${best.id}`);
+    }
+
+    test.beforeEach(async ({ page, api }) => {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await setWho(page, 'Anyone with the link');
+      // Chrome on a computer has no share sheet here: the link is copied.
+      await page.getByRole('button', { name: 'Copy link' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Link' })).toHaveText('Link copied.');
+      link = await page.evaluate(() => navigator.clipboard.readText());
+      expect(link).toBe(
+        `${new URL(page.url()).origin}/l/${api.lists.lists.find(({ id }) => id === best.id)?.shareToken}`,
+      );
+      await page.context().clearCookies();
+      await page.goto(link);
+    });
+
+    test('should show it to anyone, read-only, kept from search engines', async ({ page }) => {
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Best of 2025');
+      await expect(page.getByText(/^By Ana · changed/)).toBeVisible();
+      await expect(page.getByRole('main').getByRole('link', { name: /^Title \d/ })).toHaveCount(3);
+      await expect(page.getByRole('link', { name: 'Edit list' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Try Trackr' })).toBeVisible();
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    });
+
+    test.describe('when its link is turned off', () => {
+      test.beforeEach(async ({ page, api }) => {
+        await haveSession(page, api);
+        await setWho(page, 'Only you');
+        await page.context().clearCookies();
+        await page.goto(link);
+      });
+
+      test('should no longer open', async ({ page }) => {
+        await expect(page.getByText('This list isn’t shared, or the link changed.')).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Best of 2025' })).toHaveCount(0);
+        // The browser logs the API's 404, which is the answer expected: nothing else.
+        expect(errors.splice(0)).toEqual([expect.stringMatching(/status of 404/)]);
+      });
+    });
+  });
 });

@@ -36,6 +36,7 @@ export type ListSummaryPage = components['schemas']['ListSummaryPage'];
 export type ListInput = components['schemas']['ListInput'];
 export type ListUpdate = components['schemas']['ListUpdate'];
 export type SharedList = components['schemas']['SharedList'];
+export type SharedListItem = components['schemas']['SharedListItem'];
 export type LibraryEntryInput = components['schemas']['LibraryEntryInput'];
 export type SeriesProgress = components['schemas']['SeriesProgress'];
 export type EpisodeSelection = components['schemas']['EpisodeSelection'];
