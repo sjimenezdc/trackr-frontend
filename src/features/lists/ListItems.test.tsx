@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ListItem, Title } from '../../api/types';
@@ -171,11 +171,11 @@ describe('ListItems', () => {
   describe('ListItems, reordering', () => {
     let onMove: ReturnType<typeof vi.fn<(item: ListItem, to: number) => void>>;
 
-    function reorder(moving: string | null = null): void {
+    function reorder(moving: string | null = null, shown: ListItem[] = items): void {
       render(
         <MemoryRouter>
           <ListItems
-            items={items}
+            items={shown}
             ranked
             language="en-US"
             removing={null}
@@ -241,6 +241,40 @@ describe('ListItems', () => {
 
       it('should move it there', () => {
         expect(onMove).toHaveBeenCalledWith(items[2], 1);
+      });
+    });
+
+    describe('when a long list is reordered', () => {
+      const long = Array.from({ length: 101 }, (_, index) => anItem(index + 1));
+
+      beforeEach(() => {
+        reorder(null, long);
+      });
+
+      it('should give each Move to only its own place, until it is used', () => {
+        expect(
+          within(screen.getByRole('combobox', { name: 'Move Title 50 to' })).getAllByRole('option'),
+        ).toHaveLength(1);
+      });
+    });
+
+    describe('when a long list’s Move to is used', () => {
+      const long = Array.from({ length: 101 }, (_, index) => anItem(index + 1));
+
+      beforeEach(async () => {
+        reorder(null, long);
+        await user.click(screen.getByRole('combobox', { name: 'Move Title 50 to' }));
+        await user.selectOptions(
+          screen.getByRole('combobox', { name: 'Move Title 50 to' }),
+          '#101',
+        );
+      });
+
+      it('should offer every place, and move it there', () => {
+        expect(
+          within(screen.getByRole('combobox', { name: 'Move Title 50 to' })).getAllByRole('option'),
+        ).toHaveLength(101);
+        expect(onMove).toHaveBeenCalledWith(long[49], 101);
       });
     });
 

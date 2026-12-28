@@ -161,6 +161,34 @@ loads Continue again, which keeps its cards until the new ones come; signed out,
 Feed section. The days are UTC, as the API's are. To see a feed on a fresh database, track "Lighthouse Hours"
 (a made-up series the backend's `npm run seed:dev` dates from the day it runs) or any series airing now.
 
+## Lists
+
+Signed in, you can make lists of anything: films, series, books, anime and manga together. Home shows your
+lists, newest change first, with "See all" opening `/lists`, where New list makes one. A list has a name (80
+characters at most), a description (1000), a cover (one of its titles, or its first four), and can be
+ranked: numbers, with #1 large. You can have 200 lists, of 500 titles each.
+
+- **A list's page** (`/lists/:listId`) shows its titles in order, each with your status and stars and the
+  note you wrote (500 characters), "Shown with the list.". "+ Add" searches and adds at the end, several
+  in a row; "Reorder" gives each title Move up, Move down and "Move … to #…", saved one move at a time (a
+  failed move goes back and says so). The "⋯" of a title writes its note or removes it, with Undo. On wide
+  screens your other lists are beside it. Another user's list is "Page not found", as one that doesn't
+  exist.
+- **From a title's page**, Add to list picks a list (one that has it already says its place), or makes a
+  new one, and for a ranked list asks where: 1 to 5, any number, or at the end (the default); with a note
+  if you like.
+- **Sharing:** a list is "Only you" or "Anyone with the link", in Edit list. With the link on, Share on the
+  list's page opens the device's share sheet, or copies the link ("Copy link") where there is none. The
+  link, `/l/<token>`, opens for anyone, signed in or not: read-only, with the owner's first name, no
+  statuses or ratings, kept out of search engines (`noindex`), and for someone signed out a line about
+  Trackr. Turning the link off and on again makes a new one: the old link says "This list isn't shared, or
+  the link changed."
+
+The backend's `npm run seed:dev` gives Ana "Best of 2025" (ranked, shared at
+`/l/seedAnaBestOf2025Link1`) and Ben "To try this winter". Nobody can sign in as them: open Ana's link to
+see a shared list. With 500 titles, a list's page shows them in about half a second, and Reorder turns on in
+about 0.3 s: past 100 titles, each "Move … to" has every place only once pressed or reached.
+
 ## Checks
 
 ```bash

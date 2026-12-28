@@ -492,6 +492,8 @@
 }
 
 .moveTo {
+  /* As wide as "#500", the most: a long list's places arrive when it is used; it mustn't grow. */
+  min-width: 5.5em;
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }

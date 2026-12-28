@@ -345,6 +345,9 @@ function NoteEditor({
  * so that keyboards and screen readers can do it all. A move waits for the last to save; the
  * focus stays on what was pressed as the row moves.
  */
+/** Up to this many titles, every Move to has every place from the start (see ReorderList). */
+const ALL_PLACES_UP_TO = 100;
+
 function ReorderList({
   items,
   language,
@@ -362,6 +365,10 @@ function ReorderList({
   // What had the focus when a row moved: given back once it is in its new place.
   const focus = useRef<{ titleId: string; control: string } | null>(null);
   const order = items.map((item) => item.title.id).join(' ');
+  // A long list's Move to has every place only once pressed or reached, before it opens; until then
+  // its own. 500 titles would be 250,000 places, seconds to draw. Up to 100, each has them all.
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const allPlaces = items.length <= ALL_PLACES_UP_TO;
 
   useEffect(() => {
     const target = focus.current;
@@ -428,11 +435,16 @@ function ReorderList({
                 data-title={title.id}
                 data-control="to"
                 value={place}
+                onPointerDown={() => setChoosing(title.id)}
+                onFocus={() => setChoosing(title.id)}
                 onChange={(event) => move(item, Number(event.target.value), 'to')}
               >
-                {items.map((_, other) => (
-                  <option key={other} value={other + 1}>
-                    {`#${formatNumber(other + 1, words)}`}
+                {(allPlaces || choosing === title.id
+                  ? items.map((_, other) => other + 1)
+                  : [place]
+                ).map((to) => (
+                  <option key={to} value={to}>
+                    {`#${formatNumber(to, words)}`}
                   </option>
                 ))}
               </select>

@@ -92,17 +92,18 @@ frontend/
 └─ src/
    ├─ app/        main.tsx, App.tsx, routes, CrashScreen, sessionStore, signIn and signInFlow,
    │              themeStore, shell/ (AppShell, TopBar, Account, TabNav, Footer)
-   ├─ pages/      one folder each: home, search, title, feed, library, discover, notFound
+   ├─ pages/      one folder each: home, search, title, feed, library, discover, lists, notFound
    ├─ features/
    │  ├─ search/    SearchForm, SearchLink, TypeFilter, SearchResults, RecentSearches
    │  ├─ title/     TitleLayout, TitleHeader, Score, Genres, Synopsis, Seasons, ListStatus (the tracking bar), ReadingPage, Rating, RatingStars, RatingParts (the stars under the bar)
    │  ├─ continue/  ContinueSection, ContinueCard
    │  ├─ library/   LibraryCard, LibraryGrid, LibraryShelves
-   │  └─ feed/      FeedPreview, feed.mock.ts
+   │  ├─ feed/      FeedPreview, feed.mock.ts
+   │  └─ lists/     YourListsSection, ListBanner, ListHero, ListItems, ListRail, ListForm, ListStates, AddToList, AddToListSheet
    ├─ ui/         PageTitle, Poster, Badge, Section, EmptyState, ErrorState, Skeleton, icons/; button, panel, row (CSS)
-   ├─ api/        client, catalog, entries, progress, ratings, session, errorMessage, types, generated/ (git-ignored)
+   ├─ api/        client, catalog, entries, progress, ratings, lists, session, errorMessage, types, generated/ (git-ignored)
    ├─ lib/        useAsync, useDebounced, useTabTitle, cache, theme, session, sessionContext, google,
-   │              recentSearches, highlight, mediaType, entryStatus, format, rating
+   │              recentSearches, highlight, mediaType, entryStatus, format, rating, listLimits
    └─ styles/     tokens.css, base.css
 ```
 
@@ -117,10 +118,14 @@ the app fills with its store.
 | :--- | :--- | :--- | :--- |
 | `/` | Home: a link to search, Continue, Feed preview | Home | Signed in: `GET /v1/me/continue` |
 | `/search?q=&type=` | Search: box, type, results or recent searches. Back button | Home | `GET /v1/search` |
-| `/title/:titleId` | Title detail. Back button. Signed in: where it is on your list, your rating, and episode checks | none | `GET /v1/titles/{titleId}`; signed in: `/v1/me/entries/{titleId}`, `/v1/me/progress/{titleId}`; `PUT`/`DELETE /v1/me/ratings/{titleId}` |
+| `/title/:titleId` | Title detail. Back button. Signed in: where it is on your list, your rating, episode checks, and Add to list | none | `GET /v1/titles/{titleId}`; signed in: `/v1/me/entries/{titleId}`, `/v1/me/progress/{titleId}`; `PUT`/`DELETE /v1/me/ratings/{titleId}`; `GET /v1/me/lists?titleId=`, `PUT /v1/me/lists/{listId}/items/{titleId}`, `POST /v1/me/lists` |
 | `/feed` | Empty state | Feed | none |
 | `/library?status=` | Your list as a shelf per status, with a bar that jumps to them; with a status, all of it as a grid, with "Load more". Signed out: an invitation to sign in | Library | Signed in: `GET /v1/me/entries`, once per status (`limit=20`) for the shelves, by activity (`sort=activity`) except Planned |
 | `/discover` | Empty state | Discover | none |
+| `/lists` | All your lists, newest change first, with "Load more" and New list. Back button. Signed out: an invitation to sign in | none | `GET /v1/me/lists` |
+| `/lists/new`, `/lists/:listId/edit` | Make a list, or change, share or delete one. Back button | none | `POST /v1/me/lists`; `GET`/`PATCH`/`DELETE /v1/me/lists/{listId}` |
+| `/lists/:listId` | One of your lists: its titles in order, Add (search), Reorder, notes, remove with Undo, Share when its link is on; your other lists beside it on wide screens. Back button | none | `GET /v1/me/lists/{listId}`, `GET /v1/me/lists`; `PUT`/`DELETE /v1/me/lists/{listId}/items/{titleId}`; `GET /v1/search` |
+| `/l/:token` | A list read by its link, by anyone: read-only, the owner's first name, no statuses or ratings, `noindex` | none | `GET /v1/shared-lists/{token}` |
 | `*` | Not found | none | none |
 
 Titles of all types share one page. The badge and the blocks shown depend on `mediaType` and on which
