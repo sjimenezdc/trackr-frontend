@@ -189,6 +189,92 @@ The backend's `npm run seed:dev` gives Ana "Best of 2025" (ranked, shared at
 see a shared list. With 500 titles, a list's page shows them in about half a second, and Reorder turns on in
 about 0.3 s: past 100 titles, each "Move … to" has every place only once pressed or reached.
 
+## Mobile app
+
+The Android app is this website inside [Capacitor](https://capacitorjs.com): the same build, served by the
+app at `https://localhost`, with the native project in `android/`. The plan it was built from is
+`.context/mobile-app.md`.
+
+### Setup
+
+Install [Android Studio](https://developer.android.com/studio) and let it download the Android SDK. Then
+tell the tools where the SDK and Android Studio's Java are, for example in `~/.bashrc`:
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+export JAVA_HOME="$HOME/android-studio/jbr"
+export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$JAVA_HOME/bin"
+```
+
+`npx cap doctor` says whether Capacitor finds them. For the emulator, make a device in Android Studio's Device
+Manager with a **Google Play** image, which has the Google sign-in the app needs, and add a Google account
+in its Settings.
+
+### Running it
+
+The app asks the API at the address in `.env.android` (git-ignored); without one, it has no API. Against the
+API on this computer:
+
+```bash
+VITE_API_BASE_URL=http://localhost:3000
+```
+
+The emulator or phone reaches it through adb, again after each restart of the emulator or each time the
+phone is plugged in:
+
+```bash
+adb reverse tcp:3000 tcp:3000
+```
+
+Then, with the API running:
+
+```bash
+npm run app:android
+```
+
+It typechecks, builds the website with `.env.android` (`vite build --mode android`), copies it into
+`android/` (`cap sync android`), and installs and opens the app on a device you pick (`cap run android`).
+A phone shows up once Developer options and USB debugging are on, and you allow this computer on it
+(`adb devices` lists it). Against a deployed API, put its address in `.env.android` instead
+(`https://api.example.com`) and skip `adb reverse`.
+
+### Sign-in in the app
+
+The app signs in with Android's own Google sign-in, not Google's web button. It needs two clients in the
+same Google Cloud project:
+
+- **The web client** stays in `.env.local` as `VITE_GOOGLE_CLIENT_ID`. The app passes it to Google, and
+  its ID tokens are for it. Don't put the Android client id there: sign-in then fails on the website and in
+  the app.
+- **An Android client** with package name `app.trackr.dev` and the SHA-1 of the key that signs the app. Its
+  id goes nowhere, but Google refuses the sign-in without it. For the debug key on this computer:
+
+  ```bash
+  keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
+  ```
+
+  Each computer has its own debug key, so each needs its SHA-1 added. A release build needs its key's SHA-1
+  too.
+
+The API's `GOOGLE_CLIENT_IDS` must list the web client; listing the Android one as well does no harm.
+
+The app has no cookie: the API answers its sign-in (`client: "app"`) with a session token, which the app
+keeps in the phone's storage (`@capacitor/preferences`) and sends as `Authorization: Bearer`. It lasts as
+the website's session does, and signing out ends it on the API too. The API allows the app's origins
+(`https://localhost`, `capacitor://localhost`) in CORS, without cookies.
+
+### What only the app does
+
+`src/app/native.ts` sets up what only the app needs, and does nothing on the website:
+
+- **Back** closes the sheet or menu on top, then goes back a page, and closes the app on the first page.
+- **The status bar** has light icons on the dark theme and dark icons on the light one.
+- **The tab bar** hides while a text field has focus, as the keyboard would otherwise push it up onto
+  itself. The CSS knows the app by `data-app` on `<html>`.
+
+Links to other sites ("Watch on Netflix") open in the phone's browser or app, which Capacitor does by
+itself. The app id `app.trackr.dev` is a placeholder until the app is published.
+
 ## Checks
 
 ```bash
