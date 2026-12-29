@@ -308,6 +308,24 @@ describe('google', () => {
         );
       });
     });
+
+    describe("when it is given the app's label", () => {
+      beforeEach(async () => {
+        const ready = signIn.ready();
+        scriptLoads();
+        await ready;
+      });
+
+      it('should leave it out: Google writes its own words', () => {
+        signIn.renderButton(parent, { label: 'Sign in with Google' });
+
+        expect(id.renderButton).toHaveBeenCalledWith(parent, {
+          type: 'standard',
+          shape: 'pill',
+          text: 'signin_with',
+        });
+      });
+    });
   });
 
   describe('disableAutoSelect', () => {

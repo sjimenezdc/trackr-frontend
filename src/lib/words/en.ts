@@ -712,6 +712,8 @@ export const en = {
     signIn: 'Sign in',
     lead: 'Sign in to see what you are watching and your list.',
     signingIn: 'Signing in…',
+    // The app's own button; on the website Google's writes its own words.
+    signInWithGoogle: 'Sign in with Google',
     accountOf: (name: string) => `Account of ${name}`,
     yourAccount: 'Your account',
     myServices: 'My services',

@@ -16,6 +16,16 @@ export interface ButtonOptions {
   width?: number;
   /** The language of its words, as `es`: Google's own otherwise. */
   locale?: string;
+  /**
+   * The words of the app's own button ("Sign in with Google"), as the website's words give them.
+   * Google's button on the website writes its own, in `locale`.
+   */
+  label?: string;
+}
+
+/** Whether `clientId` looks like a Google OAuth client id. */
+export function isGoogleClientId(clientId: string | undefined): clientId is string {
+  return clientId !== undefined && /^[\w.-]+\.apps\.googleusercontent\.com$/.test(clientId);
 }
 
 export interface GoogleSignIn {
@@ -50,7 +60,7 @@ export function createGoogleSignIn(
   clientId: string | undefined,
   onToken: (token: string) => void,
 ): GoogleSignIn | null {
-  if (!clientId || !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+  if (!isGoogleClientId(clientId)) {
     return null;
   }
   let loading: Promise<GoogleId> | null = null;
@@ -86,12 +96,16 @@ export function createGoogleSignIn(
       });
       await loading;
     },
-    renderButton(parent, options = {}) {
+    renderButton(parent, { theme, size, width, locale } = {}) {
+      // Not `label`: Google's button writes its own words.
       ready().renderButton(parent, {
         type: 'standard',
         shape: 'pill',
         text: 'signin_with',
-        ...options,
+        ...(theme !== undefined && { theme }),
+        ...(size !== undefined && { size }),
+        ...(width !== undefined && { width }),
+        ...(locale !== undefined && { locale }),
       });
     },
     disableAutoSelect() {

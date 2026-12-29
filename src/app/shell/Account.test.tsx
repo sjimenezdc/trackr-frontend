@@ -67,6 +67,7 @@ describe('Account', () => {
       // As Google does: it adds its button to what it is given.
       renderButton: vi.fn((parent: HTMLElement) => parent.append(document.createElement('iframe'))),
       receive: vi.fn(),
+      googleFailed: vi.fn(),
       start: vi.fn(),
       sessionEnded: vi.fn(),
       signOut: vi.fn(async () => session.signOut()),
@@ -191,6 +192,7 @@ describe('Account', () => {
           expect.objectContaining({
             theme: expect.stringMatching(/^(outline|filled_black)$/),
             locale: 'en',
+            label: 'Sign in with Google',
           }),
         );
       });

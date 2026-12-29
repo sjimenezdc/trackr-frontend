@@ -7,6 +7,13 @@ const config: CapacitorConfig = {
   appId: 'app.trackr.dev',
   appName: 'Trackr',
   webDir: 'dist',
+  plugins: {
+    // Google only (D7): the others' SDKs stay out of the app.
+    SocialLogin: {
+      providers: { google: true, facebook: false, apple: false, twitter: false },
+      logLevel: 1,
+    },
+  },
 };
 
 export default config;

@@ -30,6 +30,8 @@ export interface SignInFlow {
   renderButton(parent: HTMLElement, options?: ButtonOptions): void;
   /** A token from Google: Trackr starts a session with it, and only then is the user signed in. */
   receive(token: string): Promise<void>;
+  /** Google's own sign-in failed after its button was used (in the app): the status says so. */
+  googleFailed(): void;
   /** On start: asks Trackr whether this browser has a session. */
   start(): Promise<void>;
   /** Ends the session with Trackr, and only then is the user signed out. */
@@ -112,6 +114,10 @@ export function createSignInFlow({ google, session, api }: SignInFlowOptions): S
       if (mine !== attempt) return;
       session.signIn(user);
       set(IDLE);
+    },
+
+    googleFailed() {
+      fail('googleUnavailable');
     },
 
     start,

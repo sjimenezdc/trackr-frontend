@@ -660,6 +660,7 @@ export const es: Words = {
     signIn: 'Iniciar sesión',
     lead: 'Inicia sesión para ver lo que estás viendo y tu lista.',
     signingIn: 'Iniciando sesión…',
+    signInWithGoogle: 'Iniciar sesión con Google',
     accountOf: (name) => `Cuenta de ${name}`,
     yourAccount: 'Tu cuenta',
     myServices: 'Mis servicios',

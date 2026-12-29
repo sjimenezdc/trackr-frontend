@@ -75,6 +75,28 @@
   color-scheme: normal;
 }
 
+/* The app's own button (mobile-app.md D7), shaped like Google's pill: outline in light, filled
+   black in dark. */
+.google button {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid #dadce0;
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: #1f1f1f;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.google button[data-theme='filled_black'] {
+  border-color: #8e918f;
+  background: #131314;
+  color: #e3e3e3;
+}
+
 .status:empty {
   display: none;
 }

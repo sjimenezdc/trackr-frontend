@@ -187,6 +187,19 @@ describe('signInFlow', () => {
     });
   });
 
+  describe('googleFailed', () => {
+    describe("when Google's sign-in fails in the app", () => {
+      it('should say Google is unavailable, still signed out', () => {
+        flow.googleFailed();
+
+        expect([flow.status(), session.get()]).toEqual([
+          { state: 'error', reason: 'googleUnavailable' },
+          { status: 'unknown' },
+        ]);
+      });
+    });
+  });
+
   describe('receive', () => {
     describe('when Trackr accepts the token', () => {
       it('should start a session with it, and be signed in as who Trackr says', async () => {

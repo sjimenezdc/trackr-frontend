@@ -8,6 +8,8 @@ android {
 }
 
 dependencies {
+    implementation project(':capacitor-preferences')
+    implementation project(':capgo-capacitor-social-login')
 
 }
 

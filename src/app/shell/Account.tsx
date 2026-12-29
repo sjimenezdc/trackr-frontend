@@ -55,6 +55,8 @@ function SignIn({ flow }: { flow: SignInFlow }) {
       theme: dark ? 'filled_black' : 'outline',
       // "Iniciar sesión con Google" when the website is in Spanish (W-D10).
       locale: words.language,
+      // The app draws its own button (mobile-app.md D7).
+      label: account.signInWithGoogle,
     });
   };
 
