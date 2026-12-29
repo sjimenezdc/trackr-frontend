@@ -9,6 +9,9 @@ export type Season = components['schemas']['Season'];
 export type Episode = components['schemas']['Episode'];
 export type Problem = components['schemas']['Problem'];
 export type Me = components['schemas']['Me'];
+export type SessionInput = components['schemas']['SessionInput'];
+export type CreatedSession =
+  operations['createSession']['responses'][201]['content']['application/json'];
 export type ContinueItem = components['schemas']['ContinueItem'];
 export type SeriesContinueItem = components['schemas']['SeriesContinueItem'];
 export type BookContinueItem = components['schemas']['BookContinueItem'];

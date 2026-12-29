@@ -42,9 +42,30 @@ export function setRequestLanguage(language: string | null): void {
   requestLanguage = language;
 }
 
+let apiBaseUrl = '';
+
 /**
- * Who is signed in goes with every request as the session cookie, which the browser sends to its
- * own origin: nothing here adds it.
+ * Where the API is, as `https://api.example.com`, before every path. Empty on the website, which
+ * asks its own origin. The app sets it, as its own origin serves only its files (mobile-app.md D3).
+ */
+export function setApiBaseUrl(url: string | undefined): void {
+  apiBaseUrl = (url ?? '').replace(/\/+$/, '');
+}
+
+let bearerToken: string | null = null;
+
+/**
+ * The app's session token, sent as `Authorization: Bearer` from now on; null to stop sending it.
+ * The website never sets one: its session is a cookie (mobile-app.md D4).
+ */
+export function setBearerToken(token: string | null): void {
+  bearerToken = token;
+}
+
+/**
+ * Who is signed in goes with every request: on the website as the session cookie, which the
+ * browser sends to its own origin by itself; in the app as the bearer token given to
+ * setBearerToken.
  */
 export interface RequestOptions {
   signal?: AbortSignal;
@@ -159,6 +180,7 @@ function requestHeaders(): Record<string, string> {
   return {
     accept: 'application/json',
     ...(requestLanguage !== null && { 'accept-language': requestLanguage }),
+    ...(bearerToken !== null && { authorization: `Bearer ${bearerToken}` }),
   };
 }
 
@@ -173,7 +195,7 @@ async function exchange<T>(
 ): Promise<{ body: T; headers: Headers }> {
   let response: Response;
   try {
-    response = await fetch(url, { ...init, signal });
+    response = await fetch(apiBaseUrl + url, { ...init, signal });
   } catch (error) {
     signal?.throwIfAborted();
     throw new ApiError(null, null, { cause: error });

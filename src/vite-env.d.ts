@@ -8,6 +8,12 @@ interface ImportMetaEnv {
    * `en-US` if unset. See `../backend/.context/user-language.md` L6.
    */
   readonly VITE_CATALOG_LANGUAGES?: string;
+  /**
+   * Where the API is, as `https://api.example.com`: only for the app, whose own origin serves only
+   * its files (`.env.android`). Unset on the website, which asks its own origin. See
+   * `.context/mobile-app.md` D3.
+   */
+  readonly VITE_API_BASE_URL?: string;
 }
 
 interface ImportMeta {

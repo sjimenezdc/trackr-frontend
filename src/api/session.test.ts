@@ -1,4 +1,5 @@
-import { endSession, getMe, startSession, updateMe } from './session';
+import { ApiError } from './client';
+import { endSession, getMe, startAppSession, startSession, updateMe } from './session';
 
 describe('session', () => {
   const me = {
@@ -36,6 +37,36 @@ describe('session', () => {
           method: 'POST',
           body: '{"idToken":"google-token"}',
         });
+      });
+    });
+  });
+
+  describe('startAppSession', () => {
+    describe("when it is given Google's token", () => {
+      beforeEach(() => {
+        reply(201, { user: me, token: 'session-secret' });
+      });
+
+      it("should ask for an app's session, and return who signed in and its token", async () => {
+        expect(await startAppSession('google-token')).toEqual({
+          user: me,
+          token: 'session-secret',
+        });
+        expect(asked()).toEqual({
+          url: '/v1/sessions',
+          method: 'POST',
+          body: '{"idToken":"google-token","client":"app"}',
+        });
+      });
+    });
+
+    describe('when the answer has no token', () => {
+      beforeEach(() => {
+        reply(201, { user: me });
+      });
+
+      it('should throw ApiError', async () => {
+        await expect(startAppSession('google-token')).rejects.toBeInstanceOf(ApiError);
       });
     });
   });

@@ -7,6 +7,8 @@ import {
   postFile,
   postJson,
   putJson,
+  setApiBaseUrl,
+  setBearerToken,
   setRequestLanguage,
 } from './client';
 
@@ -482,6 +484,111 @@ describe('client', () => {
 
       it('should not tell it', () => {
         expect(listener).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('when the API is elsewhere and answers 401', () => {
+      beforeEach(async () => {
+        setApiBaseUrl('https://api.example.com');
+        reply(401, '{"title":"Unauthorized","status":401}', 'application/problem+json');
+        await getJson('/v1/me', {}).catch(() => {});
+      });
+
+      afterEach(() => {
+        setApiBaseUrl(undefined);
+      });
+
+      it('should tell them the path alone', () => {
+        expect(listener).toHaveBeenCalledExactlyOnceWith('/v1/me');
+      });
+    });
+  });
+
+  describe('setApiBaseUrl', () => {
+    afterEach(() => {
+      setApiBaseUrl(undefined);
+    });
+
+    describe('when the API is elsewhere', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setApiBaseUrl('https://api.example.com');
+      });
+
+      it('should ask it, reading, writing and uploading', async () => {
+        await getJson('/v1/search', { q: 'dune' });
+        await putJson('/v1/any', { a: 1 });
+        await postFile('/v1/me/imports', {}, new Blob(['x']), 'text/csv');
+
+        expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+          'https://api.example.com/v1/search?q=dune',
+          'https://api.example.com/v1/any',
+          'https://api.example.com/v1/me/imports',
+        ]);
+      });
+    });
+
+    describe('when it is given with a final slash', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setApiBaseUrl('http://10.0.2.2:3000/');
+      });
+
+      it('should not double it', async () => {
+        await getJson('/v1/me', {});
+
+        expect(fetch.mock.calls[0]?.[0]).toBe('http://10.0.2.2:3000/v1/me');
+      });
+    });
+
+    describe('when it is unset', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setApiBaseUrl('https://api.example.com');
+        setApiBaseUrl(undefined);
+      });
+
+      it('should ask its own origin', async () => {
+        await getJson('/v1/me', {});
+
+        expect(fetch.mock.calls[0]?.[0]).toBe('/v1/me');
+      });
+    });
+  });
+
+  describe('setBearerToken', () => {
+    afterEach(() => {
+      setBearerToken(null);
+    });
+
+    describe('when a token is set', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setBearerToken('session-secret');
+      });
+
+      it('should send it with every request, reading, writing and uploading', async () => {
+        await getJson('/v1/any', {});
+        await deleteJson('/v1/any', undefined);
+        await postFile('/v1/me/imports', {}, new Blob(['x']), 'text/csv');
+
+        expect(
+          fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('authorization')),
+        ).toEqual(['Bearer session-secret', 'Bearer session-secret', 'Bearer session-secret']);
+      });
+    });
+
+    describe('when it is set back to none', () => {
+      beforeEach(() => {
+        reply(200, '{}');
+        setBearerToken('session-secret');
+        setBearerToken(null);
+      });
+
+      it('should send no authorization', async () => {
+        await getJson('/v1/any', {});
+
+        expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has('authorization')).toBe(false);
       });
     });
   });
