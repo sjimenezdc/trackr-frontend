@@ -2,5 +2,6 @@ dist/
 coverage/
 src/api/generated/
 design/
+android/
 package-lock.json
 *.md

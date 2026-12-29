@@ -17,15 +17,19 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "app:android": "npm run typecheck && vite build --mode android && cap sync android && cap run android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "^10.4.2",

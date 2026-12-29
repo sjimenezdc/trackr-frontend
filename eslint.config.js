@@ -28,6 +28,8 @@ export default tseslint.config(
       'design/',
       '.context/',
       'src/api/generated/',
+      // The Android project: Gradle files, and a copy of dist/ after `cap sync`.
+      'android/',
     ],
   },
 
