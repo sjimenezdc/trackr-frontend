@@ -5,6 +5,7 @@ import { setApiBaseUrl } from '../api/client';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import { App } from './App';
+import { startNativeShell } from './native';
 import { routes } from './routes';
 import { signInFlow } from './signIn';
 import './language';
@@ -12,6 +13,7 @@ import './themeStore';
 
 // Before anything asks the API. Unset on the website, which asks its own origin.
 setApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+startNativeShell();
 
 const root = document.getElementById('root');
 if (!root) {

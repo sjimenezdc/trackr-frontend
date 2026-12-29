@@ -85,6 +85,19 @@
   }
 }
 
+/*
+ * In the app the keyboard shrinks the page, which lifts the bar onto the keyboard, so the bar steps
+ * aside while you type, as in other phone apps. On the website the keyboard covers it instead.
+ */
+@media (max-width: 63.99rem) {
+  :global(html[data-app]):has(
+      :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea):focus
+    )
+    .nav {
+    display: none;
+  }
+}
+
 /* Sidebar */
 @media (min-width: 64rem) {
   .nav {

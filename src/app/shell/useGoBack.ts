@@ -15,8 +15,8 @@ export function useGoBack(): () => void {
  * the entry is replaced, as the search page does while someone types, and Back would leave the site.
  * React Router keeps this number for itself, so a browser test makes sure that it still does.
  */
-function historyIndex(): number {
-  const state: unknown = window.history.state;
+export function historyIndex(history: History = window.history): number {
+  const state: unknown = history.state;
   const hasIndex = typeof state === 'object' && state !== null && 'idx' in state;
   return hasIndex && typeof state.idx === 'number' ? state.idx : 0;
 }
